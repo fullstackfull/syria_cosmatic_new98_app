@@ -113,9 +113,13 @@ Future<void> main() async {
   await Hive.initFlutter();
 
   if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } on FirebaseException catch (e) {
+      if (e.code != 'duplicate-app') rethrow;
+    }
   }
 
   await FlutterDownloader.initialize(debug: true, ignoreSsl: true);
