@@ -982,7 +982,7 @@ class _ShippingDetailsWidgetState extends State<ShippingDetailsWidget> {
                                       child: Text(
                                         locationProvider
                                             .addressList![
-                                        deliveryIndex!]
+                                        deliveryIndex]
                                             .contactPersonName ??
                                             '',
                                         style: textBold.copyWith(

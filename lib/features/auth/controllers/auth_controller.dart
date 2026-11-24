@@ -20,7 +20,6 @@ import 'package:syriapharmacy/features/splash/domain/models/config_model.dart';
 import 'package:syriapharmacy/helper/api_checker.dart';
 import 'package:syriapharmacy/helper/country_code_helper.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
-import 'package:syriapharmacy/localization/app_localization.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/localization/controllers/localization_controller.dart';

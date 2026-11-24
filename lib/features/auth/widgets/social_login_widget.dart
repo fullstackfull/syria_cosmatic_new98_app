@@ -10,7 +10,6 @@ import 'package:syriapharmacy/features/profile/domain/models/profile_model.dart'
 import 'package:syriapharmacy/features/splash/domain/models/config_model.dart';
 import 'package:syriapharmacy/helper/responsive_helper.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/auth/controllers/facebook_login_controller.dart';

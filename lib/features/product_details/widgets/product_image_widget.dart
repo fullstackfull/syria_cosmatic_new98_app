@@ -10,7 +10,6 @@ import 'package:syriapharmacy/features/product_details/widgets/image_preview.dar
 import 'package:syriapharmacy/features/product_details/widgets/pdf_preview_flutter.dart';
 import 'package:syriapharmacy/features/product_details/widgets/video_preview.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/localization/controllers/localization_controller.dart';
 import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
 import 'package:syriapharmacy/utill/dimensions.dart';

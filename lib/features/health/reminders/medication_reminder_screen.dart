@@ -79,7 +79,7 @@ class _MedicationReminderScreenState extends State<MedicationReminderScreen> {
   final _nameController = TextEditingController();
   final _doseController = TextEditingController();
   TimeOfDay _selectedTime = TimeOfDay.now();
-  String _selectedRepeat = 'Daily'; // Will be translated in UI
+  final String _selectedRepeat = 'Daily'; // Will be translated in UI
   late Box _medsBox;
   bool _loading = true;
 

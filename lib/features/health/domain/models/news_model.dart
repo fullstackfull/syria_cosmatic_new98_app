@@ -5,7 +5,7 @@ import 'entities/news_model.dart';
 
 class NewsProvider extends ChangeNotifier {
   List<NewsModel> _newsPosts = [];
-  List<NewsModel> _favoritePosts = [];
+  final List<NewsModel> _favoritePosts = [];
   bool _isLoading = false;
 
   List<NewsModel> get newsPosts => _newsPosts;

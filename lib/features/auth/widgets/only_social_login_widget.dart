@@ -8,7 +8,6 @@ import 'package:syriapharmacy/features/auth/controllers/google_login_controller.
 import 'package:syriapharmacy/features/auth/widgets/existing_account_bottom_sheet.dart';
 import 'package:syriapharmacy/features/auth/widgets/social_login_widget.dart';
 import 'package:syriapharmacy/features/profile/domain/models/profile_model.dart';
-import 'package:syriapharmacy/features/splash/domain/models/config_model.dart';
 import 'package:syriapharmacy/helper/responsive_helper.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';

@@ -2,7 +2,7 @@ name: syriapharmacy
 description: A new Flutter setup application for starting a project.
 
 publish_to: 'none'
-version: 2.1.6+50
+version: 2.1.7+51
 environment:
   sdk: ^3.6.2
 

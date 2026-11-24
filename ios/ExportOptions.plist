@@ -6,12 +6,12 @@
     <string>app-store-connect</string>
     <key>destination</key>
     <string>export</string>
-    <key>signingStyle</key>
-    <string>automatic</string>
     <key>teamID</key>
     <string>2LM4TF7SHP</string>
     <key>uploadSymbols</key>
     <true/>
+    <key>signingStyle</key>
+    <string>automatic</string>
     <key>manageAppVersionAndBuildNumber</key>
     <false/>
 </dict>

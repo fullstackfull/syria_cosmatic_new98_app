@@ -457,15 +457,19 @@ class Product {
       data['images_full_url'] = _imagesFullUrl!.map((v) => v.toJson()).toList();
     }
     data['thumbnail'] = _thumbnail;
-    if (_thumbnailFullUrl != null)
+    if (_thumbnailFullUrl != null) {
       data['thumbnail_full_url'] = _thumbnailFullUrl!.toJson();
-    if (_colors != null)
+    }
+    if (_colors != null) {
       data['colors_formatted'] = _colors!.map((v) => v.toJson()).toList();
+    }
     data['attributes'] = _attributes;
-    if (_choiceOptions != null)
+    if (_choiceOptions != null) {
       data['choice_options'] = _choiceOptions!.map((v) => v.toJson()).toList();
-    if (_variation != null)
+    }
+    if (_variation != null) {
       data['variation'] = _variation!.map((v) => v.toJson()).toList();
+    }
     data['unit_price'] = _unitPrice;
     data['purchase_price'] = _purchasePrice;
     data['tax'] = _tax;
@@ -477,8 +481,9 @@ class Product {
     data['details'] = _details;
     data['created_at'] = _createdAt;
     data['updated_at'] = _updatedAt;
-    if (_rating != null)
+    if (_rating != null) {
       data['rating'] = _rating!.map((v) => v.toJson()).toList();
+    }
     data['shipping_cost'] = _shippingCost;
     data['multiply_qty'] = _isMultiPly;
     data['reviews_count'] = _reviewCount;
@@ -486,14 +491,17 @@ class Product {
     data['minimum_order_qty'] = _minimumOrderQty;
     data['wish_list_count'] = wishList;
     if (brand != null) data['brand'] = brand!.toJson();
-    if (digitalFileReadyFullUrl != null)
+    if (digitalFileReadyFullUrl != null) {
       data['digital_file_ready_full_url'] = digitalFileReadyFullUrl!.toJson();
-    if (previewFileFullUrl != null)
+    }
+    if (previewFileFullUrl != null) {
       data['preview_file_full_url'] = previewFileFullUrl!.toJson();
+    }
     if (clearanceSale != null) data['clearance_sale'] = clearanceSale!.toJson();
     data['status'] = _status;
-    if (_reviews != null)
+    if (_reviews != null) {
       data['reviews'] = _reviews!.map((v) => v.toJson()).toList();
+    }
     data['reviews_avg_rating'] = _reviewsAvgRating;
     return data;
   }

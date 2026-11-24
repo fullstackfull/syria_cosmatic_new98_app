@@ -3,8 +3,6 @@ import 'dart:math';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:provider/provider.dart';
-import 'package:syriapharmacy/localization/controllers/localization_controller.dart';
 
 import 'clipper.dart';
 
