@@ -4,7 +4,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scalify/flutter_scalify.dart';
 import 'package:intl/intl.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:provider/provider.dart';
 
 import 'domain/models/entities/news_model.dart';
@@ -18,7 +17,6 @@ import 'calculators/calorie_counter_screen.dart';
 import 'calculators/dosage_converter_screen.dart';
 import 'calculators/kids_dosage_screen.dart';
 import 'misc/first_aid_screen.dart';
-import 'misc/health_blog_screen.dart';
 import 'misc/health_challenges_screen.dart';
 import 'misc/health_records_screen.dart';
 import 'misc/mental_health_screen.dart';

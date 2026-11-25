@@ -223,8 +223,9 @@ class CartModel {
     if (shop != null) data['shop'] = shop!.toJson();
     data['is_product_available'] = isProductAvailable;
     data['is_checked'] = isChecked;
-    if (thumbnailFullUrl != null)
+    if (thumbnailFullUrl != null) {
       data['thumbnail_full_url'] = thumbnailFullUrl!.toJson();
+    }
     data['is_group_checked'] = isGroupChecked;
     data['is_group_item_checked'] = isGroupItemChecked;
     data['applied_tax'] = appliedTax;
@@ -259,8 +260,9 @@ class ProductInfo {
     final data = <String, dynamic>{};
     data['minimum_order_qty'] = minimumOrderQty;
     data['total_current_stock'] = totalCurrentStock;
-    if (thumbnailFullUrl != null)
+    if (thumbnailFullUrl != null) {
       data['thumbnail_full_url'] = thumbnailFullUrl!.toJson();
+    }
     return data;
   }
 }

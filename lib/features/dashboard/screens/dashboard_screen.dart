@@ -424,8 +424,9 @@ class _NavItem extends StatelessWidget {
                         right: -6,
                         child: Consumer<CartController>(
                           builder: (_, cart, __) {
-                            if (cart.cartList.isEmpty)
+                            if (cart.cartList.isEmpty) {
                               return const SizedBox.shrink();
+                            }
                             return Container(
                               constraints: const BoxConstraints(
                                   minWidth: 14, minHeight: 14),

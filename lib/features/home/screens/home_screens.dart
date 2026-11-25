@@ -1,5 +1,3 @@
-import 'dart:ui';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -49,7 +47,6 @@ import 'package:syriapharmacy/utill/custom_themes.dart';
 import 'package:syriapharmacy/utill/dimensions.dart';
 import 'package:provider/provider.dart';
 import 'package:lottie/lottie.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/chat/controllers/chat_controller.dart';
 import 'package:syriapharmacy/common/basewidget/not_logged_in_bottom_sheet_widget.dart';
 import 'package:syriapharmacy/helper/shop_helper.dart';

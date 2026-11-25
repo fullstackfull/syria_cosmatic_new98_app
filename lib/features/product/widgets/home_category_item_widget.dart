@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_scalify/responsive_scale/responsive_extensions.dart';
 import 'package:syriapharmacy/features/product/domain/models/home_category_product_model.dart';
 import 'package:syriapharmacy/helper/responsive_helper.dart';
 import 'package:syriapharmacy/utill/dimensions.dart';

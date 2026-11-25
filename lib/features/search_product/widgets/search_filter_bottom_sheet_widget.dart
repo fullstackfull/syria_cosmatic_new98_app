@@ -30,8 +30,8 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
   RangeValues currentRangeValues = const RangeValues(0, 0);
   IndicatorRangeSliderThumbShape indicatorRangeSliderThumbShape =
       IndicatorRangeSliderThumbShape(start: 0, end: 0);
-  final TextEditingController? _minController = TextEditingController();
-  final TextEditingController? _maxController = TextEditingController();
+  final TextEditingController _minController = TextEditingController();
+  final TextEditingController _maxController = TextEditingController();
   final SearchProductController? searchProductController =
       Provider.of<SearchProductController>(Get.context!, listen: false);
 
@@ -197,9 +197,9 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                                 inputMinPrice != null &&
                                 inputMinPrice >
                                     double.tryParse(_maxController!.text)!) {
-                              _minController?.text = minPrice.toString();
+                              _minController.text = minPrice.toString();
                             } else if (inputMinPrice! > maxPrice) {
-                              _minController?.text = '';
+                              _minController.text = '';
                               showCustomSnackBarWidget(
                                   getTranslated(
                                       'min_price_should_not_grater', context),
@@ -234,11 +234,11 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
 
                             if (inputMaxPrice != null &&
                                 inputMaxPrice > (maxPrice ?? 0)) {
-                              _maxController?.text = maxPrice.toString();
+                              _maxController.text = maxPrice.toString();
                             } else {
                               _debounce.run(() {
                                 if (inputMaxPrice == null) {
-                                  _maxController!.text = '';
+                                  _maxController.text = '';
                                 } else if ((inputMaxPrice) <
                                     currentRangeValues.start) {
                                 } else {
@@ -361,8 +361,8 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                               authorIds: selectedAuthorId,
                               publishingIds: selectedPublishingId,
                               sort: searchProvider.sortText,
-                              priceMin: _minController?.text,
-                              priceMax: _maxController?.text);
+                              priceMin: _minController.text,
+                              priceMax: _maxController.text);
                           Navigator.pop(context);
                         },
                       )),

@@ -36,8 +36,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:add_to_cart_animation/add_to_cart_animation.dart';
 import 'package:lottie/lottie.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/common/basewidget/not_logged_in_bottom_sheet_widget.dart';
 import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
 
 class ProductDetails extends StatefulWidget {
