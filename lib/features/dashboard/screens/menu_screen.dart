@@ -49,10 +49,11 @@ class MenuScreen extends StatelessWidget {
                           isLoggedIn && profileController.userInfoModel != null;
 
                       // استخدام getTranslated للاسم الافتراضي
-                      final name = hasUser
-                          ? '${profileController.userInfoModel?.fName} ${profileController.userInfoModel?.lName}'
-                          : getTranslated('shoppe_user', context)!;
 
+                      final name = hasUser
+
+                          ? '${profileController.userInfoModel?.fName ?? ''} ${profileController.userInfoModel?.lName ?? ''}'.trim()
+                          : getTranslated('shoppe_user', context)!;
                       final email = hasUser
                           ? profileController.userInfoModel?.email
                           : getTranslated('welcome_to_shoppe', context);

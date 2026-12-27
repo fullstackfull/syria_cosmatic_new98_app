@@ -11,7 +11,7 @@ import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-
+import 'package:syriapharmacy/helper/safe_send_helper.dart';
 class ReviewRepository implements ReviewRepositoryInterface {
   final DioClient dioClient;
   ReviewRepository({required this.dioClient});
@@ -71,7 +71,8 @@ class ReviewRepository implements ReviewRepositoryInterface {
     }
 
     log("Here is Body==> ${request.fields.toString()}===>");
-    http.StreamedResponse response = await request.send();
+    // http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await safeSend(request, showSnackBar: false);
     log("Here is Body==> ${request.fields.toString()}===> ${response.statusCode}/${response.stream.asBroadcastStream()}");
     return response;
   }

@@ -919,10 +919,18 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
     } else {
       MessageBody messageBody =
           MessageBody(id: widget.id, message: _controller.text);
+      // chatController
+      //     .sendMessage(messageBody, userType: widget.userType)
+      //     .then((value) {
+      //   _controller.clear();
+      // });
       chatController
           .sendMessage(messageBody, userType: widget.userType)
-          .then((value) {
-        _controller.clear();
+          .then((response) {
+        // امسح النص فقط إذا وصل رد من السيرفر (يعني الإرسال ما فشل بسبب النت)
+        if (response != null) {
+          _controller.clear();
+        }
       });
     }
   }

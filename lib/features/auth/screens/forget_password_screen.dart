@@ -33,22 +33,22 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
   final GlobalKey<FormState> forgetFormKey = GlobalKey<FormState>();
 
   final ConfigModel config =
-      Provider.of<SplashController>(Get.context!, listen: false).configModel!;
+  Provider.of<SplashController>(Get.context!, listen: false).configModel!;
 
   @override
   void initState() {
     _userInputController = TextEditingController();
     final AuthController authProvider =
-        Provider.of<AuthController>(context, listen: false);
+    Provider.of<AuthController>(context, listen: false);
 
     authProvider.clearVerificationMessage();
     authProvider.setIsLoading = false;
     authProvider.setIsPhoneVerificationButttonLoading = false;
     authProvider.toggleIsNumberLogin(value: false, isUpdate: false);
     _countryCode = CountryCode.fromCountryCode(
-            Provider.of<SplashController>(context, listen: false)
-                .configModel!
-                .countryCode!)
+        Provider.of<SplashController>(context, listen: false)
+            .configModel!
+            .countryCode!)
         .dialCode;
     super.initState();
   }
@@ -56,171 +56,185 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final ConfigModel configModel =
-        Provider.of<SplashController>(context, listen: false).configModel!;
+    Provider.of<SplashController>(context, listen: false).configModel!;
     return Scaffold(
       key: _key,
       appBar: CustomAppBar(title: getTranslated('forget_password', context)),
       body: Consumer<AuthController>(builder: (context, authProvider, _) {
         return Consumer<SplashController>(
             builder: (context, splashProvider, _) {
-          return Form(
-            key: forgetFormKey,
-            child: ListView(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                children: [
-                  Center(
-                      child: Padding(
-                          padding: const EdgeInsets.all(50),
-                          child: Image.asset(Images.logoWithNameImage,
-                              height: 150, width: 150))),
-                  Text(getTranslated('forget_password', context)!,
-                      textAlign: TextAlign.center,
-                      style: textBold.copyWith(
-                          fontSize: Dimensions.fontSizeLarge,
-                          color: Theme.of(context).textTheme.bodyLarge?.color)),
-                  Text(
-                      getTranslated(
-                          'enter_phone_number_for_password_reset', context)!,
-                      textAlign: TextAlign.center,
-                      style: textRegular.copyWith(
-                        color: Theme.of(context).hintColor,
-                        fontSize: Dimensions.fontSizeDefault,
-                      )),
-                  const SizedBox(height: Dimensions.marginSizeAuthSmall),
-                  Selector<AuthController, bool>(
-                    selector: (context, authProvider) =>
-                        authProvider.isNumberLogin,
-                    builder: (_, isNumberLogin, ___) {
-                      return CustomTextFieldWidget(
-                        countryDialCode: isNumberLogin ? _countryCode : null,
-                        showCodePicker: isNumberLogin,
-                        onCountryChanged: (CountryCode value) {
-                          _countryCode = value.dialCode;
-                        },
-                        onChanged: (String text) {
-                          final numberRegExp = RegExp(r'^[+-]?[0-9]+$');
+              return Form(
+                key: forgetFormKey,
+                child: ListView(
+                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                    children: [
+                      Center(
+                          child: Padding(
+                              padding: const EdgeInsets.all(50),
+                              child: Image.asset(Images.logoWithNameImage,
+                                  height: 150, width: 150))),
+                      Text(getTranslated('forget_password', context)!,
+                          textAlign: TextAlign.center,
+                          style: textBold.copyWith(
+                              fontSize: Dimensions.fontSizeLarge,
+                              color: Theme.of(context).textTheme.bodyLarge?.color)),
+                      Text(
+                          getTranslated(
+                              configModel.forgotPasswordVerification == 'email'
+                                  ? 'enter_email_for_password_reset'
+                                  : 'enter_phone_number_for_password_reset',
+                              context)!,
+                          textAlign: TextAlign.center,
+                          style: textRegular.copyWith(
+                            color: Theme.of(context).hintColor,
+                            fontSize: Dimensions.fontSizeDefault,
+                          )),
+                      const SizedBox(height: Dimensions.marginSizeAuthSmall),
+                      Builder(builder: (_) {
+                        final bool isEmailMethod = config.forgotPasswordVerification == 'email';
+                        return CustomTextFieldWidget(
+                          countryDialCode: isEmailMethod ? null : _countryCode,
+                          showCodePicker: !isEmailMethod,
+                          onCountryChanged: (CountryCode value) {
+                            _countryCode = value.dialCode;
+                          },
+                          hintText: '',
+                          isShowBorder: true,
+                          controller: _userInputController,
+                          inputType: isEmailMethod
+                              ? TextInputType.emailAddress
+                              : TextInputType.number,
+                          labelText: getTranslated(isEmailMethod ? 'email' : 'phone', context),
+                        );
+                      }),
+                      // Selector<AuthController, bool>(
+                      //   selector: (context, authProvider) =>
+                      //   authProvider.isNumberLogin,
+                      //   builder: (_, isNumberLogin, ___) {
+                      //     return CustomTextFieldWidget(
+                      //       countryDialCode: isNumberLogin ? _countryCode : null,
+                      //       showCodePicker: isNumberLogin,
+                      //       onCountryChanged: (CountryCode value) {
+                      //         _countryCode = value.dialCode;
+                      //       },
+                      //       onChanged: (String text) {
+                      //         final numberRegExp = RegExp(r'^[+-]?[0-9]+$');
+                      //
+                      //         if (text.isEmpty && authProvider.isNumberLogin) {
+                      //           authProvider.toggleIsNumberLogin();
+                      //         }
+                      //         if (text.startsWith(numberRegExp) &&
+                      //             !authProvider.isNumberLogin) {
+                      //           authProvider.toggleIsNumberLogin();
+                      //         }
+                      //
+                      //         final emailRegExp = RegExp(r'@');
+                      //
+                      //         if (text.contains(emailRegExp) &&
+                      //             authProvider.isNumberLogin) {
+                      //           authProvider.toggleIsNumberLogin();
+                      //         }
+                      //       },
+                      //       hintText: '',
+                      //       isShowBorder: true,
+                      //       controller: _userInputController,
+                      //       /*inputType: TextInputType.number,
+                      //   labelText: getTranslated('phone', context),*/
+                      //       inputType: config.forgotPasswordVerification == 'email'
+                      //           ? TextInputType.emailAddress
+                      //           : TextInputType.number,
+                      //       labelText: getTranslated(
+                      //           config.forgotPasswordVerification == 'email' ? 'email' : 'phone',
+                      //           context),
+                      //     );
+                      //   },
+                      // ),
+                      const SizedBox(height: Dimensions.bannerPadding),
+                      CustomButton(
+                        isLoading: (authProvider.isLoading ||
+                            authProvider.isForgotPasswordLoading ||
+                            authProvider.resendButtonLoading),
+                        buttonText: getTranslated('send', context),
+                        onTap: () async {
+                          if (!(forgetFormKey.currentState?.validate() ?? false)) return;
+                          print('🔍 Forget Password Debug Info:');
+                          print('   emailVerification: ${config.emailVerification}');
+                          print('   phoneVerification: ${config.phoneVerification}');
+                          print('   customerVerification?.phone: ${config.customerVerification?.phone}');
+                          print('   customerVerification?.firebase: ${config.customerVerification?.firebase}');
+                          print('   customerVerification?.email: ${config.customerVerification?.email}');
+                          print('   forgotPasswordVerification: ${config.forgotPasswordVerification}');
 
-                          if (text.isEmpty && authProvider.isNumberLogin) {
-                            authProvider.toggleIsNumberLogin();
-                          }
-                          if (text.startsWith(numberRegExp) &&
-                              !authProvider.isNumberLogin) {
-                            authProvider.toggleIsNumberLogin();
-                          }
+                          // طريقة الاسترجاع من اللوحة: phone أو email
+                          final String? method = config.forgotPasswordVerification;
+                          final String input = _userInputController!.text.trim();
+                          final bool isNumber = NumberCheckerHelper.isNumber(input);
 
-                          final emailRegExp = RegExp(r'@');
-
-                          if (text.contains(emailRegExp) &&
-                              authProvider.isNumberLogin) {
-                            authProvider.toggleIsNumberLogin();
-                          }
-                        },
-                        hintText: '',
-                        isShowBorder: true,
-                        controller: _userInputController,
-                        inputType: TextInputType.number,
-                        labelText: getTranslated('phone', context),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: Dimensions.bannerPadding),
-                  CustomButton(
-                    isLoading: (authProvider.isLoading ||
-                        authProvider.isForgotPasswordLoading ||
-                        authProvider.resendButtonLoading),
-                    buttonText: getTranslated('send', context),
-                    onTap: () async {
-                      if (forgetFormKey.currentState?.validate() ?? false) {
-                        // طباعة قيم التحقق للتصحيح
-                        print('🔍 Forget Password Debug Info:');
-                        print('   emailVerification: ${config.emailVerification}');
-                        print('   phoneVerification: ${config.phoneVerification}');
-                        print('   customerVerification?.phone: ${config.customerVerification?.phone}');
-                        print('   customerVerification?.firebase: ${config.customerVerification?.firebase}');
-                        print('   customerVerification?.email: ${config.customerVerification?.email}');
-                        print('   forgotPasswordVerification: ${config.forgotPasswordVerification}');
-                        
-                        // التحقق من forgotPasswordVerification
-                        // إذا كان 'phone'، نسمح به دائماً بغض عن customerVerification
-                        if (config.forgotPasswordVerification == null || 
-                            config.forgotPasswordVerification == 'off') {
-                          print('❌ Forgot password is disabled in config');
-                          showCustomSnackBarWidget(
-                              getTranslated(
-                                  'forgot_password_configuration_is_not',
-                                  context),
-                              context,
-                              snackBarType: SnackBarType.warning);
-                        } else if (_userInputController!.text.isEmpty) {
-                          showCustomSnackBarWidget(
-                              getTranslated('enter_email_or_phone', context),
-                              context,
-                              snackBarType: SnackBarType.warning);
-                        } else if (!NumberCheckerHelper.isNumber(
-                            _userInputController!.text.trim())) {
-                          showCustomSnackBarWidget(
-                              getTranslated('enter_phone_number', context),
-                              context,
-                              snackBarType: SnackBarType.warning);
-                        } else if (config.customerVerification?.phone == 0 &&
-                                   config.customerVerification?.firebase == 0 &&
-                                   config.customerVerification?.email == 0) {
-                          // توضيح للمستخدم أن الـ Backend بحاجة إلى تفعيل طريقة تحقق
-                          print('❌ No verification method enabled in Backend config');
-                          showCustomSnackBarWidget(
-                              'يرجى تفعيل طريقة التحقق في إعدادات النظام للسماح بإعادة تعيين كلمة المرور',
-                              context,
-                              snackBarType: SnackBarType.warning);
-                        } else {
-                          String userInput = _userInputController!.text.trim();
-                          bool isNumber =
-                              NumberCheckerHelper.isNumber(userInput);
-
-                          if (isNumber) {
-                            userInput = _countryCode! + userInput;
+                          // 1) الاسترجاع موقف من اللوحة
+                          if (method == null || method == 'off' || method.isEmpty) {
+                            showCustomSnackBarWidget(
+                                getTranslated('forgot_password_configuration_is_not', context),
+                                context, snackBarType: SnackBarType.warning);
+                            return;
                           }
 
-                          print('📤 Sending forget password request to API:');
-                          print('   phoneOrEmail: $userInput');
-                          print('   type: ${isNumber ? "phone" : "email"}');
-                          print('   isNumber: $isNumber');
-                          
-                          ResponseModel? response =
-                              await authProvider.forgetPassword(
-                                  config: configModel,
-                                  phoneOrEmail: userInput,
-                                  type: isNumber ? 'phone' : 'email');
+                          // 2) الحقل فاضي
+                          if (input.isEmpty) {
+                            showCustomSnackBarWidget(
+                                getTranslated('enter_email_or_phone', context),
+                                context, snackBarType: SnackBarType.warning);
+                            return;
+                          }
 
-                          print('📥 API Response: $response');
+                          // 3) الإدخال لازم يطابق الطريقة المختارة باللوحة
+                          if (method == 'phone' && !isNumber) {
+                            showCustomSnackBarWidget(
+                                getTranslated('enter_phone_number', context),
+                                context, snackBarType: SnackBarType.warning);
+                            return;
+                          }
+                          if (method == 'email' && isNumber) {
+                            showCustomSnackBarWidget(
+                                getTranslated('enter_email_address', context),
+                                context, snackBarType: SnackBarType.warning);
+                            return;
+                          }
 
-                          if (response != null && response.isSuccess) {
-                            if (isNumber && !authProvider.sendToEmail) {
+                          // 4) إرسال الطلب (السيرفر بيبعت الكود، أو Firebase إذا مفعّل)
+                          final String userInput = isNumber ? '${_countryCode!}$input' : input;
+                          final ResponseModel? response = await authProvider.forgetPassword(
+                              config: configModel,
+                              phoneOrEmail: userInput,
+                              type: isNumber ? 'phone' : 'email');
+
+                          if (!context.mounted || response == null) return;
+
+                          if (response.isSuccess) {
+                            if (!authProvider.sendToEmail) {
+                              // السيرفر بعت كود: افتح شاشة إدخال الكود
                               RouterHelper.getVerificationRoute(
                                 userInput: userInput,
                                 fromPage: FromPage.forgetPassword,
                                 action: RouteAction.push,
                               );
                             } else {
-                              if (context.mounted) {
-                                showCustomSnackBarWidget(
-                                    response.message, context,
-                                    snackBarType: SnackBarType.warning);
+                              // السيرفر بعت رابط عالإيميل
+                              showCustomSnackBarWidget(response.message, context,
+                                  snackBarType: SnackBarType.success);
+                              if (!context.mounted) return;
+                              if (Navigator.canPop(context)) {
+                                Navigator.pop(context);
                               }
                             }
-                          } else if (response != null && !response.isSuccess) {
-                            if (context.mounted) {
-                              showCustomSnackBarWidget(
-                                  response.message, context,
-                                  snackBarType: SnackBarType.warning);
-                            }
+                          } else {
+                            showCustomSnackBarWidget(response.message, context,
+                                snackBarType: SnackBarType.warning);
                           }
-                        }
-                      }
-                    },
-                  ),
-                ]),
-          );
-        });
+                        },
+                      ),
+                    ]),
+              );
+            });
       }),
     );
   }

@@ -236,6 +236,7 @@
   "number_hint": "123456789",
   "continue": "متابعة",
   "enter_phone_number": "أدخل رقم الهاتف",
+  "enter_email_address": "يرجى إدخال البريد الإلكتروني",
   "phone_number_already_exist": "رقم الهاتف موجود بالفعل",
   "new_arrival": "وصل حديثاً",
   "top_product": "أفضل المنتجات",
@@ -3236,5 +3237,6 @@
   "new_vendors": "متاجر جديدة",
   "shop_by_category": "تسوّق حسب الفئة",
   "my_account": "حسابي",
-  "to_have_it_shipped_today": "ليتم شحن طلبك اليوم"
+  "to_have_it_shipped_today": "ليتم شحن طلبك اليوم",
+  "enter_email_for_password_reset": "أدخل بريدك الإلكتروني لإعادة تعيين كلمة المرور"
 }

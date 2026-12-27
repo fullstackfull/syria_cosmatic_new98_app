@@ -646,502 +646,436 @@ class _BrandAndCategoryProductScreenState
       appBar: CustomAppBar(title: widget.name),
       body: Consumer<ProductController>(
         builder: (context, productController, child) {
-          return Column(children: [
-
-            // Where this category lives: "Beauty / Skin Care" over Cleansers. Each ancestor is
-            // a real destination, so a shopper who arrived from a banner can climb the tree.
-            if (_trail.isNotEmpty)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                      left: Dimensions.paddingSizeDefault,
-                      right: Dimensions.paddingSizeDefault,
-                      top: Dimensions.paddingSizeExtraSmall),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(children: [
-                      for (final stop in _trail) ...[
-                        InkWell(
-                          borderRadius: BorderRadius.circular(6),
-                          onTap: () => RouterHelper.getBrandCategoryRoute(
-                            action: RouteAction.push,
-                            isBrand: false,
-                            id: stop.id,
-                            name: stop.name,
-                            categoryModel: stop.category,
-                            subCategory: stop.sub,
-                            isAllProduct: stop.category != null,
+          return SingleChildScrollView( // 1. إضافة SingleChildScrollView هنا
+            child: Column(
+              children: [
+                // Where this category lives: "Beauty / Skin Care" over Cleansers...
+                if (_trail.isNotEmpty)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                          left: Dimensions.paddingSizeDefault,
+                          right: Dimensions.paddingSizeDefault,
+                          top: Dimensions.paddingSizeExtraSmall),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final stop in _trail) ...[
+                            InkWell(
+                              borderRadius: BorderRadius.circular(6),
+                              onTap: () => RouterHelper.getBrandCategoryRoute(
+                                action: RouteAction.push,
+                                isBrand: false,
+                                id: stop.id,
+                                name: stop.name,
+                                categoryModel: stop.category,
+                                subCategory: stop.sub,
+                                isAllProduct: stop.category != null,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 2, vertical: 2),
+                                child: Text(
+                                  stop.name ?? '',
+                                  style: textMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeSmall,
+                                    color: Theme.of(context).hintColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Icon(
+                                Directionality.of(context) == TextDirection.rtl
+                                    ? Icons.chevron_left
+                                    : Icons.chevron_right,
+                                size: 14,
+                                color: Theme.of(context).hintColor),
+                          ],
+                          Text(
+                            widget.name ?? '',
+                            style: textBold.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: Theme.of(context)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.color
+                                  ?.withValues(alpha: .75),
+                            ),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 2, vertical: 2),
-                            child: Text(
-                              stop.name ?? '',
-                              style: textMedium.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).hintColor,
+                        ]),
+                      ),
+                    ),
+                  ),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingSizeDefault,
+                      vertical: Dimensions.paddingSizeSmall)
+                      .copyWith(right: Dimensions.paddingSizeDefault),
+                  child: TextFormField(
+                    controller: searchTextEditingController,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (value) {
+                      productController.setCategorySearchProductText(value);
+                    },
+                    onFieldSubmitted: (value) {
+                      if (_filtered) {
+                        _applyFilters();
+                        return;
+                      }
+                      productController.initBrandOrCategoryProductList(
+                        isBrand: widget.isBrand,
+                        id: productController.selectedCategoryId,
+                        searchProduct: searchTextEditingController.text.trim(),
+                        offset: 1,
+                        isUpdate: true,
+                      );
+                    },
+                    style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: true,
+                      fillColor: Theme.of(context).cardColor,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.paddingSizeLarge, vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(30),
+                        borderSide: BorderSide(
+                            color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+                            width: 1),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(30),
+                        borderSide: BorderSide(
+                            color: Theme.of(context).primaryColor.withValues(alpha: 0.4),
+                            width: 1.5),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(30),
+                        borderSide: BorderSide(
+                            color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+                            width: 1),
+                      ),
+                      hintText: '${getTranslated('search_in', context)} ${widget.name ?? ''}…',
+                      hintStyle: textRegular.copyWith(
+                          color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.6)),
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (searchTextEditingController.text.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                              child: InkWell(
+                                onTap: () {
+                                  searchTextEditingController.clear();
+                                  productController.setCategorySearchProductText('');
+                                  if (_filtered) {
+                                    _applyFilters();
+                                    return;
+                                  }
+                                  productController.initBrandOrCategoryProductList(
+                                    isBrand: widget.isBrand,
+                                    id: productController.selectedCategoryId,
+                                    offset: 1,
+                                    isUpdate: true,
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(15),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4.0),
+                                  child: Icon(Icons.clear,
+                                      size: 20, color: Theme.of(context).hintColor),
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.all(6.0),
+                            child: InkWell(
+                              onTap: () {
+                                if (searchTextEditingController.text.trim().isNotEmpty) {
+                                  if (_filtered) {
+                                    debounceHelper.run(_applyFilters);
+                                    return;
+                                  }
+                                  debounceHelper.run(() {
+                                    Provider.of<ProductController>(context, listen: false)
+                                        .initBrandOrCategoryProductList(
+                                      isBrand: widget.isBrand,
+                                      id: productController.selectedCategoryId,
+                                      searchProduct: searchTextEditingController.text.trim(),
+                                      offset: 1,
+                                      isUpdate: true,
+                                    );
+                                  });
+                                } else {
+                                  showCustomSnackBarWidget(
+                                      getTranslated('enter_somethings', context),
+                                      Get.context!,
+                                      snackBarType: SnackBarType.warning);
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(30),
+                              child: Container(
+                                padding: const EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).primaryColor,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Image.asset(Images.search,
+                                    color: Colors.white,
+                                    height: Dimensions.iconSizeSmall,
+                                    width: Dimensions.iconSizeSmall,
+                                    fit: BoxFit.contain),
                               ),
                             ),
                           ),
-                        ),
-                        Icon(
-                            Directionality.of(context) == TextDirection.rtl
-                                ? Icons.chevron_left
-                                : Icons.chevron_right,
-                            size: 14,
-                            color: Theme.of(context).hintColor),
-                      ],
-                      Text(
-                        widget.name ?? '',
-                        style: textBold.copyWith(
-                          fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context)
-                              .textTheme
-                              .bodyLarge
-                              ?.color
-                              ?.withValues(alpha: .75),
-                        ),
+                        ],
                       ),
-                    ]),
+                    ),
                   ),
                 ),
-              ),
 
-            Padding(
-              padding: const EdgeInsets.symmetric(
+                if (!widget.isBrand)
+                  CategoryHeroWidget(
+                    categoryId: productController.selectedCategoryId ?? widget.id,
+                    categoryName: widget.name,
+                    initialImage: hasValidBanner ? bannerUrl : null,
+                    height: 200,
+                  )
+                else if (hasValidBanner)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
                       horizontal: Dimensions.paddingSizeDefault,
-                      vertical: Dimensions.paddingSizeSmall)
-                  .copyWith(right: Dimensions.paddingSizeDefault),
-              child: TextFormField(
-                controller: searchTextEditingController,
-                textInputAction: TextInputAction.search,
-                onChanged: (value) {
-                  productController.setCategorySearchProductText(value);
-                },
-                onFieldSubmitted: (value) {
-                  if (_filtered) {
-                    _applyFilters();
-                    return;
-                  }
-                  productController.initBrandOrCategoryProductList(
-                    isBrand: widget.isBrand,
-                    id: productController.selectedCategoryId,
-                    searchProduct: searchTextEditingController.text.trim(),
-                    offset: 1,
-                    isUpdate: true,
-                  );
-                },
-                style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: true,
-                  fillColor: Theme.of(context).cardColor,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeLarge, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.15),
-                        width: 1),
+                      vertical: Dimensions.paddingSizeSmall,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                      child: CustomImageWidget(
+                        image: bannerUrl,
+                        width: double.infinity,
+                        height: 120,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.4),
-                        width: 1.5),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.15),
-                        width: 1),
-                  ),
-                  hintText:
-                      '${getTranslated('search_in', context)} ${widget.name ?? ''}…',
-                  hintStyle: textRegular.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .shadow
-                          .withValues(alpha: 0.6)),
-                  suffixIcon: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (searchTextEditingController.text.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                          child: InkWell(
+
+                if (subCategoryList?.isNotEmpty ?? false)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: Dimensions.paddingSizeLarge,
+                      top: Dimensions.paddingSizeSmall,
+                      right: Dimensions.paddingSizeDefault,
+                      bottom: Dimensions.paddingSizeSmall,
+                    ),
+                    child: SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        controller: _categoryScrollController,
+                        scrollDirection: Axis.horizontal,
+                        itemCount: subCategoryList!.length,
+                        itemBuilder: (context, index) {
+                          final bool isSubCategorySelected =
+                              subCategoryList?[index].id == productController.selectedCategoryId;
+
+                          return _CategoryItemWidget(
+                            categoryName: index == 0
+                                ? (getTranslated('all', context) ?? subCategoryList?[index].name ?? '')
+                                : subCategoryList?[index].name ?? '',
+                            totalProductCount: '(${subCategoryList?[index].totalProductCount.toString() ?? ''})',
+                            isSelected: isSubCategorySelected,
                             onTap: () {
                               searchTextEditingController.clear();
-                              productController
-                                  .setCategorySearchProductText('');
-                              if (_filtered) {
-                                _applyFilters();
-                                return;
+                              _clearFilters();
+
+                              if (productController.selectedCategoryId != subCategoryList?[index].id) {
+                                debounceHelper.run(() {
+                                  productController.updateSelectedCategoryId(id: subCategoryList![index].id!);
+                                  _getProducts(subCategoryList?[index].id);
+                                });
                               }
-                              productController.initBrandOrCategoryProductList(
-                                isBrand: widget.isBrand,
-                                id: productController.selectedCategoryId,
-                                offset: 1,
-                                isUpdate: true,
-                              );
                             },
-                            borderRadius: BorderRadius.circular(15),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4.0),
-                              child: Icon(Icons.clear,
-                                  size: 20, color: Theme.of(context).hintColor),
-                            ),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.all(6.0),
-                        child: InkWell(
-                          onTap: () {
-                            if (searchTextEditingController.text
-                                .trim()
-                                .isNotEmpty) {
-                              if (_filtered) {
-                                debounceHelper.run(_applyFilters);
-                                return;
-                              }
-                              debounceHelper.run(() {
-                                Provider.of<ProductController>(context,
-                                        listen: false)
-                                    .initBrandOrCategoryProductList(
-                                  isBrand: widget.isBrand,
-                                  id: productController.selectedCategoryId,
-                                  searchProduct:
-                                      searchTextEditingController.text.trim(),
-                                  offset: 1,
-                                  isUpdate: true,
-                                );
-                              });
-                            } else {
-                              showCustomSnackBarWidget(
-                                  getTranslated('enter_somethings', context),
-                                  Get.context!,
-                                  snackBarType: SnackBarType.warning);
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(30),
-                          child: Container(
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Theme.of(context)
-                                      .primaryColor
-                                      .withValues(alpha: 0.3),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Image.asset(Images.search,
-                                color: Colors.white,
-                                height: Dimensions.iconSizeSmall,
-                                width: Dimensions.iconSizeSmall,
-                                fit: BoxFit.contain),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // The hero belongs to the category being LOOKED at: entering
-            // «المنظّفات» from «العناية بالبشرة» shows the cleansers' own banner,
-            // and the caller's image only stands in until that answer arrives.
-            if (!widget.isBrand)
-              CategoryHeroWidget(
-                categoryId:
-                    productController.selectedCategoryId ?? widget.id,
-                categoryName: widget.name,
-                initialImage: hasValidBanner ? bannerUrl : null,
-                height: 200, // زيادة الارتفاع من 120 إلى 200
-              )
-            else if (hasValidBanner)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeDefault,
-                  vertical: Dimensions.paddingSizeSmall,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  child: CustomImageWidget(
-                    image: bannerUrl,
-                    width: double.infinity,
-                    height: 120,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-
-            if (subCategoryList?.isNotEmpty ?? false)
-
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: Dimensions.paddingSizeLarge,
-                  top: Dimensions.paddingSizeSmall,
-                  right: Dimensions.paddingSizeDefault,
-                  bottom: Dimensions.paddingSizeSmall,
-                ),
-                child: SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    controller: _categoryScrollController,
-                    scrollDirection: Axis.horizontal,
-                    itemCount: subCategoryList!.length,
-                    itemBuilder: (context, index) {
-                      final bool isSubCategorySelected =
-                          subCategoryList?[index].id ==
-                              productController.selectedCategoryId;
-
-                      return _CategoryItemWidget(
-                        categoryName: index == 0
-                            ? (getTranslated('all', context) ??
-                                subCategoryList?[index].name ??
-                                '')
-                            : subCategoryList?[index].name ?? '',
-                        totalProductCount:
-                            '(${subCategoryList?[index].totalProductCount.toString() ?? ''})',
-                        isSelected: isSubCategorySelected,
-                        onTap: () {
-                          searchTextEditingController.clear();
-                          _clearFilters();
-
-                          if (productController.selectedCategoryId !=
-                              subCategoryList?[index].id) {
-                            debounceHelper.run(() {
-                              productController.updateSelectedCategoryId(
-                                  id: subCategoryList![index].id!);
-                              _getProducts(subCategoryList?[index].id);
-                            });
-                          }
+                          );
                         },
-                      );
-                    },
-                    separatorBuilder: (BuildContext context, int index) =>
+                        separatorBuilder: (BuildContext context, int index) =>
                         const SizedBox(width: Dimensions.paddingSizeSmall),
-                  ),
-                ),
-              ),
-            if (subSubCategoryList?.isNotEmpty ?? false)
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: Dimensions.paddingSizeLarge,
-                  top: Dimensions.paddingSizeSmall,
-                  right: Dimensions.paddingSizeDefault,
-                  bottom: Dimensions.paddingSizeSmall,
-                ),
-                child: SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    controller: _categoryScrollController,
-                    scrollDirection: Axis.horizontal,
-                    itemCount: subSubCategoryList!.length,
-                    itemBuilder: (context, index) {
-                      final bool isSubSubCategorySelected =
-                          subSubCategoryList?[index].id ==
-                              productController.selectedCategoryId;
-
-                      return _CategoryItemWidget(
-                        categoryName: index == 0
-                            ? (getTranslated('all', context) ??
-                                subSubCategoryList?[index].name ??
-                                '')
-                            : subSubCategoryList?[index].name ?? '',
-                        totalProductCount:
-                            '(${subSubCategoryList?[index].totalProductCount.toString() ?? ''})',
-                        isSelected: isSubSubCategorySelected,
-                        onTap: () {
-                          searchTextEditingController.clear();
-                          _clearFilters();
-
-                          if (productController.selectedCategoryId !=
-                              subSubCategoryList?[index].id) {
-                            debounceHelper.run(() {
-                              productController.updateSelectedCategoryId(
-                                  id: subSubCategoryList![index].id!);
-                              _getProducts(subSubCategoryList?[index].id);
-                            });
-                          }
-                        },
-                      );
-                    },
-                    separatorBuilder: (BuildContext context, int index) =>
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-                  ),
-                ),
-              ),
-            _filterChipsRow(),
-            _flashStrip(),
-            _allProductsHeader(_filtered
-                ? _filterResults?.totalSize
-                : productController.brandOrCategoryProductList?.totalSize),
-            if (_filtered)
-              Flexible(child: Builder(builder: (context) {
-                if (_filterLoading) {
-                  return const Padding(
-                      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      child: ProductShimmer(isHomePage: false, isEnabled: true));
-                }
-                // A request that failed leaves no model behind: offer the way
-                // back rather than shimmering forever.
-                final products = _filterResults?.products;
-                if (_filterResults == null) {
-                  return Center(
-                    child: TextButton(
-                      onPressed: _applyFilters,
-                      child: Text(
-                        '${getTranslated('retry', context)} ⟳',
-                        style: robotoBold.copyWith(
-                            color: BrandColors.primary,
-                            fontSize: Dimensions.fontSizeSmall),
-                      ),
-                    ),
-                  );
-                }
-                if (products == null || products.isEmpty) {
-                  return const _PremiumEmptyStateWidget();
-                }
-                return Padding(
-                  padding:
-                      const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-                  child: PaginatedListView(
-                    scrollController: _scrollController,
-                    onPaginate: (offset) async {
-                      final SearchProductController searchProvider =
-                          Provider.of<SearchProductController>(context,
-                              listen: false);
-                      final int? id =
-                          productController.selectedCategoryId ?? widget.id;
-                      final Object token = _filterToken;
-                      final int before = products.length;
-                      await searchProvider.searchProduct(
-                        query: searchTextEditingController.text.trim(),
-                        updateSearchField: false,
-                        categoryIds: widget.isBrand ? null : '[$id]',
-                        brandIds: widget.isBrand ? '[$id]' : null,
-                        sort: _sortText ?? 'default',
-                        priceMin: _priceMin ?? '',
-                        priceMax: _priceMax ?? '',
-                        offset: offset ?? 1,
-                      );
-                      // The filter changed while this page was in flight: its
-                      // results belong to a query nobody is looking at.
-                      if (!mounted || token != _filterToken) return false;
-                      final ProductModel? page = searchProvider.searchedProduct;
-                      final bool grew = (page?.products?.length ?? 0) > before;
-                      if (grew) {
-                        setState(() => _filterResults = page);
-                      }
-                      return grew;
-                    },
-                    limit: 20,
-                    totalSize: _filterResults?.totalSize,
-                    offset: _filterResults?.offset,
-                    itemView: Expanded(
-                      child: MasonryGridView.count(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.symmetric(
-                                horizontal: Dimensions.paddingSizeSmall)
-                            .copyWith(top: Dimensions.paddingSizeExtraSmall),
-                        crossAxisCount:
-                            MediaQuery.of(context).size.width > 480 ? 3 : 2,
-                        itemCount: products.length,
-                        itemBuilder: (context, index) => ProductWidget(
-                            productModel: products[index],
-                            productNameLine: 1),
                       ),
                     ),
                   ),
-                );
-              }))
-            else
-            (productController
-                        .brandOrCategoryProductList?.products?.isNotEmpty ??
-                    false)
-                ? Flexible(
-                    child: Padding(
+
+                if (subSubCategoryList?.isNotEmpty ?? false)
+                  Padding(
                     padding: const EdgeInsets.only(
-                        bottom: Dimensions.paddingSizeLarge),
+                      left: Dimensions.paddingSizeLarge,
+                      top: Dimensions.paddingSizeSmall,
+                      right: Dimensions.paddingSizeDefault,
+                      bottom: Dimensions.paddingSizeSmall,
+                    ),
+                    child: SizedBox(
+                      height: 40,
+                      child: ListView.separated(
+                        controller: _categoryScrollController,
+                        scrollDirection: Axis.horizontal,
+                        itemCount: subSubCategoryList!.length,
+                        itemBuilder: (context, index) {
+                          final bool isSubSubCategorySelected =
+                              subSubCategoryList?[index].id == productController.selectedCategoryId;
+
+                          return _CategoryItemWidget(
+                            categoryName: index == 0
+                                ? (getTranslated('all', context) ?? subSubCategoryList?[index].name ?? '')
+                                : subSubCategoryList?[index].name ?? '',
+                            totalProductCount: '(${subSubCategoryList?[index].totalProductCount.toString() ?? ''})',
+                            isSelected: isSubSubCategorySelected,
+                            onTap: () {
+                              searchTextEditingController.clear();
+                              _clearFilters();
+
+                              if (productController.selectedCategoryId != subSubCategoryList?[index].id) {
+                                debounceHelper.run(() {
+                                  productController.updateSelectedCategoryId(id: subSubCategoryList![index].id!);
+                                  _getProducts(subSubCategoryList?[index].id);
+                                });
+                              }
+                            },
+                          );
+                        },
+                        separatorBuilder: (BuildContext context, int index) =>
+                        const SizedBox(width: Dimensions.paddingSizeSmall),
+                      ),
+                    ),
+                  ),
+
+                _filterChipsRow(),
+                _flashStrip(),
+                _allProductsHeader(_filtered
+                    ? _filterResults?.totalSize
+                    : productController.brandOrCategoryProductList?.totalSize),
+
+                if (_filtered)
+                  Builder(builder: (context) { // 2. تمت إزالة Flexible من هنا
+                    if (_filterLoading) {
+                      return const Padding(
+                          padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
+                          child: ProductShimmer(isHomePage: false, isEnabled: true));
+                    }
+                    final products = _filterResults?.products;
+                    if (_filterResults == null) {
+                      return Center(
+                        child: TextButton(
+                          onPressed: _applyFilters,
+                          child: Text(
+                            '${getTranslated('retry', context)} ⟳',
+                            style: robotoBold.copyWith(
+                                color: BrandColors.primary,
+                                fontSize: Dimensions.fontSizeSmall),
+                          ),
+                        ),
+                      );
+                    }
+                    if (products == null || products.isEmpty) {
+                      return const _PremiumEmptyStateWidget();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
+                      child: PaginatedListView(
+                        scrollController: _scrollController,
+                        onPaginate: (offset) async {
+                          final SearchProductController searchProvider = Provider.of<SearchProductController>(context, listen: false);
+                          final int? id = productController.selectedCategoryId ?? widget.id;
+                          final Object token = _filterToken;
+                          final int before = products.length;
+                          await searchProvider.searchProduct(
+                            query: searchTextEditingController.text.trim(),
+                            updateSearchField: false,
+                            categoryIds: widget.isBrand ? null : '[$id]',
+                            brandIds: widget.isBrand ? '[$id]' : null,
+                            sort: _sortText ?? 'default',
+                            priceMin: _priceMin ?? '',
+                            priceMax: _priceMax ?? '',
+                            offset: offset ?? 1,
+                          );
+                          if (!mounted || token != _filterToken) return false;
+                          final ProductModel? page = searchProvider.searchedProduct;
+                          final bool grew = (page?.products?.length ?? 0) > before;
+                          if (grew) {
+                            setState(() => _filterResults = page);
+                          }
+                          return grew;
+                        },
+                        limit: 20,
+                        totalSize: _filterResults?.totalSize,
+                        offset: _filterResults?.offset,
+                        itemView: MasonryGridView.count( // 3. تمت إزالة Expanded وإضافة shrinkWrap و physics
+                          controller: _scrollController,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: Dimensions.paddingSizeSmall)
+                              .copyWith(top: Dimensions.paddingSizeExtraSmall),
+                          crossAxisCount: MediaQuery.of(context).size.width > 480 ? 3 : 2,
+                          itemCount: products.length,
+                          itemBuilder: (context, index) => ProductWidget(
+                              productModel: products[index],
+                              productNameLine: 1),
+                        ),
+                      ),
+                    );
+                  })
+                else
+                  (productController.brandOrCategoryProductList?.products?.isNotEmpty ?? false)
+                      ? Padding( // 4. تمت إزالة Flexible من هنا
+                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
                     child: PaginatedListView(
                       scrollController: _scrollController,
                       onPaginate: (offset) async {
-                        // Page 2 belongs to the category the shopper is LOOKING at — after a
-                        // sibling switch that is selectedCategoryId, not the id this screen
-                        // happened to open with.
-                        final int before = productController
-                                .brandOrCategoryProductList?.products?.length ??
-                            0;
+                        final int before = productController.brandOrCategoryProductList?.products?.length ?? 0;
                         await productController.initBrandOrCategoryProductList(
                             isBrand: widget.isBrand,
-                            id: productController.selectedCategoryId ??
-                                widget.id,
+                            id: productController.selectedCategoryId ?? widget.id,
                             offset: offset ?? 1,
                             searchProduct: searchTextEditingController.text);
-                        // The page either arrived or it did not; the list's own
-                        // length is the only honest answer.
-                        return (productController.brandOrCategoryProductList
-                                    ?.products?.length ??
-                                0) >
-                            before;
+                        return (productController.brandOrCategoryProductList?.products?.length ?? 0) > before;
                       },
-                      limit:
-                          productController.brandOrCategoryProductList?.limit,
-                      totalSize: productController
-                          .brandOrCategoryProductList?.totalSize,
-                      offset:
-                          productController.brandOrCategoryProductList?.offset,
-                      itemView: Expanded(
-                        child: MasonryGridView.count(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(
-                                  horizontal: Dimensions.paddingSizeSmall)
-                              .copyWith(top: Dimensions.paddingSizeExtraSmall),
-                          crossAxisCount:
-                              MediaQuery.of(context).size.width > 480 ? 3 : 2,
-                          itemCount: productController
-                                  .brandOrCategoryProductList
-                                  ?.products
-                                  ?.length ??
-                              0,
-                          itemBuilder: (BuildContext context, int index) {
-                            return ProductWidget(
-                              productModel: productController
-                                  .brandOrCategoryProductList!.products![index],
-                              productNameLine: 1,
-                            );
-                          },
-                        ),
+                      limit: productController.brandOrCategoryProductList?.limit,
+                      totalSize: productController.brandOrCategoryProductList?.totalSize,
+                      offset: productController.brandOrCategoryProductList?.offset,
+                      itemView: MasonryGridView.count( // 5. تمت إزالة Expanded وإضافة shrinkWrap و physics
+                        controller: _scrollController,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: Dimensions.paddingSizeSmall)
+                            .copyWith(top: Dimensions.paddingSizeExtraSmall),
+                        crossAxisCount: MediaQuery.of(context).size.width > 480 ? 3 : 2,
+                        itemCount: productController.brandOrCategoryProductList?.products?.length ?? 0,
+                        itemBuilder: (BuildContext context, int index) {
+                          return ProductWidget(
+                            productModel: productController.brandOrCategoryProductList!.products![index],
+                            productNameLine: 1,
+                          );
+                        },
                       ),
                     ),
-                  ))
-                : productController.brandOrCategoryProductList == null
-                    ? Flexible(
-                        child: Padding(
-                        padding:
-                            const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                        child: ProductShimmer(
-                            isHomePage: false,
-                            isEnabled:
-                                productController.brandOrCategoryProductList ==
-                                    null),
-                      ))
-                    : const Flexible(child: _PremiumEmptyStateWidget()),
-          ]);
+                  )
+                      : productController.brandOrCategoryProductList == null
+                      ? Padding( // 6. تمت إزالة Flexible من هنا
+                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                    child: ProductShimmer(
+                        isHomePage: false,
+                        isEnabled: productController.brandOrCategoryProductList == null),
+                  )
+                      : const _PremiumEmptyStateWidget(), // 7. تمت إزالة Flexible من هنا
+              ],
+            ),
+          );
         },
       ),
     );

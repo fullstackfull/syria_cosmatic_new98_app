@@ -80,15 +80,15 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 final database = AppDatabase();
-
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-  }
-}
+/////// EDIT
+// class MyHttpOverrides extends HttpOverrides {
+//   @override
+//   HttpClient createHttpClient(SecurityContext? context) {
+//     return super.createHttpClient(context)
+//       ..badCertificateCallback =
+//           (X509Certificate cert, String host, int port) => true;
+//   }
+// }
 
 Future<void> main() async {
   // A widget that throws while BUILDING shows Flutter's grey box to shoppers in release mode.
@@ -100,7 +100,7 @@ Future<void> main() async {
     ErrorWidget.builder = (details) => const SizedBox.shrink();
   }
 
-  HttpOverrides.global = MyHttpOverrides();
+  // HttpOverrides.global = MyHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
 
   // Installed before anything else can fail: a crash during startup is exactly the one the
@@ -121,8 +121,8 @@ Future<void> main() async {
       if (e.code != 'duplicate-app') rethrow;
     }
   }
-
-  await FlutterDownloader.initialize(debug: true, ignoreSsl: true);
+/////// EDIT : ignoreSsl: true ,debug: true
+  await FlutterDownloader.initialize(debug: kDebugMode, ignoreSsl: false);
   await di.init();
   // Initialize Meta Tracking Service
   await MetaTrackingService().initialize(dioClient: di.sl<DioClient>());

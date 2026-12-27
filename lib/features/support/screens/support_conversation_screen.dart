@@ -142,9 +142,18 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
                       if (_controller.text.isEmpty &&
                           support.pickedImageFileStored.isEmpty) {
                       } else {
-                        support.sendReply(
-                            widget.supportTicketModel.id, _controller.text);
-                        _controller.text = '';
+                        // support.sendReply(
+                        //     widget.supportTicketModel.id, _controller.text);
+                        // _controller.text = '';
+                        support
+                            .sendReply(
+                            widget.supportTicketModel.id, _controller.text)
+                            .then((response) {
+                          // امسح النص فقط إذا نجح الإرسال
+                          if (response.statusCode == 200) {
+                            _controller.clear();
+                          }
+                        });
                       }
                     },
                     child: support.isLoading

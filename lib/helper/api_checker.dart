@@ -14,9 +14,14 @@ class ApiChecker {
     final String errorStr = apiResponse.error?.toString() ?? '';
     if (errorStr.isEmpty) return;
 
+    // dynamic errorResponse = apiResponse.error is String
+    //     ? apiResponse.error
+    //     : ErrorResponse.fromJson(apiResponse.error);
     dynamic errorResponse = apiResponse.error is String
         ? apiResponse.error
-        : ErrorResponse.fromJson(apiResponse.error);
+        : (apiResponse.error is Map<String, dynamic>
+        ? ErrorResponse.fromJson(apiResponse.error)
+        : errorStr);
     if (apiResponse.error == "Failed to load data - status code: 401") {
       Provider.of<AuthController>(Get.context!, listen: false)
           .clearSharedData();
@@ -50,11 +55,20 @@ class ApiChecker {
     try {
       error = ErrorResponse.fromJson(apiResponse.response?.data);
     } catch (e) {
-      if (apiResponse.error is String) {
-        error = ErrorResponse(
-            errors: [Errors(code: '', message: apiResponse.error.toString())]);
-      } else {
+      // if (apiResponse.error is String) {
+      //   error = ErrorResponse(
+      //       errors: [Errors(code: '', message: apiResponse.error.toString())]);
+      // } else {
+      //   error = ErrorResponse.fromJson(apiResponse.error);
+      // }
+      if (apiResponse.error is ErrorResponse) {
+        error = apiResponse.error;
+      } else if (apiResponse.error is Map<String, dynamic>) {
         error = ErrorResponse.fromJson(apiResponse.error);
+      } else {
+        error = ErrorResponse(errors: [
+          Errors(code: '', message: apiResponse.error?.toString() ?? '')
+        ]);
       }
     }
     return error;

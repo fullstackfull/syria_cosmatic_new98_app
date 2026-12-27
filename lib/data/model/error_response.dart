@@ -4,11 +4,20 @@ class ErrorResponse {
   ErrorResponse({this.errors});
 
   ErrorResponse.fromJson(Map<String, dynamic> json) {
-    if (json['errors'] != null) {
+    // if (json['errors'] != null) {
+    //   errors = <Errors>[];
+    //   json['errors'].forEach((v) {
+    //     errors!.add(Errors.fromJson(v));
+    //   });
+    // }
+    final dynamic raw = json['errors'];
+    if (raw is List) {
       errors = <Errors>[];
-      json['errors'].forEach((v) {
-        errors!.add(Errors.fromJson(v));
-      });
+      for (final dynamic v in raw) {
+        if (v is Map<String, dynamic>) {
+          errors!.add(Errors.fromJson(v));
+        }
+      }
     }
   }
 
@@ -22,7 +31,8 @@ class Errors {
 
   Errors.fromJson(Map<String, dynamic> json) {
     code = json['code']?.toString();
-    message = json['message'];
+    // message = json['message'];
+    message = json['message']?.toString();
   }
 
 }

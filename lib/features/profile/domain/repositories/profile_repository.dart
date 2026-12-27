@@ -8,7 +8,7 @@ import 'package:syriapharmacy/features/profile/domain/repositories/profile_repos
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-
+import 'package:syriapharmacy/helper/safe_send_helper.dart';
 class ProfileRepository implements ProfileRepositoryInterface {
   final DioClient? dioClient;
   final SharedPreferences? sharedPreferences;
@@ -69,7 +69,8 @@ class ProfileRepository implements ProfileRepositoryInterface {
     if (kDebugMode) {
       print('========>${fields.toString()}');
     }
-    http.StreamedResponse response = await request.send();
+    // http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await safeSend(request, showSnackBar: false);
     return response;
   }
 

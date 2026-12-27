@@ -158,11 +158,14 @@ class _ProductWidgetState extends State<ProductWidget> {
                               width: boxConstraint.maxWidth,
                               child: Padding(
                                 padding: const EdgeInsets.all(10),
-                                child: CustomImageWidget(
+                                child: Container(
                                   key: productImageKey,
-                                  image:
-                                  '${widget.productModel.thumbnailFullUrl?.path}',
-                                  fit: BoxFit.contain,
+                                  child: CustomImageWidget(
+
+                                    image:
+                                    '${widget.productModel.thumbnailFullUrl?.path}',
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
                               ),
                             ),
@@ -456,11 +459,14 @@ class _ProductWidgetState extends State<ProductWidget> {
                         : BrandColors.surface,
                     child: Hero(
                       tag: heroTag,
-                      child: CustomImageWidget(
+                      child: Container(
                         key: productImageKey,
-                        image:
-                        '${widget.productModel.thumbnailFullUrl?.path}',
-                        fit: BoxFit.cover,
+                        child: CustomImageWidget(
+
+                          image:
+                          '${widget.productModel.thumbnailFullUrl?.path}',
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),
@@ -869,12 +875,17 @@ class _ProductWidgetState extends State<ProductWidget> {
     if (!sheetContext.mounted) return;
 
     // نتأكد أن المنتج الذي وصل هو نفسه الذي ضغط عليه المستخدم
-    if (product == null || product.id != widget.productModel.id) {
+    // if (product == null || product.id != widget.productModel.id) {
+    //   showCustomSnackBarWidget(getTranslated('product_not_found', sheetContext) ?? '', sheetContext,
+    //       snackBarType: SnackBarType.error);
+    //   return;
+    // }
+    if (product == null) return; // رسالة الخطأ (متل ما في نت) بتطلع أصلاً من fetchProductForCartSheet
+    if (product.id != widget.productModel.id) {
       showCustomSnackBarWidget(getTranslated('product_not_found', sheetContext) ?? '', sheetContext,
           snackBarType: SnackBarType.error);
       return;
     }
-
     final ProductDetailsModel sheetProduct = product;
     showModalBottomSheet(
       context: sheetContext,
@@ -882,13 +893,16 @@ class _ProductWidgetState extends State<ProductWidget> {
       backgroundColor: Colors.transparent,
       builder: (con) => CartBottomSheetWidget(
         product: sheetProduct,
+        // callback: () {
+        //   if (Navigator.of(con).canPop()) {
+        //     Navigator.of(con).pop();
+        //   }
+        //   final BuildContext msgContext = Get.context ?? con;
+        //   showCustomSnackBarWidget(getTranslated('added_to_cart', msgContext)!, msgContext,
+        //       snackBarType: SnackBarType.success);
+        //   AppConstants.runAddToCartAnimation?.call(productImageKey);
+        // },
         callback: () {
-          if (Navigator.of(con).canPop()) {
-            Navigator.of(con).pop();
-          }
-          final BuildContext msgContext = Get.context ?? con;
-          showCustomSnackBarWidget(getTranslated('added_to_cart', msgContext)!, msgContext,
-              snackBarType: SnackBarType.success);
           AppConstants.runAddToCartAnimation?.call(productImageKey);
         },
       ),

@@ -14,6 +14,8 @@ import 'package:http_parser/http_parser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../helper/safe_send_helper.dart';
+
 class SupportTicketRepository implements SupportTicketRepositoryInterface {
   final DioClient? dioClient;
   SupportTicketRepository({required this.dioClient});
@@ -43,7 +45,8 @@ class SupportTicketRepository implements SupportTicketRepositoryInterface {
       'priority': supportTicketModel.priority ?? '',
     });
     request.fields.addAll(fields);
-    http.StreamedResponse response = await request.send();
+    // http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await safeSend(request);
     return response;
   }
 
@@ -92,7 +95,9 @@ class SupportTicketRepository implements SupportTicketRepositoryInterface {
       'message': message,
     });
     request.fields.addAll(fields);
-    http.StreamedResponse response = await request.send();
+    // http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await safeSend(request);
+
     return response;
   }
 

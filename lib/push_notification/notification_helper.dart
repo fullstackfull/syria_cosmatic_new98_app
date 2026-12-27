@@ -121,7 +121,8 @@ class NotificationHelper {
         ConfigModel? config =
             Provider.of<SplashController>(Get.context!, listen: false)
                 .configModel;
-
+        debugPrint('🛠 MAINT status=${config?.maintenanceModeData?.maintenanceStatus} '
+            'userApp=${config?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp}');
         bool isMaintenanceRoute =
             Provider.of<SplashController>(Get.context!, listen: false)
                 .isMaintenanceModeScreen();
@@ -136,11 +137,13 @@ class NotificationHelper {
           RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
         }
       }
-
-      if (message.data['type'] != 'maintenance_mode' ||
+      // EDIT &&
+      if (message.data['type'] != 'maintenance_mode' &&
           message.data['type'] != 'product_restock_update') {
+        // NotificationHelper.showNotification(
+        //     message, flutterLocalNotificationsPlugin, false);
         NotificationHelper.showNotification(
-            message, flutterLocalNotificationsPlugin, false);
+            message, flutterLocalNotificationsPlugin, message.notification == null);
       }
 
       if (message.data['type'] == 'product_restock_update' &&
@@ -278,18 +281,19 @@ class NotificationHelper {
               : null;
         }
       }
-
+  // EDIT ?? ''
       if (image != null && image.isNotEmpty) {
         try {
           await showBigPictureNotificationHiddenLargeIcon(
-              title, body, orderID, notificationBody, image, fln);
+              title, body ?? '', orderID, notificationBody, image, fln
+          );
         } catch (e) {
           await showBigTextNotification(
-              title, body!, orderID, notificationBody, fln);
+              title, body ?? '', orderID, notificationBody, fln);
         }
       } else {
         await showBigTextNotification(
-            title, body!, orderID, notificationBody, fln);
+            title, body ?? '', orderID, notificationBody, fln);
       }
     }
   }
