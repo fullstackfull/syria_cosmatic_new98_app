@@ -12,7 +12,7 @@ import 'package:path/path.dart';
 import 'package:http_parser/http_parser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
-
+import 'package:syriapharmacy/helper/safe_send_helper.dart';
 class RefundRepository implements RefundRepositoryInterface {
   final DioClient? dioClient;
   RefundRepository({required this.dioClient});
@@ -41,7 +41,8 @@ class RefundRepository implements RefundRepositoryInterface {
       'refund_reason': refundReason
     });
     request.fields.addAll(fields);
-    http.StreamedResponse response = await request.send();
+    // http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await safeSend(request);
     return response;
   }
 

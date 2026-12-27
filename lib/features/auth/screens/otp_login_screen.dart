@@ -67,30 +67,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
         resizeToAvoidBottomInset: true,
         body: SafeArea(
           child: Stack(children: [
-            Positioned(
-                top: Dimensions.paddingSizeThirtyFive,
-                left:
-                    Provider.of<LocalizationController>(context, listen: false)
-                            .isLtr
-                        ? Dimensions.paddingSizeLarge
-                        : null,
-                right:
-                    Provider.of<LocalizationController>(context, listen: false)
-                            .isLtr
-                        ? null
-                        : Dimensions.paddingSizeLarge,
-                child: IconButton(
-                  icon: Icon(Icons.arrow_back_ios,
-                      size: 20, color: Theme.of(context).primaryColor),
-                  onPressed: () {
-                    if (widget.fromLogout) {
-                      RouterHelper.getDashboardRoute(
-                          action: RouteAction.pushNamedAndRemoveUntil);
-                    } else {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                )),
+
             Positioned.fill(
               child: SingleChildScrollView(
                 child: Align(
@@ -363,6 +340,30 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                 ),
               ),
             ),
+            Positioned(
+                top: Dimensions.paddingSizeThirtyFive,
+                left:
+                Provider.of<LocalizationController>(context, listen: false)
+                    .isLtr
+                    ? Dimensions.paddingSizeLarge
+                    : null,
+                right:
+                Provider.of<LocalizationController>(context, listen: false)
+                    .isLtr
+                    ? null
+                    : Dimensions.paddingSizeLarge,
+                child: IconButton(
+                  icon: Icon(Icons.arrow_back_ios,
+                      size: 20, color: Theme.of(context).primaryColor),
+                  onPressed: () {
+                    if (widget.fromLogout) {
+                      RouterHelper.getDashboardRoute(
+                          action: RouteAction.pushNamedAndRemoveUntil);
+                    } else {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                )),
           ]),
         ),
       ),

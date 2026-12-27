@@ -37,7 +37,8 @@ import 'package:add_to_cart_animation/add_to_cart_animation.dart';
 import 'package:lottie/lottie.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
-
+import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
 class ProductDetails extends StatefulWidget {
   final int? productId;
   final String? slug;
@@ -190,13 +191,61 @@ class _ProductDetailsState extends State<ProductDetails> {
                     child: !details.isDetails
                         ? (!details.isDetails &&
                                 details.productDetailsModel?.userId == null)
-                            ? SizedBox(
-                                height:
-                                    MediaQuery.of(context).size.height - 200,
-                                child: NoInternetOrDataScreenWidget(
-                                    isNoInternet: false,
-                                    icon: Images.noProduct,
-                                    message: 'no_product_found'))
+                            // ? SizedBox(
+                            //     height:
+                            //         MediaQuery.of(context).size.height - 200,
+                            //     child: NoInternetOrDataScreenWidget(
+                            //         isNoInternet: false,
+                            //         icon: Images.noProduct,
+                            //         message: 'no_product_found'))
+                        ? SizedBox(
+                        height:
+                        MediaQuery.of(context).size.height - 200,
+                        child: details.hasConnectionError
+                            ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(
+                                Dimensions.paddingSizeLarge),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CustomAssetImageWidget(
+                                    Images.noInternet,
+                                    height: 75,
+                                    width: 75,
+                                    fit: BoxFit.cover),
+                                const SizedBox(
+                                    height: Dimensions
+                                        .paddingSizeDefault),
+                                Text(
+                                    getTranslated(
+                                        'no_internet_connection',
+                                        context) ??
+                                        '',
+                                    textAlign: TextAlign.center,
+                                    style: textRegular.copyWith(
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge
+                                            ?.color)),
+                                const SizedBox(height: 20),
+                                SizedBox(
+                                  width: 160,
+                                  child: CustomButton(
+                                    buttonText: getTranslated(
+                                        'RETRY', context),
+                                    onTap: () =>
+                                        _loadData(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                            : NoInternetOrDataScreenWidget(
+                            isNoInternet: false,
+                            icon: Images.noProduct,
+                            message: 'no_product_found'))
                             : Column(children: [
                                 ProductImageWidget(
                                         productImageKey: productImageKey,

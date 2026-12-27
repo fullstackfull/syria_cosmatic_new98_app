@@ -113,8 +113,13 @@ class ReviewController extends ChangeNotifier {
       _errorText = null;
       notifyListeners();
     } else {
+      // responseModel = ResponseModel(
+      //     '${response.statusCode} ${response.reasonPhrase}', false);
       responseModel = ResponseModel(
-          '${response.statusCode} ${response.reasonPhrase}', false);
+          response.statusCode == 503
+              ? '${response.reasonPhrase}'
+              : '${response.statusCode} ${response.reasonPhrase}',
+          false);
     }
     _isLoading = false;
     notifyListeners();

@@ -237,6 +237,7 @@
   "number_hint": "123456789",
   "continue": " Continue",
   "enter_phone_number": "Enter phone Number",
+  "enter_email_address": "Please enter your email address",
   "phone_number_already_exist": "Phone number already exist",
   "new_arrival": "New Arrivals",
   "top_product": "Top Products",
@@ -3180,5 +3181,6 @@
   "new_vendors": "New stores",
   "shop_by_category": "Shop by category",
   "my_account": "My account",
-  "to_have_it_shipped_today": "to_have_it_shipped_today"
+  "to_have_it_shipped_today": "to_have_it_shipped_today",
+  "enter_email_for_password_reset": "Enter your email to reset your password"
 }

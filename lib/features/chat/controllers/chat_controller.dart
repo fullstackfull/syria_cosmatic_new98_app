@@ -221,41 +221,88 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<http.StreamedResponse> sendMessage(MessageBody messageBody,
+  // Future<http.StreamedResponse> sendMessage(MessageBody messageBody,
+  //     {int? userType}) async {
+  //   _isSending = true;
+  //   notifyListeners();
+  //
+  //   http.StreamedResponse response = await chatServiceInterface!.sendMessage(
+  //       messageBody,
+  //       userType != null
+  //           ? userType == 0
+  //               ? 'delivery-man'
+  //               : 'seller'
+  //           : _userTypeIndex == 0
+  //               ? 'delivery-man'
+  //               : 'seller',
+  //       getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? [],
+  //       pickedFiles ?? []);
+  //
+  //   if (response.statusCode == 200) {
+  //     getMessageList(Get.context!, messageBody.id, 1,
+  //         reload: false, userType: userType);
+  //     getChatList(1, userType: userType);
+  //     _pickedImageFiles = [];
+  //     pickedMediaStored = [];
+  //   }
+  //
+  //   _pickedImageFiles = [];
+  //   pickedMediaStored = [];
+  //   pickedFiles = [];
+  //
+  //   _isSending = false;
+  //
+  //   notifyListeners();
+  //   return response;
+  // }
+  Future<http.StreamedResponse?> sendMessage(MessageBody messageBody,
       {int? userType}) async {
     _isSending = true;
     notifyListeners();
 
-    http.StreamedResponse response = await chatServiceInterface!.sendMessage(
-        messageBody,
-        userType != null
-            ? userType == 0
-                ? 'delivery-man'
-                : 'seller'
-            : _userTypeIndex == 0
-                ? 'delivery-man'
-                : 'seller',
-        getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? [],
-        pickedFiles ?? []);
-
-    if (response.statusCode == 200) {
-      getMessageList(Get.context!, messageBody.id, 1,
-          reload: false, userType: userType);
-      getChatList(1, userType: userType);
-      _pickedImageFiles = [];
-      pickedMediaStored = [];
+    http.StreamedResponse? response;
+    try {
+      final dynamic result = await chatServiceInterface!
+          .sendMessage(
+          messageBody,
+          userType != null
+              ? userType == 0
+              ? 'delivery-man'
+              : 'seller'
+              : _userTypeIndex == 0
+              ? 'delivery-man'
+              : 'seller',
+          getXFileFromMediaFileModel(pickedMediaStored ?? []) ?? [],
+          pickedFiles ?? [])
+          .timeout(const Duration(seconds: 60));
+      response = result as http.StreamedResponse;
+    } catch (e) {
+      debugPrint('sendMessage error: $e');
+      response = null;
+      if (Get.context != null) {
+        showCustomSnackBarWidget(
+            getTranslated('no_internet_connection', Get.context!),
+            Get.context!,
+            snackBarType: SnackBarType.error);
+      }
+    } finally {
+      _isSending = false;
     }
 
-    _pickedImageFiles = [];
-    pickedMediaStored = [];
-    pickedFiles = [];
-
-    _isSending = false;
+    if (response != null) {
+      if (response.statusCode == 200) {
+        getMessageList(Get.context!, messageBody.id, 1,
+            reload: false, userType: userType);
+        getChatList(1, userType: userType);
+      }
+      _pickedImageFiles = [];
+      pickedMediaStored = [];
+      pickedFiles = [];
+    }
 
     notifyListeners();
     return response;
   }
-
   Future<ApiResponseModel> seenMessage(
       BuildContext context, int? sellerId, int? deliveryId) async {
     ApiResponseModel apiResponse = await chatServiceInterface!.seenMessage(

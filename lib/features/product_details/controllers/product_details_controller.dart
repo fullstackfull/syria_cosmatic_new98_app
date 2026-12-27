@@ -46,6 +46,8 @@ class ProductDetailsController extends ChangeNotifier {
   String? get sharableLink => _sharableLink;
   ProductDetailsModel? _productDetailsModel;
   ProductDetailsModel? get productDetailsModel => _productDetailsModel;
+  bool _hasConnectionError = false;
+  bool get hasConnectionError => _hasConnectionError;
   int? get digitalVariationIndex => _digitalVariationIndex;
   int? get digitalVariationSubindex => _digitalVariationSubindex;
   bool get isDownloadLoading => _isDownloadLoading;
@@ -53,6 +55,8 @@ class ProductDetailsController extends ChangeNotifier {
   Future<void> getProductDetails(
       BuildContext context, String productId, String slug) async {
     _isDetails = true;
+    _productDetailsModel = null; // امسح المنتج القديم قبل جلب الجديد
+    _hasConnectionError = false;
     notifyListeners();
     log("=====slug===>$slug/ $productId");
     ApiResponseModel apiResponse =
@@ -91,10 +95,19 @@ class ProductDetailsController extends ChangeNotifier {
             1,
             productId);
       }
+    // } else {
+    //   _isDetails = false;
+    //   showCustomSnackBarWidget(apiResponse.error.toString(), Get.context!,
+    //       snackBarType: SnackBarType.error);
+    // }
     } else {
       _isDetails = false;
-      showCustomSnackBarWidget(apiResponse.error.toString(), Get.context!,
-          snackBarType: SnackBarType.error);
+      // إذا ما في رد من السيرفر أصلاً، فالمشكلة اتصال
+      _hasConnectionError = apiResponse.response == null;
+      if (!_hasConnectionError) {
+        showCustomSnackBarWidget(apiResponse.error.toString(), Get.context!,
+            snackBarType: SnackBarType.error);
+      }
     }
     _isDetails = false;
     notifyListeners();
