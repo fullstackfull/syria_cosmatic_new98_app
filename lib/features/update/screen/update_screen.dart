@@ -63,11 +63,15 @@ class UpdateScreen extends StatelessWidget {
             builder: (context, room) => SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               child: Column(children: [
-                AuraBrand(height: 40, onDark: look.isDark),
+                AuraBrand.atTheHead(onDark: look.isDark),
                 const SizedBox(height: 26),
                 SizedBox(
                   width: 264,
-                  height: (room.maxHeight - 290).clamp(210, 340).toDouble(),
+                  height: (room.maxHeight -
+                          250 -
+                          AuraBrand.heightAtTheHead(onDark: look.isDark))
+                      .clamp(210, 340)
+                      .toDouble(),
                   child: const AuraStage(
                     outline: NicheOutline(foot: 28),
                     padding: EdgeInsets.fromLTRB(20, 60, 20, 10),

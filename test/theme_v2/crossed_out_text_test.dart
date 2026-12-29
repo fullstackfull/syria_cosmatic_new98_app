@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syriapharmacy/common/basewidget/crossed_out_text.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 
 import '../the_apps_letters.dart';
 
@@ -27,7 +28,9 @@ void main() {
                 maxLines: maxLines,
                 overflow: maxLines == null ? null : TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontFamily: 'Montserrat', fontSize: 14, color: color)),
+                    fontFamily: AuraIdentity.latinLetters,
+                    fontSize: 14,
+                    color: color)),
           ),
         ),
       ),

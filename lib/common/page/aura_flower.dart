@@ -100,7 +100,7 @@ class _FlowerPainter extends CustomPainter {
         ]).createShader(halo),
     );
     _paintPetals(canvas, _outer, garden.lampCard.colors, delay: 0, turn: 0);
-    _paintPetals(canvas, _inner, [garden.goodBright, garden.good],
+    _paintPetals(canvas, _inner, [garden.leafBright, garden.leaf],
         delay: .16, turn: math.pi / _petals);
     _paintHeart(canvas);
   }

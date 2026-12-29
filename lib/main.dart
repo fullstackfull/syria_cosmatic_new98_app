@@ -69,6 +69,7 @@ import 'package:syriapharmacy/features/coupon/controllers/coupon_controller.dart
 import 'package:syriapharmacy/features/search_product/controllers/search_product_controller.dart';
 import 'package:syriapharmacy/features/shop/controllers/shop_controller.dart';
 import 'package:syriapharmacy/push_notification/notification_helper.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/controllers/experience_controller.dart';
 import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
 import 'package:syriapharmacy/theme/experience/experience.dart';
@@ -116,8 +117,15 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await Hive.initFlutter();
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(const ['Montserrat'],
-        await rootBundle.loadString('assets/fonts/Montserrat/OFL.txt'));
+    for (final letters in const [
+      AuraIdentity.arabicLetters,
+      AuraIdentity.latinLetters
+    ]) {
+      yield LicenseEntryWithLineBreaks(
+          [letters],
+          await rootBundle.loadString(
+              'assets/fonts/${letters.replaceAll(' ', '')}/OFL.txt'));
+    }
   });
 
   if (Firebase.apps.isEmpty) {

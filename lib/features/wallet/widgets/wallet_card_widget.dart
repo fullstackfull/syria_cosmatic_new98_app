@@ -73,7 +73,7 @@ class _Card extends StatelessWidget {
                 style:
                     textBold.copyWith(fontSize: 15, height: 1.4, color: ink)),
           ),
-          const AuraBrand(height: 24, onDark: false, isMonogram: true),
+          AuraBrand.inWords(height: 32, width: 84, ink: ink),
         ]),
         const SizedBox(height: 6),
         SizedBox(

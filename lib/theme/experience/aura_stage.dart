@@ -373,8 +373,8 @@ class _PlacePainter extends CustomPainter {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color.lerp(look.palette.surface, garden.good, .30)!,
-                Color.lerp(look.palette.surface, garden.good, .12)!,
+                Color.lerp(look.palette.surface, garden.leaf, .30)!,
+                Color.lerp(look.palette.surface, garden.leaf, .12)!,
               ],
             ).createShader(arch))
       ..drawPath(
@@ -398,8 +398,8 @@ class _PlacePainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              garden.good.withValues(alpha: .13),
-              garden.good.withValues(alpha: 0),
+              garden.leaf.withValues(alpha: .13),
+              garden.leaf.withValues(alpha: 0),
             ],
           ).createShader(ground));
     _paintBranch(canvas, arch, isBehind: false);
@@ -419,8 +419,8 @@ class _PlacePainter extends CustomPainter {
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
         colors: [
-          Color.lerp(look.palette.surface, look.garden.good, .52)!,
-          Color.lerp(look.palette.surface, look.garden.good, .2)!,
+          Color.lerp(look.palette.surface, look.garden.leaf, .52)!,
+          Color.lerp(look.palette.surface, look.garden.leaf, .2)!,
         ],
       ).createShader(const Rect.fromLTRB(0, 0, 200, 260));
     canvas.drawPath(
@@ -466,11 +466,11 @@ class _PlacePainter extends CustomPainter {
           Paint()
             ..shader = LinearGradient(colors: [
               Color.lerp(surface, look.palette.background, .5)!,
-              Color.lerp(surface, look.garden.good, .1)!,
+              Color.lerp(surface, look.garden.leaf, .1)!,
               Color.lerp(surface, look.palette.background, .6)!,
             ]).createShader(top))
       ..drawOval(
-          top, Paint()..color = Color.lerp(surface, look.garden.good, .22)!)
+          top, Paint()..color = Color.lerp(surface, look.garden.leaf, .22)!)
       ..drawOval(
           top.deflate(.5),
           Paint()

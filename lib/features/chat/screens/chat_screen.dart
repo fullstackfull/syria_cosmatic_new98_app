@@ -200,7 +200,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         buttonText: getTranslated('try_again', context),
                         onTap: _open)),
               )
-            : const AuraRings(width: 72),
+            : const AuraRings(),
       );
     }
     if (messages.isEmpty) {

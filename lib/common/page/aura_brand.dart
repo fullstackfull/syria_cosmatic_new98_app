@@ -92,7 +92,7 @@ class AuraMarkPlate extends StatelessWidget {
   final double air;
   final BoxFit _fit;
 
-  static const Color ivory = Color(0xFFFFFDF7);
+  static const Color ivory = Color(0xFFFFFEFF);
 
   @override
   Widget build(BuildContext context) => (mark ?? '').trim().isEmpty

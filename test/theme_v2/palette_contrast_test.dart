@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:syriapharmacy/features/dynamic_theme/widgets/aura_hero.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/aura_emerging.dart';
 import 'package:syriapharmacy/theme/experience/signature_theme.dart';
 
@@ -65,8 +66,8 @@ void main() {
 
     expect(english.colorScheme.primary, look.palette.primary);
     expect(english.scaffoldBackgroundColor, look.palette.background);
-    expect(english.textTheme.bodyMedium!.fontFamily, 'Montserrat');
-    expect(arabic.textTheme.bodyMedium!.fontFamily, 'Tajawal');
+    expect(english.textTheme.bodyMedium!.fontFamily, AuraIdentity.latinLetters);
+    expect(arabic.textTheme.bodyMedium!.fontFamily, AuraIdentity.arabicLetters);
     expect(
         english.elevatedButtonTheme.style!.shape!.resolve({}),
         isA<RoundedRectangleBorder>().having((shape) => shape.borderRadius,

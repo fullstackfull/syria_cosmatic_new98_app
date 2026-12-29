@@ -104,7 +104,7 @@ class _Paper extends StatelessWidget {
                   style: textBold.copyWith(
                       fontSize: 15, height: 1.4, color: ink))),
           const SizedBox(width: 10),
-          const AuraBrand(height: 20, onDark: false, isMonogram: true),
+          AuraBrand.inWords(height: 28, width: 74, ink: ink),
         ]),
         const SizedBox(height: 8),
         _Written(street,

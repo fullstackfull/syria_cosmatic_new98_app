@@ -85,7 +85,7 @@ class _AuraPressState extends State<AuraPress> {
                           OutlineClipper(outline, Directionality.of(context)),
                       child: ColoredBox(
                           color: look.isDark
-                              ? const Color(0x1FFCE4BA)
+                              ? const Color(0x1FCCECFF)
                               : const Color(0x59FFFFFF)),
                     ),
                   ),

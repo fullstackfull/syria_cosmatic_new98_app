@@ -118,9 +118,9 @@ class _OnBoardingScreenState extends State<OnBoardingScreen> {
   }
 
   Widget _head(AuraLook night) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 18),
         child: Row(children: [
-          const AuraBrand(height: 36, onDark: true),
+          const AuraBrand.atTheHead(onDark: true),
           const Spacer(),
           AuraPress(
             onTap: _finish,

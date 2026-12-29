@@ -169,7 +169,7 @@ class PaneDecoration extends Decoration {
       PaneKind.lamp => PaneDecoration(
           outline: shape,
           fill: garden.lampCard,
-          edge: const Color(0xE6FFFAEE),
+          edge: const Color(0xE6F5F6FF),
           line: const Color(0x00FFFFFF),
           lineWidth: width,
           shade: [
@@ -196,7 +196,7 @@ class PaneDecoration extends Decoration {
   static LinearGradient stageOf(AuraLook look) {
     final night = look.night;
     return _downwards([
-      Color.lerp(night.palette.surface, night.garden.good, .13)!,
+      Color.lerp(night.palette.surface, night.garden.leaf, .13)!,
       Color.lerp(night.palette.surface, night.palette.background, .35)!,
     ]);
   }

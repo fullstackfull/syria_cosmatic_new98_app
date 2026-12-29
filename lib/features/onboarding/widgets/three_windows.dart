@@ -6,7 +6,7 @@ import 'package:syriapharmacy/theme/experience/aura_look.dart';
 import 'package:syriapharmacy/theme/experience/aura_outline.dart';
 import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 
-/// Arched windows in a wall at night, each with one of AURA's objects. The nearer a window stands to the middle, the more light is in it.
+/// Arched windows in a wall at night, each with one of the shop's objects. The nearer a window stands to the middle, the more light is in it.
 class ThreeWindows extends StatelessWidget {
   const ThreeWindows(
       {super.key,
@@ -82,11 +82,12 @@ class _WindowPainter extends CustomPainter {
   final TextDirection direction;
 
   static const double _sill = 22;
+  static const double _line = 1.4;
 
   @override
   void paint(Canvas canvas, Size size) {
     final garden = night.garden;
-    final window = Rect.fromLTWH(0, 0, size.width, size.height - _sill);
+    final window = Rect.fromLTRB(0, _line / 2, size.width, size.height - _sill);
     final arch = const NicheOutline(foot: 10).pathOf(window, direction);
 
     canvas
@@ -101,7 +102,7 @@ class _WindowPainter extends CustomPainter {
           arch,
           Paint()
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4
+            ..strokeWidth = _line
             ..color = Color.lerp(garden.line, garden.sandBright, light)!)
       ..drawRRect(
           RRect.fromRectAndRadius(

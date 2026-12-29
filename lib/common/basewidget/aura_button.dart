@@ -69,7 +69,7 @@ class _AuraButtonState extends State<AuraButton> {
   bool _isPressed = false;
 
   /// The thin edge that catches the light on a lit button.
-  static const Color _rimOfLight = Color(0x4DFFF3DC);
+  static const Color _rimOfLight = Color(0x4DF5F5FF);
 
   bool get _isIdle =>
       widget.stage == ButtonStage.ready || widget.stage == ButtonStage.failed;
@@ -185,7 +185,7 @@ class _AuraButtonState extends State<AuraButton> {
   }
 
   Widget _face(Color ink) => switch (widget.stage) {
-        ButtonStage.working => AuraRings(width: 44, color: ink),
+        ButtonStage.working => AuraRings(width: 24, color: ink),
         ButtonStage.done =>
           _words(widget.stageLabel ?? widget.label, ink, Icons.check_rounded),
         ButtonStage.failed =>

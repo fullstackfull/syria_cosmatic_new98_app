@@ -183,7 +183,7 @@ class _FoundPlace extends StatelessWidget {
                     child: isLooking
                         ? const Align(
                             alignment: AlignmentDirectional.centerStart,
-                            child: AuraRings(width: 48))
+                            child: AuraRings(width: 36))
                         : Text(
                             street.isEmpty
                                 ? getTranslated('move_the_map', context)!

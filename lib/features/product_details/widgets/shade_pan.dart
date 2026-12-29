@@ -48,7 +48,7 @@ class ShadePan extends StatelessWidget {
     final value = (code?.length ?? 0) < 7
         ? null
         : int.tryParse('ff${code!.substring(1, 7)}', radix: 16);
-    return Color(value ?? 0xFF9AA39E);
+    return Color(value ?? 0xFFA29FAC);
   }
 }
 

@@ -321,11 +321,11 @@ void main() {
 
       test('are the shop\'s where it chose one, $brightness', () {
         final look = lookOf({
-          brightness.name: {'primary': '#1E5B4C', 'background': '#102030'},
+          brightness.name: {'primary': '#14694F', 'background': '#102030'},
         }, brightness);
-        expect(look.palette.primary, const Color(0xFF1E5B4C));
+        expect(look.palette.primary, const Color(0xFF14694F));
         expect(look.palette.background, const Color(0xFF102030));
-        expect(look.garden.lamp.colors.last, const Color(0xFF1E5B4C));
+        expect(look.garden.lamp.colors.last, const Color(0xFF14694F));
         expect(look.garden.lightBelow,
             isNot(lookOf({}, brightness).garden.lightBelow));
         expect(look.garden.ground[1], const Color(0xFF102030));

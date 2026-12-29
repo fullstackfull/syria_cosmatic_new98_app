@@ -13,7 +13,7 @@ import 'package:syriapharmacy/theme/experience/aura_look.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
 
-/// Two friends and the rings that join them, the code they are joined by, and how it goes.
+/// Two friends and what joins them, the code they are joined by, and how it goes.
 class ReferAndEarnScreen extends StatelessWidget {
   const ReferAndEarnScreen({super.key});
 

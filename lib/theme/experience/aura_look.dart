@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/experience.dart';
 import 'package:syriapharmacy/theme/experience/garden_colors.dart';
 
@@ -83,8 +84,8 @@ class AuraLook extends ThemeExtension<AuraLook> {
   /// Figures, thin and large, or heavier where they are small. The digits of one figure stand in
   /// columns of one width, so that it does not shake while it counts.
   TextStyle figure(double size, {Color? color}) => TextStyle(
-        fontFamily: 'Montserrat',
-        fontFamilyFallback: const ['Tajawal'],
+        fontFamily: AuraIdentity.latinLetters,
+        fontFamilyFallback: const [AuraIdentity.arabicLetters],
         fontFeatures: const [FontFeature.tabularFigures()],
         fontSize: size,
         height: 1.15,
@@ -100,7 +101,7 @@ class AuraLook extends ThemeExtension<AuraLook> {
   /// [base] with as much light falling across it as the theme's gradients have.
   LinearGradient glow(Color base) {
     final light = Color.lerp(
-        base, isDark ? palette.accent : palette.success, .75 * shape.gradient)!;
+        base, isDark ? palette.accent : garden.leaf, .75 * shape.gradient)!;
     return LinearGradient(
       begin: AlignmentDirectional.topStart,
       end: AlignmentDirectional.bottomEnd,
@@ -167,7 +168,7 @@ abstract final class WornLook {
   /// The family words are set in, in the language being read. Null is the phone's own.
   static String? get family => _look.typography.family(_language);
 
-  /// Montserrat has no Arabic letters; a name written in Arabic inside an English page takes them
-  /// from Tajawal.
-  static const List<String> familyFallback = ['Tajawal'];
+  /// The letters of an English page have no Arabic ones; a name written in Arabic inside it takes
+  /// them from the family of an Arabic page.
+  static const List<String> familyFallback = [AuraIdentity.arabicLetters];
 }

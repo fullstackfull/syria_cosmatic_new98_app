@@ -155,7 +155,7 @@ class _AuraHeroState extends State<AuraHero> {
               index == _slide,
           time: interval,
           covered: lead?.covered ?? 0,
-          header: lead?.behind ?? 0,
+          header: lead != null && lead.look.isDark ? lead.behind : 0,
         ),
         options: CarouselOptions(
           height: place.hasTightHeight ? place.maxHeight : height,
@@ -273,16 +273,18 @@ class _AuraHeroState extends State<AuraHero> {
       final padding = EdgeInsets.fromLTRB(lead == null ? 20 : 18, 0,
           lead == null ? 20 : 18, lead == null ? 22 : 6 + lead.foot);
       Widget emerging(BuildContext context) => AuraEmergingPicture(
-            height: height,
+            height: height + _heightBefore(lead),
             behind: lead?.behind ?? 0,
+            covered: lead?.covered,
             picture: _tappable(card, photos),
             words: words(context, size: 42, padding: padding),
           );
       if (lead != null) {
-        return AuraLeadingPicture(
-            lead: lead,
-            picture: const SizedBox.shrink(),
-            child: emerging(context));
+        return Stack(clipBehavior: Clip.none, children: [
+          emerging(context),
+          if (lead.before case final before?)
+            Positioned(top: 0, left: 0, right: 0, child: before),
+        ]);
       }
 
       return Padding(
@@ -392,6 +394,10 @@ class _AuraHeroState extends State<AuraHero> {
     );
   }
 
+  /// How much higher a picture that leads the page is, for what lies on it between the header and its own part.
+  static double _heightBefore(AuraLead? lead) =>
+      lead?.before == null ? 0 : math.max(0, lead!.covered - lead.behind);
+
   /// A photo from edge to edge that goes out into the night above its words. Where it leads the page
   /// it begins behind the header, and what the page shows before it lies on it.
   Widget _onThePhoto({
@@ -405,8 +411,7 @@ class _AuraHeroState extends State<AuraHero> {
     final before = lead?.before;
     final whole = Stack(clipBehavior: Clip.none, children: [
       AuraEmergingPicture(
-        height: height +
-            (before == null ? 0 : math.max(0, lead!.covered - lead.behind)),
+        height: height + _heightBefore(lead),
         behind: lead?.behind ?? 0,
         ground: AuraEmergingPicture.night,
         picture: photo,
@@ -467,7 +472,7 @@ class _Photo extends StatelessWidget {
   final ThemeCard card;
   final PictureFraming framing;
 
-  /// How high the header of the page is that lies on it.
+  /// How high the header of the page is that lies on it and writes in light.
   final double header;
 
   /// How much of its head lies under the header of the page and what follows it.

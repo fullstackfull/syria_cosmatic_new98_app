@@ -72,7 +72,7 @@ class ThemeStyle extends InheritedWidget {
   Color inkOn(Color ground) => [
         textPrimary,
         look.palette.onPrimary,
-        const Color(0xFF14221B),
+        const Color(0xFF201C31),
         Colors.white,
       ].firstWhere((ink) => contrastOf(ink, ground) >= 4.5,
           orElse: () => isDarkColor(ground) ? Colors.white : Colors.black);

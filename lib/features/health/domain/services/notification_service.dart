@@ -13,7 +13,8 @@ class NotificationService {
     if (UniversalPlatform.isWeb) return;
 
     await AwesomeNotifications().initialize(
-      UniversalPlatform.isAndroid ? 'resource://mipmap/launcher_icon' : null,
+      // What stands in the status bar: Android reads only where it is, so it is the shape of the sign.
+      UniversalPlatform.isAndroid ? 'resource://drawable/notification_icon' : null,
       [
         NotificationChannel(
           channelGroupKey: 'health_group',

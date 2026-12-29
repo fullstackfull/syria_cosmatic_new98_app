@@ -58,10 +58,14 @@ class AuraNotice extends StatelessWidget {
                           children: [
                             const SizedBox(height: 28),
                             const Center(
-                                child: AuraBrand(height: 44, onDark: true)),
+                                child: AuraBrand.atTheHead(onDark: true)),
                             SizedBox(
-                                height:
-                                    math.max(20, room.maxHeight * .5 - 290)),
+                                height: math.max(
+                                    20,
+                                    room.maxHeight * .5 -
+                                        246 -
+                                        AuraBrand.heightAtTheHead(
+                                            onDark: true))),
                             GardenGate(object: object),
                             Padding(
                               padding:

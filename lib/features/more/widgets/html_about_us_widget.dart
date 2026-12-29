@@ -47,7 +47,7 @@ class HtmlAboutUsWidget extends StatelessWidget {
         padding: const EdgeInsets.only(top: 26),
         label: shop?.companyName ?? AppConstants.appName,
         child: const Column(children: [
-          AuraBrand(height: 52, onDark: true),
+          AuraBrand(height: 160, width: 200, onDark: true),
           SizedBox(height: 10),
           GardenGate(opening: 1),
         ]),

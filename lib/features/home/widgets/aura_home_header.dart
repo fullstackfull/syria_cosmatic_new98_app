@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:syriapharmacy/features/address/controllers/address_controller.da
 import 'package:syriapharmacy/features/splash/widgets/logo_place.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/experience.dart';
 import 'package:syriapharmacy/theme/experience/aura_brand.dart';
 import 'package:syriapharmacy/theme/experience/aura_glass.dart';
@@ -71,7 +73,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   /// Whether the header moves with the finger. Without it the two states only change places.
   final bool gathers;
 
-  static const double _row = 48;
+  static final double _row = math.max(48, _Identity.logoHeight);
   static const double _pad = 8;
 
   @override
@@ -159,7 +161,10 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             opacity: ((t - .5) * 2).clamp(0, 1),
             child: Center(
               child: AuraBrand(
-                  height: 17, onDark: look.isDark, isMonogram: true),
+                  height: 30,
+                  width: 52,
+                  onDark: look.isDark,
+                  isMonogram: true),
             ),
           ),
         ),
@@ -204,11 +209,18 @@ class _Identity extends StatelessWidget {
 
   final AuraLook look;
 
+  /// The room of the logo between the edge of the page and the address. It is higher where the guide of the brand wants its sign larger.
+  static const double _logoWidth = 96;
+  static final double logoHeight = math.max(
+      36,
+      (AuraIdentity.signOnLight.least / AuraIdentity.signOnLight.shape)
+          .ceilToDouble());
+
   @override
   Widget build(BuildContext context) {
     final logo = LogoPlace(
-      onDark: look.isDark,
-      child: AuraBrand(height: 27, onDark: look.isDark),
+      child: AuraBrand(
+          height: logoHeight, width: _logoWidth, onDark: look.isDark),
     );
     final account = _HeaderAction(
       look: look,

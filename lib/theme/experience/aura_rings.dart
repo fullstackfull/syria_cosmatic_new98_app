@@ -1,17 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:syriapharmacy/theme/experience/aura_look.dart';
 import 'package:syriapharmacy/theme/experience/aura_motion.dart';
 
-/// Two linked rings with a light that runs along them: AURA is at work on it.
+/// A ring with a light that runs round it: the shop is at work on it.
 ///
-/// It stands only where something is really being waited for. Where nothing may move the rings are
+/// It stands only where something is really being waited for. Where nothing may move the ring is
 /// lit as a whole.
 class AuraRings extends StatefulWidget {
-  const AuraRings({super.key, this.width = 64, this.color, this.label});
+  const AuraRings({super.key, this.width = 40, this.color, this.label});
 
   final double width;
 
-  /// The light's colour; the rest of the rings is a shade of it.
+  /// The light's colour; the rest of the ring is a shade of it.
   final Color? color;
 
   /// What a screen reader says is being waited for.
@@ -48,8 +50,8 @@ class _AuraRingsState extends State<AuraRings>
         liveRegion: widget.label != null,
         child: RepaintBoundary(
           child: CustomPaint(
-            size: Size(widget.width, widget.width / 2),
-            painter: _RingsPainter(
+            size: Size.square(widget.width),
+            painter: _RingPainter(
               _run,
               color: widget.color ?? AuraLook.of(context).garden.sand,
               isLit: AuraMotion.of(context).distance == 0,
@@ -59,52 +61,35 @@ class _AuraRingsState extends State<AuraRings>
       );
 }
 
-class _RingsPainter extends CustomPainter {
-  _RingsPainter(this.run, {required this.color, required this.isLit})
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.run, {required this.color, required this.isLit})
       : super(repaint: run);
 
   final Animation<double> run;
   final Color color;
   final bool isLit;
 
-  /// How much of the rings the light covers.
+  /// How much of the ring the light covers, and how thick its line is to its width.
   static const double _light = .24;
-  static const Size _drawn = Size(96, 48);
-
-  static final Path _rings = Path()
-    ..moveTo(48, 24)
-    ..cubicTo(42, 13, 34, 6, 24, 6)
-    ..arcToPoint(const Offset(24, 42),
-        radius: const Radius.circular(18), largeArc: true, clockwise: false)
-    ..cubicTo(34, 42, 42, 35, 48, 24)
-    ..cubicTo(54, 13, 62, 6, 72, 6)
-    ..arcToPoint(const Offset(72, 42),
-        radius: const Radius.circular(18), largeArc: true)
-    ..cubicTo(62, 42, 54, 35, 48, 24)
-    ..close();
+  static const double _thick = .08;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / _drawn.width);
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 4;
-    canvas.drawPath(
-        _rings, line..color = color.withValues(alpha: isLit ? .9 : .26));
+      ..strokeWidth = math.max(2, size.width * _thick);
+    final ring = (Offset.zero & size).deflate(line.strokeWidth / 2);
+    canvas.drawOval(
+        ring, line..color = color.withValues(alpha: isLit ? .9 : .26));
     if (isLit) return;
 
-    final whole = _rings.computeMetrics().first;
-    final from = run.value * whole.length;
-    final to = from + _light * whole.length;
-    line.color = color;
-    canvas.drawPath(whole.extractPath(from, to), line);
-    if (to > whole.length) {
-      canvas.drawPath(whole.extractPath(0, to - whole.length), line);
-    }
+    const round = math.pi * 2;
+    canvas.drawArc(ring, (run.value - .25) * round, _light * round, false,
+        line..color = color);
   }
 
   @override
-  bool shouldRepaint(_RingsPainter old) =>
+  bool shouldRepaint(_RingPainter old) =>
       old.color != color || old.isLit != isLit;
 }

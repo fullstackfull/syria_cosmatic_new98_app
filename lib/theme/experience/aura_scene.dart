@@ -81,7 +81,7 @@ enum AuraScene {
 
 /// The same objects moving: films laid out frame beside frame in one picture.
 enum AuraFilm {
-  /// Two rings close: something succeeded.
+  /// Two halves close into one: something succeeded.
   ringsLink('rings_link', frames: 17, width: 351, height: 212, time: 1000),
 
   /// The parcel is packed.

@@ -42,7 +42,7 @@ class _Levels extends StatelessWidget {
     return AuraSheet(
       title: getTranslated('motion_setting', context),
       child: Column(children: [
-        // What is chosen is seen at once: AURA's rings come together the way everything will move from now on.
+        // What is chosen is seen at once: two halves come together the way everything will move from now on.
         SizedBox(
           height: 132,
           child: AuraFilmStrip(AuraFilm.ringsLink,

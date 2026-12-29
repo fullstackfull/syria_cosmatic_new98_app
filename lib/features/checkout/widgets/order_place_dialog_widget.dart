@@ -13,7 +13,7 @@ import 'package:syriapharmacy/utill/custom_themes.dart';
 class OrderPlaceDialogWidget extends StatelessWidget {
   final bool isFailed;
 
-  /// The two rings apart where nothing else is said of a payment that did not go through.
+  /// Two halves apart where nothing else is said of a payment that did not go through.
   final AuraScene? scene;
   final String? title;
   final String? description;

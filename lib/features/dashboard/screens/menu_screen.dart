@@ -168,7 +168,7 @@ class _Whose extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(20, 26, 20, 16),
         child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: AuraBrand(height: 40, onDark: true)),
+            child: AuraBrand.atTheHead(onDark: true)),
       );
     }
 

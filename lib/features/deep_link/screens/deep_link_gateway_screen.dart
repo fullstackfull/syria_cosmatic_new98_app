@@ -250,7 +250,7 @@ class _AtTheGateState extends State<_AtTheGate> {
                                 color: palette.text)),
                       ),
                       const SizedBox(height: 18),
-                      const AuraRings(width: 56),
+                      const AuraRings(),
                     ]),
                   ),
                 ]),

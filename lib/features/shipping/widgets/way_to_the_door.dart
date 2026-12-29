@@ -189,7 +189,7 @@ class _Road extends CustomPainter {
             ..lineTo(25.5, 18)
             ..close(),
           Offset(left, top));
-    canvas.drawPath(body, Paint()..color = garden.good);
+    canvas.drawPath(body, Paint()..color = garden.leaf);
     canvas.drawPath(
         (Path()
               ..moveTo(28, 7.2)

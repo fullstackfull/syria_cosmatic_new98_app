@@ -134,8 +134,8 @@ class _RoadPainter extends CustomPainter {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                garden.good.withValues(alpha: .12),
-                garden.good.withValues(alpha: 0),
+                garden.leaf.withValues(alpha: .12),
+                garden.leaf.withValues(alpha: 0),
               ]).createShader(Offset.zero & size));
   }
 

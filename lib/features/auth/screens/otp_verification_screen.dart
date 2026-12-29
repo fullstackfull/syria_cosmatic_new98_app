@@ -318,7 +318,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     fontSize: 15, color: palette.mutedText)),
           )
         else if (account.resendButtonLoading)
-          const Center(child: AuraRings(width: 46))
+          const Center(child: AuraRings(width: 36))
         else
           DoorWay(
               before: getTranslated('i_didnt_receive_the_code', context)!,

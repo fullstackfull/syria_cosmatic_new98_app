@@ -6,8 +6,8 @@ import 'package:syriapharmacy/theme/experience/aura_rings.dart';
 import 'package:syriapharmacy/theme/experience/aura_spring.dart';
 import 'package:syriapharmacy/theme/experience/aura_touch.dart';
 
-/// A page that is read again when it is pulled down. The two rings of the shop come out from under
-/// its header, larger once the hand may let go, and link until the answer is there.
+/// A page that is read again when it is pulled down. A ring of light comes out from under its header,
+/// larger once the hand may let go, and runs until the answer is there.
 class AuraRefresh extends StatefulWidget {
   const AuraRefresh({
     super.key,
@@ -19,7 +19,7 @@ class AuraRefresh extends StatefulWidget {
   final RefreshCallback onRefresh;
   final Widget child;
 
-  /// How far under the top of the page the rings come out: the foot of its header.
+  /// How far under the top of the page the ring comes out: the foot of its header.
   final double from;
 
   @override
@@ -61,12 +61,12 @@ class _AuraRefreshState extends State<AuraRefresh> {
             top: widget.from,
             left: 0,
             right: 0,
-            child: IgnorePointer(child: Center(child: _rings(context))),
+            child: IgnorePointer(child: Center(child: _ring(context))),
           ),
         ],
       );
 
-  Widget _rings(BuildContext context) {
+  Widget _ring(BuildContext context) {
     final time = AuraMotion.of(context).duration * .7;
 
     return AnimatedOpacity(
@@ -83,7 +83,7 @@ class _AuraRefreshState extends State<AuraRefresh> {
           child: AuraRoundPlate(
             size: _size,
             isLit: true,
-            // They run only while there is something to wait for.
+            // It runs only while there is something to wait for.
             child: _isOut
                 ? AuraRings(
                     width: 30, color: AuraLook.of(context).garden.lampInk)

@@ -17,7 +17,7 @@ class BrandColors {
 
   /// Words and icons on [primary] and on the brand gradients.
   static Color get onPrimary => WornLook.palette.onPrimary;
-  static Color get blue => WornLook.palette.success;
+  static Color get blue => WornLook.look.garden.leaf;
   static Color get magenta => WornLook.palette.primary;
   static Color get ink => WornLook.palette.text;
   static Color get inkSoft => WornLook.palette.text;
@@ -56,7 +56,7 @@ class BrandGradients {
       const LinearGradient(
         begin: Alignment(-0.42, -0.91),
         end: Alignment(0.42, 0.91),
-        colors: [Color(0xFF0D5A3C), Color(0xFF0B4A31), Color(0xFF08402B)],
+        colors: [Color(0xFF5E2BBC), Color(0xFF50219C), Color(0xFF461A86)],
         stops: [0.0, 0.45, 0.85],
       );
 

@@ -1,15 +1,18 @@
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:syriapharmacy/features/splash/widgets/logo_place.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/aura_brand.dart';
 import 'package:syriapharmacy/theme/experience/aura_look.dart';
 
-/// The opening of the app: the approved logo in ivory on the brand's deep green, clear of everything. A light runs once along its two
-/// rings. When the page behind it is there, the night lifts and the logo goes to where that page has it.
+/// The opening of the app: the whole logo of the shop on the ground its guide gives it, clear of everything. A soft light passes over it
+/// once. When the page behind it is there, the ground lifts and the logo goes to where that page has it.
 ///
-/// It takes over from the platform's own launch screen on the same colour, waits for the app and
-/// never for itself: once the page is ready and the logo has been readable for a moment, it goes.
+/// It takes over from the platform's own launch screen (`tool/generate_launch_assets.py`) on the same colour and at the same size, waits
+/// for the app and never for itself: once the page is ready and the logo has been readable for a moment, it goes.
 ///
 /// Without [appReady] it stays: that is the wait for the shop's settings, before there is any page
 /// to open. The logo that has arrived there is standing already when the next one takes over.
@@ -19,15 +22,21 @@ class AuraLaunch extends StatefulWidget {
   final Future<void>? appReady;
   final VoidCallback? onFinished;
 
-  static const Color ground = Color(0xFF063523);
+  static const Color ground = AuraIdentity.launchGround;
   static const Duration least = Duration(milliseconds: 600);
+
+  /// The circle Android 12 shows of a logo on its launch screen, with some air within.
+  static const double _circle = 180;
+
+  /// What stands on the platform's own launch screen, and how large: what fits in that circle.
+  static final StandingMark onThePlatform =
+      AuraBrand.fittedInACircle(_circle, onDark: AuraIdentity.isLaunchDark);
 
   @override
   State<AuraLaunch> createState() => _AuraLaunchState();
 }
 
-class _AuraLaunchState extends State<AuraLaunch>
-    with TickerProviderStateMixin {
+class _AuraLaunchState extends State<AuraLaunch> with TickerProviderStateMixin {
   static const Duration _lifting = Duration(milliseconds: 320);
   static const Duration _goingToItsPlace = Duration(milliseconds: 620);
 
@@ -36,9 +45,12 @@ class _AuraLaunchState extends State<AuraLaunch>
   late final AnimationController _leaving =
       AnimationController(vsync: this, duration: _lifting);
 
-  /// It is there at once, and only its light takes its time.
-  late final Animation<double> _shows = CurvedAnimation(
-      parent: _arrival, curve: const Interval(0, .4, curve: Curves.easeOut));
+  static const Size _room = Size(216, 156);
+
+  /// It is there at once, as large as the platform had it, and comes nearer.
+  late final Animation<double> _nearing = CurvedAnimation(
+      parent: _arrival,
+      curve: const Interval(0, .5, curve: Curves.easeInOutCubic));
   Timer? _wait;
   bool _isReadable = false;
   bool _isReady = false;
@@ -105,11 +117,8 @@ class _AuraLaunchState extends State<AuraLaunch>
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final height = (width * .23).clamp(64.0, 120.0);
     final hasGoal = _goal != null;
-    final logo = AuraBrand(height: height, onDark: true);
-    final night = FadeTransition(
+    final ground = FadeTransition(
       opacity: ReverseAnimation(CurvedAnimation(
           parent: _leaving,
           curve: hasGoal
@@ -118,103 +127,121 @@ class _AuraLaunchState extends State<AuraLaunch>
       child: const ColoredBox(color: AuraLaunch.ground),
     );
 
-    return Stack(fit: StackFit.expand, children: [
-      night,
-      if (hasGoal)
-        AnimatedBuilder(
-          animation: _leaving,
-          builder: (context, _) => _onItsWay(height),
-        )
-      else
-        FadeTransition(
-          opacity: ReverseAnimation(
-              CurvedAnimation(parent: _leaving, curve: Curves.easeOut)),
-          child: Center(
-            child: FadeTransition(
-              opacity: _shows,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AuraIdentity.isLaunchDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Stack(fit: StackFit.expand, children: [
+        ground,
+        if (hasGoal)
+          AnimatedBuilder(
+            animation: _leaving,
+            builder: (context, _) => _onItsWay(),
+          )
+        else
+          FadeTransition(
+            opacity: ReverseAnimation(
+                CurvedAnimation(parent: _leaving, curve: Curves.easeOut)),
+            child: Center(
               child: AnimatedBuilder(
                 animation: _arrival,
-                builder: (context, logo) => Transform.translate(
-                  offset: Offset(0, 10 * (1 - _shows.value)),
-                  child: _RingLight(at: _arrival.value, child: logo!),
-                ),
-                child: logo,
+                builder: (context, _) =>
+                    _PassingLight(at: _arrival.value, child: _arriving()),
               ),
             ),
           ),
-        ),
-    ]);
+      ]),
+    );
   }
 
-  /// The logo between the middle of the screen and the place the page has for it, and from ivory to the colour it has there.
-  Widget _onItsWay(double height) {
+  static final StandingMark _mark = AuraBrand.fitted(
+      width: _room.width,
+      height: _room.height,
+      onDark: AuraIdentity.isLaunchDark);
+
+  Widget get _logo => AuraBrand(
+      width: _room.width,
+      height: _room.height,
+      onDark: AuraIdentity.isLaunchDark);
+
+  /// From what the platform showed to what there is room for here. Where that was the sign alone, the whole logo comes out of it.
+  Widget _arriving() {
+    final before = AuraLaunch.onThePlatform;
+    final isAnother = before.drawing != _mark.drawing && _nearing.value < 1;
+
+    return SizedBox.fromSize(
+      size: Size.lerp(before.size, _mark.size, _nearing.value),
+      child: Stack(fit: StackFit.expand, children: [
+        if (isAnother)
+          Opacity(
+            opacity: 1 - _nearing.value,
+            child: FittedBox(
+              child: AuraBrand(
+                  height: before.size.height,
+                  isMonogram: true,
+                  onDark: AuraIdentity.isLaunchDark),
+            ),
+          ),
+        Opacity(
+            opacity: isAnother ? _nearing.value : 1,
+            child: FittedBox(child: _logo)),
+      ]),
+    );
+  }
+
+  /// The logo between the middle of the screen and the place the page has for it, and from what it is here to what it is there.
+  Widget _onItsWay() {
     final goal = _goal!;
     final from = Rect.fromCenter(
         center: MediaQuery.sizeOf(context).center(Offset.zero),
-        width: height * AuraBrand.shape,
-        height: height);
+        width: _mark.size.width,
+        height: _mark.size.height);
     final way = Curves.easeInOutCubic.transform(_leaving.value);
-    final place = Rect.lerp(from, goal.where ?? from, way)!;
     final turned = const Interval(.36, .6).transform(way);
 
     return Stack(children: [
       Positioned.fromRect(
-        rect: place,
-        child: FittedBox(
-          child: Stack(children: [
-            Opacity(
-                opacity: 1 - turned,
-                child: AuraBrand(height: height, onDark: true)),
-            Opacity(
-                opacity: turned,
-                child: AuraBrand(height: height, onDark: goal.widget.onDark)),
-          ]),
-        ),
+        rect: Rect.lerp(from, goal.where ?? from, way)!,
+        child: Stack(fit: StackFit.expand, children: [
+          Opacity(opacity: 1 - turned, child: FittedBox(child: _logo)),
+          Opacity(opacity: turned, child: FittedBox(child: goal.widget.child)),
+        ]),
       ),
     ]);
   }
 }
 
-/// The light that runs along the two rings of the logo, once, while [at] goes from 0 to 1. It lies on the letters themselves and nowhere
-/// else.
-class _RingLight extends StatelessWidget {
-  const _RingLight({required this.at, required this.child});
+/// A soft light that passes over the logo once, while [at] goes from 0 to 1. It lies on the letters themselves and nowhere else.
+class _PassingLight extends StatelessWidget {
+  const _PassingLight({required this.at, required this.child});
 
   final double at;
   final Widget child;
 
-  /// Where the middles of the rings stand in the drawing of the logo, how large they are, and how wide the light is, as parts of it.
-  static const Rect _rings = Rect.fromLTRB(.602, .05, .985, .63);
-  static const double _wide = .17;
-  static const double _begins = .3;
+  static const double _begins = .35;
 
-  static final Path _run = Path()
-    ..moveTo(.5, .5)
-    ..cubicTo(.44, .22, .36, 0, .25, 0)
-    ..cubicTo(-.08, 0, -.08, 1, .25, 1)
-    ..cubicTo(.36, 1, .44, .78, .5, .5)
-    ..cubicTo(.56, .22, .64, 0, .75, 0)
-    ..cubicTo(1.08, 0, 1.08, 1, .75, 1)
-    ..cubicTo(.64, 1, .56, .78, .5, .5);
+  /// Half as wide as the light, and how much it leans, in the measure of an [Alignment].
+  static const double _half = .7;
+  static const double _lean = .35;
 
   @override
   Widget build(BuildContext context) {
     final run = (at - _begins) / (1 - _begins);
     if (run <= 0 || run >= 1) return child;
-    final way = _run.computeMetrics().first;
-    final here = way.getTangentForOffset(way.length * run)!.position;
-    final place = Alignment((_rings.left + here.dx * _rings.width) * 2 - 1,
-        (_rings.top + here.dy * _rings.height) * 2 - 1);
-    final sand = AuraLook.of(context).night.garden.sand;
+    final middle = lerpDouble(-1 - _half, 1 + _half, run)!;
+    final light = AuraLook.of(context).night.garden.sand;
 
     return ShaderMask(
       blendMode: BlendMode.srcATop,
-      shaderCallback: (box) => RadialGradient(
-        center: place,
-        radius: _wide * AuraBrand.shape,
-        colors: [sand, sand.withValues(alpha: 0)],
-        stops: const [.35, 1],
-      ).createShader(box),
+      shaderCallback: (box) => LinearGradient(
+        begin: AlignmentDirectional(middle - _half, -_lean),
+        end: AlignmentDirectional(middle + _half, _lean),
+        colors: [
+          light.withValues(alpha: 0),
+          light.withValues(alpha: .85),
+          light.withValues(alpha: 0),
+        ],
+      ).createShader(box, textDirection: Directionality.of(context)),
       child: child,
     );
   }

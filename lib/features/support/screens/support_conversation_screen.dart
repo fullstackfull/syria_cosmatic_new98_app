@@ -94,7 +94,7 @@ class _SupportConversationScreenState extends State<SupportConversationScreen> {
                         buttonText: getTranslated('try_again', context),
                         onTap: _read)),
               )
-            : const AuraRings(width: 72),
+            : const AuraRings(),
       );
     }
 

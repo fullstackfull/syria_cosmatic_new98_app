@@ -60,7 +60,7 @@ TextStyle get textBold => TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w600);
 
-// Direction B: Tajawal carries prices, CTAs and headlines; IBM Plex stays the body voice.
+// The heavier cuts carry prices, buttons and headlines.
 TextStyle get robotoBold => TextStyle(
       fontFamily: WornLook.family,
       fontFamilyFallback: WornLook.familyFallback,

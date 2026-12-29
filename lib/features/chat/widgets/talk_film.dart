@@ -70,8 +70,6 @@ class _TalkFilmState extends State<TalkFilm> {
     }
     final screen = _screen;
     return Center(
-        child: screen == null
-            ? const AuraRings(width: 72)
-            : Chewie(controller: screen));
+        child: screen == null ? const AuraRings() : Chewie(controller: screen));
   }
 }

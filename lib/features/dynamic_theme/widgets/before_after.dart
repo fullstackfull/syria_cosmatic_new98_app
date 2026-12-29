@@ -147,7 +147,7 @@ class _BeforeAfterState extends State<BeforeAfter> {
                 ? const Duration(milliseconds: 160)
                 : Duration.zero,
             child: AuraTag(word,
-                color: const Color(0xD6041A12), ink: const Color(0xFFFFFDF7)),
+                color: const Color(0xD613092F), ink: const Color(0xFFFFFEFF)),
           ),
         ),
     ]);

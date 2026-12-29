@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/aura_look.dart';
 import 'package:syriapharmacy/theme/experience/aura_motion.dart';
 import 'package:syriapharmacy/theme/experience/aura_page_transition.dart';
@@ -23,7 +24,7 @@ ThemeData signatureTheme(AuraLook look, {required String languageCode}) {
       BorderRadius.vertical(top: Radius.circular(shape.radiusCard + 4));
   final buttonText = TextStyle(
     fontFamily: type.family(languageCode),
-    fontFamilyFallback: const ['Tajawal'],
+    fontFamilyFallback: const [AuraIdentity.arabicLetters],
     fontSize: 15,
     fontWeight: FontWeight.w700,
   );
@@ -40,14 +41,14 @@ ThemeData signatureTheme(AuraLook look, {required String languageCode}) {
     onPrimary: palette.onPrimary,
     primaryContainer: palette.surfaceAlt,
     onPrimaryContainer: palette.text,
-    secondary: palette.success,
+    secondary: look.garden.leaf,
     onSecondary: palette.onPrimary,
     secondaryContainer: palette.surfaceAlt,
     onSecondaryContainer: palette.text,
     tertiary: palette.surfaceAlt,
     onTertiary: palette.surfaceAlt,
     tertiaryContainer: palette.surfaceAlt,
-    onTertiaryContainer: palette.success,
+    onTertiaryContainer: look.garden.leaf,
     error: palette.error,
     onError: isDark ? palette.background : Colors.white,
     surface: palette.surface,
@@ -58,7 +59,7 @@ ThemeData signatureTheme(AuraLook look, {required String languageCode}) {
     surfaceContainer: palette.surface,
     surfaceContainerHigh: palette.surface,
     surfaceContainerHighest: palette.surfaceAlt,
-    outline: palette.success,
+    outline: look.garden.leaf,
     outlineVariant: palette.border,
     shadow: Colors.black,
     scrim: Colors.black,
@@ -74,7 +75,7 @@ ThemeData signatureTheme(AuraLook look, {required String languageCode}) {
     brightness: look.brightness,
     colorScheme: scheme,
     fontFamily: type.family(languageCode),
-    fontFamilyFallback: const ['Tajawal'],
+    fontFamilyFallback: const [AuraIdentity.arabicLetters],
     primaryColor: palette.primary,
     scaffoldBackgroundColor: palette.background,
     canvasColor: palette.surface,

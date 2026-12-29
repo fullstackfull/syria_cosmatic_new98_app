@@ -12,7 +12,7 @@ import 'package:syriapharmacy/theme/experience/aura_stage.dart';
 import 'package:syriapharmacy/theme/experience/aura_window.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
 
-/// The customer in one niche, the friend who is still to come in the other, and between them two rings that close.
+/// The customer in one niche, the friend who is still to come in the other, and between them two halves that close.
 class TwoFriends extends StatelessWidget {
   const TwoFriends({super.key});
 

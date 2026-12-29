@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:syriapharmacy/features/dynamic_theme/controllers/dynamic_theme_controller.dart';
 import 'package:syriapharmacy/features/splash/widgets/aura_launch.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/aura_brand.dart';
 
 import 'worn.dart';
@@ -19,19 +20,27 @@ void main() {
       testWidgets('in $language, on ${onDark ? 'dark' : 'pale'}',
           (tester) async {
         await tester.pumpWidget(page(
-            Center(child: AuraBrand(height: 40, onDark: onDark)), language));
-        final mark = tester.widget<SvgPicture>(find.byType(SvgPicture));
+            Center(child: AuraBrand(height: 200, onDark: onDark)), language));
+        final approved =
+            onDark ? AuraIdentity.logoOnDark : AuraIdentity.logoOnLight;
+        final (:finder, :mark) = _drawn(tester);
 
-        expect(mark.matchTextDirection, isFalse);
-        expect(mark.colorFilter, isNull);
-        expect((mark.bytesLoader as SvgAssetLoader).assetName,
-            'assets/svg/aura-logo-${onDark ? 'ivory' : 'green'}.svg');
-        expect(mark.width! / mark.height!, closeTo(726.61 / 234.61, .001));
-        expect(
-            find.ancestor(
-                of: find.byType(SvgPicture),
-                matching: find.byType(ColorFiltered)),
+        expect(mark.isTurned, isFalse);
+        expect(mark.isRecoloured, isFalse);
+        expect(mark.file, approved.file);
+        expect(mark.shape, closeTo(approved.shape, .001));
+        expect(find.ancestor(of: finder, matching: find.byType(ColorFiltered)),
             findsNothing);
+      });
+
+      testWidgets(
+          'in $language, on ${onDark ? 'dark' : 'pale'}, whoever hears the page hears the name of the shop',
+          (tester) async {
+        await tester.pumpWidget(page(
+            Center(child: AuraBrand(height: 200, onDark: onDark)), language));
+
+        expect(tester.getSemantics(find.byType(AuraBrand)).label,
+            AuraIdentity.nameIn(language));
       });
     }
   }
@@ -59,11 +68,42 @@ void main() {
         (tester) async {
       await tester.pumpWidget(Provider<DynamicThemeController?>.value(
           value: null,
-          child:
-              wearing(lookOf(const {}, brightness), const AuraPageLogo())));
+          child: wearing(lookOf(const {}, brightness), const AuraPageLogo())));
 
       expect(tester.widget<AuraBrand>(find.byType(AuraBrand)).onDark,
           brightness == Brightness.dark);
     });
   }
+}
+
+/// What is drawn of the logo, whether its file is a drawing or a photograph.
+({
+  Finder finder,
+  ({String file, double shape, bool isTurned, bool isRecoloured}) mark
+}) _drawn(WidgetTester tester) {
+  final drawing = find.byType(SvgPicture);
+  if (drawing.evaluate().isNotEmpty) {
+    final mark = tester.widget<SvgPicture>(drawing);
+    return (
+      finder: drawing,
+      mark: (
+        file: (mark.bytesLoader as SvgAssetLoader).assetName,
+        shape: mark.width! / mark.height!,
+        isTurned: mark.matchTextDirection,
+        isRecoloured: mark.colorFilter != null,
+      )
+    );
+  }
+  final photograph = find.byType(Image);
+  final mark = tester.widget<Image>(photograph);
+
+  return (
+    finder: photograph,
+    mark: (
+      file: (mark.image as AssetImage).assetName,
+      shape: mark.width! / mark.height!,
+      isTurned: mark.matchTextDirection,
+      isRecoloured: mark.color != null,
+    )
+  );
 }

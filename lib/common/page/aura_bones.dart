@@ -122,7 +122,7 @@ class AuraBone extends StatelessWidget {
         place: light?.place,
         isBreathing: look.components.loading == LookLoading.pulse,
         color: garden.strongFill,
-        light: look.isDark ? const Color(0x33E3C294) : const Color(0xB3FFFFFF),
+        light: look.isDark ? const Color(0x338BCFF8) : const Color(0xB3FFFFFF),
         direction: Directionality.of(context),
       ),
     );

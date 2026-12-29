@@ -421,7 +421,7 @@ class CategoryRows extends StatelessWidget {
     return section.settings.string('row_colors') == 'palette_in_turn'
         ? [
             tint(look.garden.sand, .24),
-            tint(look.garden.good, .18),
+            tint(look.garden.leaf, .18),
             tint(look.palette.highlight, .3),
             look.palette.surfaceAlt,
           ]

@@ -17,14 +17,15 @@ class AuraEmergingPicture extends StatelessWidget {
     required this.words,
     this.ground,
     this.behind = 0,
+    double? covered,
     this.free = 64,
     this.under = 34,
     this.fades = 132,
     this.underTheHeader = (.16, .42),
-  });
+  }) : covered = covered ?? behind;
 
   /// What a photograph goes out into where nothing else is asked for, by day as by night.
-  static const Color night = Color(0xFF04231A);
+  static const Color night = Color(0xFF23173D);
 
   /// Over how much of its foot a photograph on a tile goes out.
   static const double onATile = 84;
@@ -39,6 +40,10 @@ class AuraEmergingPicture extends StatelessWidget {
 
   /// How far the photograph goes up behind the header of the page.
   final double behind;
+
+  /// How much of its head lies under the header and whatever follows that on it, such as an announcement. As much as it goes up behind the
+  /// header where nothing is said.
+  final double covered;
 
   /// How much of it stands above the words, however much room they need.
   final double free;
@@ -80,14 +85,14 @@ class AuraEmergingPicture extends StatelessWidget {
   /// How much of the photograph is seen from its head to its foot.
   LinearGradient _light(Size size) {
     double at(double y) => _shareOf(y, size.height);
-    final full = math.max(at(behind), at(size.height - fades));
+    final full = math.max(at(covered), at(size.height - fades));
 
     return _downwards([
-      if (behind > 0) ...[
+      if (covered > 0) ...[
         (0, Colors.white.withValues(alpha: underTheHeader.$1)),
-        (at(behind * .56), Colors.white.withValues(alpha: underTheHeader.$2)),
+        (at(covered * .56), Colors.white.withValues(alpha: underTheHeader.$2)),
       ],
-      (at(behind), Colors.white),
+      (at(covered), Colors.white),
       (full, Colors.white),
       (
         math.max(full, at(size.height - fades * .42)),

@@ -224,7 +224,9 @@ class DoorSign extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onClose;
 
-  static const double height = 60;
+  /// The logo with some air above and below it, and as much as the buttons beside it need at the least.
+  static double get height =>
+      math.max(60, AuraBrand.heightAtTheHead(onDark: true) + 28);
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +236,7 @@ class DoorSign extends StatelessWidget {
       height: height,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Stack(alignment: Alignment.center, children: [
-        const AuraBrand(height: 36, onDark: true),
+        const AuraBrand.atTheHead(onDark: true),
         if (onBack case final onBack?)
           Align(
             alignment: AlignmentDirectional.centerStart,

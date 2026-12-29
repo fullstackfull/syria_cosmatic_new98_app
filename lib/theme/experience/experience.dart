@@ -1,6 +1,7 @@
 import 'dart:ui' show Color, FontWeight, Brightness;
 
 import 'package:flutter/foundation.dart';
+import 'package:syriapharmacy/theme/aura_identity.dart';
 import 'package:syriapharmacy/theme/experience/experience_contract.dart';
 
 /// The complete look a theme on the signature engine arrives with, already read and inside its
@@ -205,13 +206,14 @@ class ExperiencePalette extends _Group {
 class ExperienceTypography extends _Group {
   const ExperienceTypography._(super.values);
 
-  /// The family the words of a language are set in, or null for the phone's own.
-  String? family(String languageCode) =>
-      switch (word(languageCode == 'ar' ? 'family_ar' : 'family_en')) {
-        'tajawal' => 'Tajawal',
-        'montserrat' => 'Montserrat',
-        _ => null,
-      };
+  /// The family the words of a language are set in, or null for the phone's own. Whatever a theme
+  /// calls them, the letters that are not the phone's are the shop's.
+  String? family(String languageCode) {
+    final isArabic = languageCode == 'ar';
+    if (word(isArabic ? 'family_ar' : 'family_en') == 'system') return null;
+
+    return isArabic ? AuraIdentity.arabicLetters : AuraIdentity.latinLetters;
+  }
 
   double get scale => part('scale');
   FontWeight get headingWeight => _weight('heading_weight');

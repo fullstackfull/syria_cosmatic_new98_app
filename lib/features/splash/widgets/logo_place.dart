@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 
 /// Where a page has the logo of the shop, for the opening to send its own there. Until that has arrived nothing is seen in the place.
 class LogoPlace extends StatefulWidget {
-  const LogoPlace({super.key, required this.onDark, required this.child});
+  const LogoPlace({super.key, required this.child});
 
-  /// Whether the logo is the ivory one.
-  final bool onDark;
   final Widget child;
 
   static final List<LogoPlaceState> _places = [];
