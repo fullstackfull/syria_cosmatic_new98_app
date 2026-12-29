@@ -153,12 +153,22 @@ import 'package:syriapharmacy/features/dynamic_theme/domain/repositories/dynamic
 import 'package:syriapharmacy/features/dynamic_theme/domain/repositories/dynamic_theme_repository_interface.dart';
 import 'package:syriapharmacy/features/dynamic_theme/domain/services/dynamic_theme_service.dart';
 import 'package:syriapharmacy/features/dynamic_theme/domain/services/dynamic_theme_service_interface.dart';
+import 'package:syriapharmacy/features/dynamic_theme/domain/services/section_forms.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/section_renderer_registry.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/theme_engine.dart';
 import 'package:syriapharmacy/features/splash/domain/repositories/splash_repository.dart';
 import 'package:syriapharmacy/features/splash/domain/repositories/splash_repository_interface.dart';
 import 'package:syriapharmacy/features/splash/domain/services/splash_service.dart';
 import 'package:syriapharmacy/features/splash/domain/services/splash_service_interface.dart';
+import 'package:syriapharmacy/features/storefront/controllers/storefront_controller.dart';
+import 'package:syriapharmacy/features/storefront/domain/repositories/storefront_repository.dart';
+import 'package:syriapharmacy/features/storefront/domain/repositories/storefront_repository_interface.dart';
+import 'package:syriapharmacy/features/storefront/domain/services/storefront_service.dart';
+import 'package:syriapharmacy/features/storefront/domain/services/storefront_service_interface.dart';
+import 'package:syriapharmacy/features/storefront/storefront_change_notifier.dart';
+import 'package:syriapharmacy/features/storefront/stale_storefront_choice.dart';
+import 'package:syriapharmacy/features/storefront/storefront_choice.dart';
+import 'package:syriapharmacy/features/storefront/storefront_config.dart';
 import 'package:syriapharmacy/features/support/controllers/support_ticket_controller.dart';
 import 'package:syriapharmacy/features/support/domain/repositories/support_ticket_repository.dart';
 import 'package:syriapharmacy/features/support/domain/repositories/support_ticket_repository_interface.dart';
@@ -174,7 +184,9 @@ import 'package:syriapharmacy/features/wishlist/domain/repositories/wishlist_rep
 import 'package:syriapharmacy/features/wishlist/domain/repositories/wishlist_repository_interface.dart';
 import 'package:syriapharmacy/features/wishlist/domain/services/wishlist_service.dart';
 import 'package:syriapharmacy/features/wishlist/domain/services/wishlist_service_interface.dart';
+import 'package:syriapharmacy/push_notification/storefront_topic_subscriber.dart';
 import 'package:syriapharmacy/helper/network_info.dart';
+import 'package:syriapharmacy/main.dart' show database;
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/brand/controllers/brand_controller.dart';
 import 'package:syriapharmacy/features/cart/controllers/cart_controller.dart';
@@ -185,6 +197,7 @@ import 'package:syriapharmacy/localization/controllers/localization_controller.d
 import 'package:syriapharmacy/features/address/controllers/address_controller.dart';
 import 'package:syriapharmacy/features/search_product/controllers/search_product_controller.dart';
 import 'package:syriapharmacy/features/shop/controllers/shop_controller.dart';
+import 'package:syriapharmacy/theme/controllers/experience_controller.dart';
 import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:get_it/get_it.dart';
@@ -198,13 +211,28 @@ final sl = GetIt.instance;
 Future<void> init() async {
   // Core
   final sharedPreferences = await SharedPreferences.getInstance();
+  StorefrontConfig.openWith(sharedPreferences);
   sl.registerLazySingleton(() => sharedPreferences);
   sl.registerLazySingleton(() => Dio());
   sl.registerLazySingleton(() => LoggingInterceptor());
   sl.registerLazySingleton(() => Connectivity());
   sl.registerLazySingleton(() => NetworkInfo(sl()));
   sl.registerLazySingleton(() => DioClient(AppConstants.baseUrl, sl(),
-      loggingInterceptor: sl(), sharedPreferences: sl()));
+      loggingInterceptor: sl(),
+      sharedPreferences: sl(),
+      becomeAGuest: () => sl<AuthServiceInterface>().getGuestId()));
+
+  // What a change of storefront clears and whom it tells: the controllers below join it when they are built.
+  sl.registerLazySingleton(() => StorefrontChangeNotifier(
+        clearHttpCache: sl<DioClient>().clearStorefrontCache,
+        clearLocalCache: database.deleteCacheResponsesOfStorefront,
+        isSignedIn: () => sl<AuthServiceInterface>().isLoggedIn(),
+      ));
+
+  // Which marketing topics this device is on. It is one of the notifier's listeners, so a customer who moves to another storefront
+  // leaves the market they left and joins the one they chose; the device token registration and signing out ask it directly.
+  sl.registerLazySingleton(() => StorefrontTopicSubscriber.forDevice(sl()));
+  sl<StorefrontChangeNotifier>().register(sl<StorefrontTopicSubscriber>());
 
   DataSyncRepoInterface dataSyncRepoInterface =
       DataSyncRepo(dioClient: sl(), sharedPreferences: sl());
@@ -264,58 +292,106 @@ Future<void> init() async {
   sl.registerLazySingleton(() => RestockRepository(dioClient: sl()));
 
   // Provider
-  sl.registerFactory(() => CategoryController(categoryServiceInterface: sl()));
-  sl.registerFactory(() => ShopController(shopServiceInterface: sl()));
-  sl.registerFactory(
-      () => FlashDealController(flashDealServiceInterface: sl()));
-  sl.registerFactory(
-      () => FeaturedDealController(featuredDealServiceInterface: sl()));
-  sl.registerFactory(() => BrandController(brandRepo: sl()));
-  sl.registerFactory(() => ProductController(productServiceInterface: sl()));
-  sl.registerFactory(() => BannerController(bannerServiceInterface: sl()));
+  sl.registerFactory(() => CategoryController(
+      categoryServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => ShopController(
+      shopServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => FlashDealController(
+      flashDealServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => FeaturedDealController(
+      featuredDealServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => BrandController(
+      brandRepo: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => ProductController(
+      productServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => BannerController(
+      bannerServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(
       () => OnBoardingController(onBoardingServiceInterface: sl()));
   sl.registerFactory(() => AuthController(authServiceInterface: sl()));
-  sl.registerFactory(
-      () => ProductDetailsController(productDetailsServiceInterface: sl()));
-  sl.registerFactory(
-      () => SearchProductController(searchProductServiceInterface: sl()));
+  sl.registerFactory(() => ProductDetailsController(
+      productDetailsServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => SearchProductController(
+      searchProductServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(() => OrderController(orderServiceInterface: sl()));
-  sl.registerFactory(() => CouponController(couponRepo: sl()));
+  sl.registerFactory(() => CouponController(
+      couponRepo: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(() => ChatController(chatServiceInterface: sl()));
   sl.registerFactory(
       () => NotificationController(notificationServiceInterface: sl()));
-  sl.registerFactory(() => ProfileController(profileServiceInterface: sl()));
-  sl.registerFactory(() => WishListController(wishlistServiceInterface: sl()));
-  sl.registerFactory(() => SplashController(splashServiceInterface: sl()));
-  sl.registerLazySingleton(
-      () => DynamicThemeController(dynamicThemeServiceInterface: sl()));
-  sl.registerFactory(() => CartController(cartServiceInterface: sl()));
+  sl.registerFactory(() => ProfileController(
+      profileServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => WishListController(
+      wishlistServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => SplashController(
+      splashServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerLazySingleton(() => DynamicThemeController(
+      dynamicThemeServiceInterface: sl(),
+      experienceController: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => CartController(
+      cartServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(
       () => SupportTicketController(supportTicketServiceInterface: sl()));
   sl.registerFactory(
       () => LocalizationController(sharedPreferences: sl(), dioClient: sl()));
-  sl.registerFactory(() => ThemeController(sharedPreferences: sl()));
+  sl.registerLazySingleton(() => ThemeController(sharedPreferences: sl()));
+  sl.registerLazySingleton(() {
+    // The client says which storefront this launch is on, and the look is that storefront's.
+    sl<DioClient>();
+    return ExperienceController(sharedPreferences: sl(), themeController: sl());
+  });
   sl.registerFactory(() => GoogleSignInController());
   sl.registerFactory(() => FacebookLoginController());
   sl.registerFactory(() => AddressController(addressServiceInterface: sl()));
-  sl.registerFactory(() => WalletController(walletServiceInterface: sl()));
-  sl.registerFactory(() => CompareController(compareServiceInterface: sl()));
-  sl.registerFactory(
-      () => LoyaltyPointController(loyaltyPointServiceInterface: sl()));
+  sl.registerFactory(() => WalletController(
+      walletServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => CompareController(
+      compareServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => LoyaltyPointController(
+      loyaltyPointServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(() => CheckoutController(checkoutServiceInterface: sl()));
   sl.registerFactory(() => LocationController(locationServiceInterface: sl()));
-  sl.registerFactory(() => ShippingController(shippingServiceInterface: sl()));
+  sl.registerFactory(() => ShippingController(
+      shippingServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(
       () => ContactUsController(contactUsServiceInterface: sl()));
   sl.registerFactory(() => ReviewController(reviewServiceInterface: sl()));
-  sl.registerFactory(
-      () => SellerProductController(sellerProductServiceInterface: sl()));
+  sl.registerFactory(() => SellerProductController(
+      sellerProductServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
   sl.registerFactory(
       () => OrderDetailsController(orderDetailsServiceInterface: sl()));
   sl.registerFactory(() => RefundController(refundServiceInterface: sl()));
   sl.registerFactory(() => ReOrderController(reOrderServiceInterface: sl()));
-  sl.registerFactory(() => RestockController(restockServiceInterface: sl()));
+  sl.registerFactory(() => RestockController(
+      restockServiceInterface: sl(),
+      storefrontChangeNotifier: sl<StorefrontChangeNotifier>()));
+  sl.registerFactory(() => StorefrontController(
+        storefrontServiceInterface: sl(),
+        storefrontChoice: StorefrontChoice(sl()),
+        // I2-10.6: a choice the server has stopped listing is forgotten right after its answer is stored, and the market it was is kept
+        // for a screen to tell the customer once. Inert while storefronts ship dark.
+        staleChoice: StaleStorefrontChoice(sl()),
+      ));
 
   //interface
   AddressRepoInterface addressRepoInterface =
@@ -524,6 +600,7 @@ Future<void> init() async {
   DynamicThemeRepositoryInterface dynamicThemeRepositoryInterface =
       DynamicThemeRepository(dioClient: sl());
   sl.registerLazySingleton(() => dynamicThemeRepositoryInterface);
+  sl.registerLazySingleton(() => SectionForms(dioClient: sl()));
   DynamicThemeServiceInterface dynamicThemeServiceInterface =
       DynamicThemeService(dynamicThemeRepositoryInterface: sl());
   sl.registerLazySingleton(() => dynamicThemeServiceInterface);
@@ -569,6 +646,13 @@ Future<void> init() async {
   RestockServiceInterface restockServiceInterface =
       RestockService(restockRepositoryInterface: sl());
   sl.registerLazySingleton(() => restockServiceInterface);
+
+  StorefrontRepositoryInterface storefrontRepositoryInterface =
+      StorefrontRepository(dioClient: sl(), sharedPreferences: sl());
+  sl.registerLazySingleton(() => storefrontRepositoryInterface);
+  StorefrontServiceInterface storefrontServiceInterface =
+      StorefrontService(storefrontRepositoryInterface: sl());
+  sl.registerLazySingleton(() => storefrontServiceInterface);
 
   // DataSyncRepoInterface dataSyncRepoInterface = DataSyncRepo(dioClient: sl(), sharedPreferences: sl());
   // sl.registerLazySingleton(() => dataSyncRepoInterface);

@@ -1,61 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
 
+/// A word that rises over a page and goes by itself: what was done, what was not, and why.
 class CustomToast extends StatelessWidget {
-  final String text;
-  final Color backgroundColor;
-  final Color textColor;
-  final double borderRadius;
-  final EdgeInsets padding;
-  final SnackBarType sanckBarType;
-
   const CustomToast(
-      {super.key,
-      required this.text,
-      this.backgroundColor = const Color(0xFF25282b),
-      // sanckBarType == SnackBarType.success ?  Color(0xE608AE61) : sanckBarType == SnackBarType.warning ?  Color(0xE6334257) :  Color(0xE6334257),
-      this.textColor = Colors.white,
-      this.borderRadius = 30,
-      this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      required this.sanckBarType});
+      {super.key, required this.text, required this.sanckBarType});
+
+  final String text;
+  final SnackBarType sanckBarType;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 40.0),
-        child: Align(
-          alignment: Alignment.bottomCenter,
+    final look = AuraLook.of(context);
+    final garden = look.garden;
+    final (icon, ink, ground) = switch (sanckBarType) {
+      SnackBarType.success => (
+          Icons.check_rounded,
+          look.palette.success,
+          garden.goodFill
+        ),
+      SnackBarType.warning => (
+          Icons.priority_high_rounded,
+          look.palette.warning,
+          garden.warningFill
+        ),
+      SnackBarType.error => (
+          Icons.close_rounded,
+          look.palette.error,
+          garden.backFill
+        ),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: Semantics(
+          liveRegion: true,
           child: Container(
-            decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.90),
-                borderRadius: BorderRadius.circular(50)),
-            padding: padding,
-            margin: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                    sanckBarType == SnackBarType.success
-                        ? Images.snackbarTickmark
-                        : sanckBarType == SnackBarType.warning
-                            ? Images.snackbarWarning
-                            : Images.snackbarError,
-                    width: 17,
-                    height: 17),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-                Flexible(
-                    child: Text(text,
-                        style: titilliumSemiBold.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                            color: textColor),
-                        maxLines: 3)),
-              ],
-            ),
+            constraints: const BoxConstraints(maxWidth: 440),
+            padding: const EdgeInsetsDirectional.fromSTEB(9, 9, 20, 9),
+            decoration: PaneDecoration.of(look,
+                kind: PaneKind.solid,
+                outline: RoundOutline.all(look.shape.radiusCard == 0 ? 0 : 27)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration:
+                    BoxDecoration(shape: BoxShape.circle, color: ground),
+                child: Icon(icon, size: 20, color: ink),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(text,
+                    maxLines: 3,
+                    style: textBold.copyWith(
+                        fontSize: 14, height: 1.45, color: look.palette.text)),
+              ),
+            ]),
           ),
         ),
       ),

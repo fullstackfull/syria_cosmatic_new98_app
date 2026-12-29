@@ -15,12 +15,12 @@ import 'package:syriapharmacy/features/auth/screens/otp_verification_screen.dart
 import 'package:syriapharmacy/features/banner/screens/offers_product_list_screen.dart';
 import 'package:syriapharmacy/features/brand/screens/brands_screen.dart';
 import 'package:syriapharmacy/features/cart/domain/models/cart_model.dart';
-import 'package:syriapharmacy/features/category/domain/models/category_model.dart';
 import 'package:syriapharmacy/features/category/screens/category_screen.dart';
 import 'package:syriapharmacy/features/chat/domain/models/message_model.dart';
 import 'package:syriapharmacy/features/chat/screens/media_viewer_screen.dart';
 import 'package:syriapharmacy/features/checkout/screens/checkout_screen.dart';
 import 'package:syriapharmacy/features/checkout/screens/digital_payment_order_place_screen.dart';
+import 'package:syriapharmacy/features/checkout/screens/order_placed_screen.dart';
 import 'package:syriapharmacy/features/clearance_sale/screens/clearance_sale_all_product_screen.dart';
 import 'package:syriapharmacy/features/clearance_sale/screens/clearance_sale_shop_all_product_screen.dart';
 import 'package:syriapharmacy/features/compare/screens/compare_product_screen.dart';
@@ -59,10 +59,8 @@ import 'package:syriapharmacy/features/support/domain/models/support_ticket_mode
 import 'package:syriapharmacy/features/support/screens/add_ticket_screen.dart';
 import 'package:syriapharmacy/features/support/screens/support_conversation_screen.dart';
 import 'package:syriapharmacy/features/support/screens/support_ticket_screen.dart';
-import 'package:syriapharmacy/features/support/widgets/support_ticket_type_widget.dart';
 import 'package:syriapharmacy/features/tracking/screens/tracking_result_screen.dart';
 import 'package:syriapharmacy/features/update/screen/update_screen.dart';
-import 'package:syriapharmacy/features/wallet/screens/add_fund_to_wallet_screen.dart';
 import 'package:syriapharmacy/features/wallet/screens/wallet_screen.dart';
 import 'package:syriapharmacy/features/wishlist/screens/wishlist_screen.dart';
 import 'package:syriapharmacy/main.dart';
@@ -83,12 +81,15 @@ import 'package:syriapharmacy/features/cart/screens/cart_screen.dart';
 import 'package:syriapharmacy/features/chat/screens/chat_screen.dart';
 import 'package:syriapharmacy/features/chat/screens/inbox_screen.dart';
 import 'package:syriapharmacy/features/order_details/widgets/order_offline_payment_screen.dart'
-    as order_offline;
+as order_offline;
 import 'package:syriapharmacy/features/more/screens/become_merchant_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/theme/experience/aura_ground.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/theme/experience/aura_page_transition.dart';
 
 enum RouteAction { push, pushReplacement, pushNamedAndRemoveUntil }
 
@@ -173,6 +174,7 @@ class RouterHelper {
   static const String faqScreen = '/faq';
   static const String becomeMerchant = '/become-merchant';
   static const String orderScreen = '/order-screen';
+  static const String orderPlacedScreen = '/order-placed';
   static const String orderDetailsScreen = '/order-details-screen';
   static const String productImageScreen = '/product-image-screen';
   static const String specificationScreen = '/specification';
@@ -198,13 +200,13 @@ class RouterHelper {
   static String getSplashRoute({RouteAction? action}) =>
       _navigateRoute(splashScreen, route: action);
   static String getDashboardRoute(
-          {RouteAction? action, String page = 'home'}) =>
+      {RouteAction? action, String page = 'home'}) =>
       _navigateRoute('$dashboardScreen?page=$page', route: action);
   static String getLoginRoute(
       {RouteAction? action,
-      bool isFromLogout = false,
-      String? fromPage,
-      VoidCallback? onLoginSuccess}) {
+        bool isFromLogout = false,
+        String? fromPage,
+        VoidCallback? onLoginSuccess}) {
     final query = 'formLogout=${isFromLogout ? 'true' : 'false'}'
         '&fromPage=${fromPage ?? ''}';
     return _navigateRoute(
@@ -219,7 +221,7 @@ class RouterHelper {
   static String getProfileScreen1Route({RouteAction? action}) =>
       _navigateRoute(profileScreen1, route: action);
   static String getBlogScreenRoute(
-          {RouteAction? action, required String url}) =>
+      {RouteAction? action, required String url}) =>
       _navigateRoute('$blogScreen?url=${Uri.encodeComponent(url)}',
           route: action);
   static String getAddressListScreen({RouteAction? action}) =>
@@ -273,33 +275,16 @@ class RouterHelper {
 
   static String getBrandCategoryRoute(
       {RouteAction? action,
-      bool? isBrand,
-      int? id,
-      String? name,
-      String? image,
-      SubCategory? subCategory,
-      bool? isInsideSubSubCategory,
-      CategoryModel? categoryModel,
-      bool? isAllProduct,
-      String? bannerImageUrl}) {
-    String? subCategory0 = subCategory != null
-        ? base64Url.encode(utf8.encode(jsonEncode(subCategory.toJson())))
-        : null;
-    String? category = categoryModel != null
-        ? base64Url.encode(utf8.encode(jsonEncode(categoryModel.toJson())))
-        : null;
-
+        bool? isBrand,
+        int? id,
+        String? name,
+        String? image,
+        String? bannerImageUrl}) {
     final params = <String, String>{};
     if (isBrand != null) params['is_brand'] = isBrand.toString();
     if (id != null) params['id'] = id.toString();
     if (name != null) params['name'] = Uri.encodeComponent(name);
     if (image != null) params['image'] = Uri.encodeComponent(image);
-    if (subCategory != null) params['subCategory'] = subCategory0!;
-    if (isInsideSubSubCategory != null) {
-      params['isInsideSubSubCategory'] = isInsideSubSubCategory.toString();
-    }
-    if (categoryModel != null) params['categoryModel'] = category!;
-    if (isAllProduct != null) params['isAllProduct'] = isAllProduct.toString();
     if (bannerImageUrl != null) {
       params['banner_image_url'] = Uri.encodeComponent(bannerImageUrl);
     }
@@ -311,13 +296,13 @@ class RouterHelper {
 
   static String getProductDetailsRoute(
       {RouteAction? action,
-      int? productId,
-      String? slug,
-      bool? isFromWishList,
-      bool? isNotification,
-      bool? fromFlashDeals,
-      String? heroTag,
-      String? image}) {
+        int? productId,
+        String? slug,
+        bool? isFromWishList,
+        bool? isNotification,
+        bool? fromFlashDeals,
+        String? heroTag,
+        String? image}) {
     final params = <String, String>{};
     if (productId != null) params['id'] = productId.toString();
     if (slug != null) params['slug'] = Uri.encodeComponent(slug);
@@ -386,29 +371,14 @@ class RouterHelper {
         route: action);
   }
 
-  static String getOnboardingRoute(
-      {RouteAction? action,
-      Color? indicatorColor,
-      Color? selectedIndicatorColor}) {
-    final params = <String, String>{};
-    if (indicatorColor != null) {
-      params['indicatorColor'] = indicatorColor.toARGB32().toRadixString(16);
-    }
-    if (selectedIndicatorColor != null) {
-      params['selectedIndicatorColor'] =
-          selectedIndicatorColor.toARGB32().toRadixString(16);
-    }
-    final query = params.isNotEmpty
-        ? '?${params.entries.map((e) => '${e.key}=${e.value}').join('&')}'
-        : '';
-    return _navigateRoute('$onboardingScreen$query', route: action);
-  }
+  static String getOnboardingRoute({RouteAction? action}) =>
+      _navigateRoute(onboardingScreen, route: action);
 
   static String getAuthScreenRoute(
       {RouteAction? action,
-      bool fromLogout = false,
-      String? fromPage,
-      VoidCallback? onLoginSuccess}) {
+        bool fromLogout = false,
+        String? fromPage,
+        VoidCallback? onLoginSuccess}) {
     final query = 'formLogout=${fromLogout ? 'true' : 'false'}'
         '&fromPage=${fromPage ?? ''}';
 
@@ -447,11 +417,11 @@ class RouterHelper {
 
   static String getOtpRegistrationRoute(
       {required String tempToken,
-      required String userInput,
-      String? userName,
-      RouteAction? action,
-      String? toNavigateScreen,
-      VoidCallback? onLoginSuccess}) {
+        required String userInput,
+        String? userName,
+        RouteAction? action,
+        String? toNavigateScreen,
+        VoidCallback? onLoginSuccess}) {
     final params = <String, String>{
       'tempToken': Uri.encodeComponent(tempToken),
       'userInput': Uri.encodeComponent(userInput),
@@ -472,13 +442,13 @@ class RouterHelper {
 
   static String getVerificationRoute(
       {String? userInput,
-      required FromPage fromPage,
-      String? session,
-      bool fromDigitalProduct = false,
-      int? orderId,
-      RouteAction? action,
-      String? toNavigateScreen,
-      VoidCallback? onLoginSuccess}) {
+        required FromPage fromPage,
+        String? session,
+        bool fromDigitalProduct = false,
+        int? orderId,
+        RouteAction? action,
+        String? toNavigateScreen,
+        VoidCallback? onLoginSuccess}) {
     final params = <String, String>{
       'fromPage': fromPage.name,
       'fromDigitalProduct': fromDigitalProduct.toString(),
@@ -522,9 +492,9 @@ class RouterHelper {
 
   static String getCartScreenRoute(
       {RouteAction? action,
-      bool? fromCheckout,
-      int? sellerId,
-      bool? showBackButton}) {
+        bool? fromCheckout,
+        int? sellerId,
+        bool? showBackButton}) {
     final params = <String, String>{};
     if (fromCheckout != null) params['fromCheckout'] = fromCheckout.toString();
     if (sellerId != null) params['sellerId'] = sellerId.toString();
@@ -744,8 +714,13 @@ class RouterHelper {
     return _navigateRoute('$notificationScreen$query', route: action);
   }
 
-  static String getGuestTrackOrderRoute({RouteAction? action}) {
-    return _navigateRoute(guestTrackOrderScreen, route: action);
+  static String getGuestTrackOrderRoute(
+      {RouteAction? action, String? orderId}) {
+    return _navigateRoute(
+        orderId == null
+            ? guestTrackOrderScreen
+            : '$trackOrder?order_id=${Uri.encodeComponent(orderId)}',
+        route: action);
   }
 
   static String getHtmlViewRoute({
@@ -753,7 +728,7 @@ class RouterHelper {
     required BusinessPageModel page,
   }) {
     final encodedPage =
-        base64Url.encode(utf8.encode(jsonEncode(page.toJson())));
+    base64Url.encode(utf8.encode(jsonEncode(page.toJson())));
 
     final params = <String, String>{
       'page': encodedPage,
@@ -796,12 +771,16 @@ class RouterHelper {
 
   static String getOrderScreenRoute(
       {RouteAction? action,
-      bool isBackButtonExist = true,
-      bool fromPlaceOrder = false}) {
+        bool isBackButtonExist = true,
+        bool fromPlaceOrder = false}) {
     final params =
         '?isBackButtonExist=$isBackButtonExist&fromPlaceOrder=$fromPlaceOrder';
     return _navigateRoute('$orderScreen$params', route: action);
   }
+
+  /// Where an order ends that the shop has taken. Nothing of the checkout is left to go back to.
+  static String getOrderPlacedRoute() => _navigateRoute(orderPlacedScreen,
+      route: RouteAction.pushNamedAndRemoveUntil);
 
   static String getOrderDetailsScreenRoute({
     RouteAction? action,
@@ -830,7 +809,7 @@ class RouterHelper {
   }) {
     String? encodedImageList = imageList.isNotEmpty
         ? base64Url.encode(
-            utf8.encode(jsonEncode(imageList.map((e) => e.toJson()).toList())))
+        utf8.encode(jsonEncode(imageList.map((e) => e.toJson()).toList())))
         : null;
 
     final query =
@@ -850,7 +829,7 @@ class RouterHelper {
   }) {
     String? reviews = reviewList != null
         ? base64Url.encode(
-            utf8.encode(jsonEncode(reviewList.map((e) => e.toJson()).toList())))
+        utf8.encode(jsonEncode(reviewList.map((e) => e.toJson()).toList())))
         : null;
 
     final params = <String, String>{};
@@ -861,8 +840,11 @@ class RouterHelper {
         route: action);
   }
 
-  static String getSearchRoute({RouteAction? action}) {
-    return _navigateRoute(searchScreen, route: action);
+  /// The search page, which looks for [words] at once where some are given.
+  static String getSearchRoute({RouteAction? action, String? words}) {
+    final query =
+        words == null ? '' : '?words=${Uri.encodeQueryComponent(words)}';
+    return _navigateRoute('$searchScreen$query', route: action);
   }
 
   static String getAllTopSellerRoute(
@@ -877,25 +859,10 @@ class RouterHelper {
 
   static String getAddTicketRoute({
     RouteAction? action,
-    required TicketModel ticketModel,
     required int categoryIndex,
-  }) {
-    // Encode model to base64
-    String encodedTicket = base64Url.encode(
-      utf8.encode(jsonEncode(ticketModel.toJson())),
-    );
-
-    final params = <String, String>{
-      'ticket': encodedTicket,
-      'categoryIndex': categoryIndex.toString(),
-    };
-
-    final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
-    return _navigateRoute(
-      '$addTicketScreen?${query.isNotEmpty ? query : ''}',
-      route: action,
-    );
-  }
+  }) =>
+      _navigateRoute('$addTicketScreen?categoryIndex=$categoryIndex',
+          route: action);
 
   static String getSupportConversationRoute({
     RouteAction? action,
@@ -1035,8 +1002,8 @@ class RouterHelper {
 
   static String _navigateRoute(String path,
       {RouteAction? route = RouteAction.push,
-      Map<String, dynamic>? extra,
-      BuildContext? context}) {
+        Map<String, dynamic>? extra,
+        BuildContext? context}) {
     final activeContext = context ?? Get.context;
     if (activeContext == null) return path;
     if (route == RouteAction.pushNamedAndRemoveUntil) {
@@ -1052,18 +1019,18 @@ class RouterHelper {
   static Widget _routeHandler(BuildContext context, Widget route,
       {bool isBranchCheck = false, required String? path}) {
     return Provider.of<SplashController>(context, listen: false).configModel ==
-            null
+        null
         ? SplashScreen()
         : _isMaintenance(Provider.of<SplashController>(context, listen: false)
-                .configModel!)
-            ? const MaintenanceScreen()
-            : route;
+        .configModel!)
+        ? const MaintenanceScreen()
+        : route;
   }
 
   static bool _isMaintenance(ConfigModel configModel) {
     if (configModel.maintenanceModeData?.maintenanceStatus == 1) {
       if ((configModel
-              .maintenanceModeData?.selectedMaintenanceSystem?.customerApp ==
+          .maintenanceModeData?.selectedMaintenanceSystem?.customerApp ==
           1)) {
         return true;
       } else {
@@ -1080,6 +1047,7 @@ class RouterHelper {
   }
 
   static final goRoutes = GoRouter(
+      observers: [AuraOpenPages()],
       redirect: (BuildContext context, GoRouterState state) {
         final isLoggedIn = _isUserLoggedIn(context);
         final String? referralCode = state.uri.queryParameters['referral_code'];
@@ -1109,9 +1077,9 @@ class RouterHelper {
         FadeGoRoute(
             path: trackOrder,
             builder: (context, state) => GuestTrackOrderScreen(
-                  orderId: _safeDecode(state.uri.queryParameters['order_id']) ?? '',
-                  phone: _safeDecode(state.uri.queryParameters['phone_number']) ?? '',
-                )),
+              orderId: _safeDecode(state.uri.queryParameters['order_id']) ?? '',
+              phone: _safeDecode(state.uri.queryParameters['phone_number']) ?? '',
+            )),
         FadeGoRoute(
             path: signUpAuth,
             builder: (context, state) {
@@ -1132,10 +1100,10 @@ class RouterHelper {
         FadeGoRoute(
             path: productDetails,
             builder: (context, state) => ProductDetails(
-                  isNotification: true,
-                  productId: null,
-                  slug: state.pathParameters['slug'] ?? '',
-                )),
+              isNotification: true,
+              productId: null,
+              slug: state.pathParameters['slug'] ?? '',
+            )),
         FadeGoRoute(
             path: deepLinkGateway,
             builder: (context, state) => DeepLinkGatewayScreen(
@@ -1181,12 +1149,12 @@ class RouterHelper {
                 pageIndex: page == 'home'
                     ? 0
                     : page == 'categories'
-                        ? 1
-                        : page == 'wishlist'
-                            ? 2
-                            : page == 'cart'
-                                ? 3
-                                : 0,
+                    ? 1
+                    : page == 'wishlist'
+                    ? 2
+                    : page == 'cart'
+                    ? 3
+                    : 0,
               );
             }),
         FadeGoRoute(
@@ -1243,54 +1211,31 @@ class RouterHelper {
         ),
         FadeGoRoute(
           path: brandCategoryScreen,
-          builder: (context, state) {
-            CategoryModel? category;
-            SubCategory? subCategory;
-
-            if (state.uri.queryParameters['categoryModel'] != null) {
-              String decoded = utf8.decode(base64Url.decode(
-                  '${state.uri.queryParameters['categoryModel']?.replaceAll(' ', '+')}'));
-              category = CategoryModel.fromJson(jsonDecode(decoded));
-            }
-
-            if (state.uri.queryParameters['subCategory'] != null) {
-              String decoded = utf8.decode(base64Url.decode(
-                  '${state.uri.queryParameters['subCategory']?.replaceAll(' ', '+')}'));
-              subCategory = SubCategory.fromJson(jsonDecode(decoded));
-            }
-            return BrandAndCategoryProductScreen(
-              isBrand: state.uri.queryParameters['is_brand'] == 'true',
-              id: state.uri.queryParameters['id'] != null
-                  ? int.tryParse(state.uri.queryParameters['id']!)
-                  : null,
-              name: state.uri.queryParameters['name'],
-              image: state.uri.queryParameters['image'],
-              subCategory: subCategory,
-              isInsideSubSubCategory:
-                  state.uri.queryParameters['isInsideSubSubCategory'] == 'true',
-              categoryModel: category,
-              isAllProduct: state.uri.queryParameters['isAllProduct'] == 'true',
-              bannerImageUrl: _safeDecode(state.uri.queryParameters['banner_image_url']),
-
-            );
-          },
+          builder: (context, state) => BrandAndCategoryProductScreen(
+            isBrand: state.uri.queryParameters['is_brand'] == 'true',
+            id: int.tryParse(state.uri.queryParameters['id'] ?? ''),
+            name: state.uri.queryParameters['name'],
+            image: state.uri.queryParameters['image'],
+            bannerImageUrl:
+                _safeDecode(state.uri.queryParameters['banner_image_url']),
+          ),
         ),
         FadeGoRoute(
             path: productDetailsScreen,
             builder: (context, state) => ProductDetails(
-                  productId: state.uri.queryParameters['id'] != null
-                      ? int.tryParse(state.uri.queryParameters['id']!)
-                      : null,
-                  slug: state.uri.queryParameters['slug'],
-                  isFromWishList:
-                      state.uri.queryParameters['isFromWishList'] == 'true',
-                  isNotification:
-                      state.uri.queryParameters['isNotification'] == 'true',
-                  fromFlashDeals:
-                      state.uri.queryParameters['fromFlashDeals'] == 'true',
-                  heroTag: state.uri.queryParameters['heroTag'],
-                  image: _safeDecode(state.uri.queryParameters['image']),
-                )),
+              productId: state.uri.queryParameters['id'] != null
+                  ? int.tryParse(state.uri.queryParameters['id']!)
+                  : null,
+              slug: state.uri.queryParameters['slug'],
+              isFromWishList:
+              state.uri.queryParameters['isFromWishList'] == 'true',
+              isNotification:
+              state.uri.queryParameters['isNotification'] == 'true',
+              fromFlashDeals:
+              state.uri.queryParameters['fromFlashDeals'] == 'true',
+              heroTag: state.uri.queryParameters['heroTag'],
+              image: _safeDecode(state.uri.queryParameters['image']),
+            )),
         FadeGoRoute(
           path: topSellerScreen,
           builder: (context, state) {
@@ -1308,15 +1253,15 @@ class RouterHelper {
                   : null,
               vacationDurationType: qp['vacationDurationType'] != null
                   ? VacationDurationType.values.firstWhere(
-                      (v) =>
-                          v.name ==
-                              qp['vacationDurationType'] || // direct match
-                          'VacationDurationType.${v.name}' ==
-                              qp['vacationDurationType'] || // prefixed match
-                          v.toString() ==
-                              qp['vacationDurationType'], // fallback (for safety)
-                      orElse: () => VacationDurationType.custom,
-                    )
+                    (v) =>
+                v.name ==
+                    qp['vacationDurationType'] || // direct match
+                    'VacationDurationType.${v.name}' ==
+                        qp['vacationDurationType'] || // prefixed match
+                    v.toString() ==
+                        qp['vacationDurationType'], // fallback (for safety)
+                orElse: () => VacationDurationType.custom,
+              )
                   : null,
               name: _safeDecode(qp['name']),
               banner: _safeDecode(qp['banner']),
@@ -1330,24 +1275,7 @@ class RouterHelper {
         ),
         FadeGoRoute(
             path: onboardingScreen,
-            builder: (context, state) {
-              final indicatorColor =
-                  state.uri.queryParameters['indicatorColor'] != null
-                      ? Color(int.parse(
-                          state.uri.queryParameters['indicatorColor']!,
-                          radix: 16))
-                      : Colors.grey;
-              final selectedIndicatorColor =
-                  state.uri.queryParameters['selectedIndicatorColor'] != null
-                      ? Color(int.parse(
-                          state.uri.queryParameters['selectedIndicatorColor']!,
-                          radix: 16))
-                      : Colors.black;
-              return OnBoardingScreen(
-                indicatorColor: indicatorColor,
-                selectedIndicatorColor: selectedIndicatorColor,
-              );
-            }),
+            builder: (context, state) => const OnBoardingScreen()),
         FadeGoRoute(
             path: authScreen,
             builder: (context, state) {
@@ -1368,7 +1296,7 @@ class RouterHelper {
             final fromLogout =
                 state.uri.queryParameters['fromLogout'] == 'true';
             final toNavigateScreen =
-                state.uri.queryParameters['toNavigateScreen'];
+            state.uri.queryParameters['toNavigateScreen'];
             final extra = state.extra as Map<String, dynamic>?;
 
             return OtpLoginScreen(
@@ -1404,7 +1332,7 @@ class RouterHelper {
               session: qp['session'],
               fromDigitalProduct: qp['fromDigitalProduct'] == 'true',
               orderId:
-                  qp['orderId'] != null ? int.tryParse(qp['orderId']!) : null,
+              qp['orderId'] != null ? int.tryParse(qp['orderId']!) : null,
               toNavigateScreen: state.uri.queryParameters['toNavigateScreen'],
               onLoginSuccess: extra?['onLoginSuccess'] as VoidCallback?,
             );
@@ -1459,7 +1387,7 @@ class RouterHelper {
               image: _safeDecode(qp['image']),
               phone: _safeDecode(qp['phone']),
               userType:
-                  qp['userType'] != null ? int.tryParse(qp['userType']!) : null,
+              qp['userType'] != null ? int.tryParse(qp['userType']!) : null,
               isShopOnVacation: qp['isShopOnVacation'] == 'true',
               isShopTemporaryClosed: qp['isShopTemporaryClosed'] == 'true',
             );
@@ -1487,7 +1415,7 @@ class RouterHelper {
             if (qp['serverMedia'] != null) {
               try {
                 final decoded =
-                    jsonDecode(_safeDecode(qp['serverMedia']!) ?? qp['serverMedia']!) as List;
+                jsonDecode(_safeDecode(qp['serverMedia']!) ?? qp['serverMedia']!) as List;
                 serverMedia =
                     decoded.map((e) => Attachment.fromJson(e)).toList();
               } catch (_) {}
@@ -1497,7 +1425,7 @@ class RouterHelper {
             if (qp['localMedia'] != null) {
               try {
                 final decoded =
-                    jsonDecode(_safeDecode(qp['localMedia']!) ?? qp['localMedia']!) as List;
+                jsonDecode(_safeDecode(qp['localMedia']!) ?? qp['localMedia']!) as List;
                 localMedia = decoded.map((e) => XFile(e.toString())).toList();
               } catch (_) {}
             }
@@ -1533,12 +1461,12 @@ class RouterHelper {
               cartList: cartList,
               fromProductDetails: qp['fromProductDetails'] == 'true',
               totalOrderAmount:
-                  double.tryParse(qp['totalOrderAmount'] ?? '0') ?? 0,
+              double.tryParse(qp['totalOrderAmount'] ?? '0') ?? 0,
               shippingFee: double.tryParse(qp['shippingFee'] ?? '0') ?? 0,
               discount: double.tryParse(qp['discount'] ?? '0') ?? 0,
               tax: double.tryParse(qp['tax'] ?? '0') ?? 0,
               sellerId:
-                  qp['sellerId'] != null ? int.tryParse(qp['sellerId']!) : null,
+              qp['sellerId'] != null ? int.tryParse(qp['sellerId']!) : null,
               onlyDigital: qp['onlyDigital'] == 'true',
               hasPhysical: qp['hasPhysical'] == 'true',
               quantity: int.tryParse(qp['quantity'] ?? '1') ?? 1,
@@ -1593,7 +1521,7 @@ class RouterHelper {
             final productTypeStr = state.uri.queryParameters['productType'] ??
                 ProductType.allProduct.name;
             final productType = ProductType.values.firstWhere(
-              (e) => e.name == productTypeStr,
+                  (e) => e.name == productTypeStr,
               orElse: () => ProductType.allProduct,
             );
             return ViewAllProductScreen(productType: productType);
@@ -1682,6 +1610,10 @@ class RouterHelper {
           },
         ),
         FadeGoRoute(
+          path: orderPlacedScreen,
+          builder: (context, state) => const OrderPlacedScreen(),
+        ),
+        FadeGoRoute(
           path: orderDetailsScreen,
           builder: (context, state) {
             final qp = state.uri.queryParameters;
@@ -1734,7 +1666,7 @@ class RouterHelper {
             if (reviewsParam != null) {
               reviewList =
                   (jsonDecode(utf8.decode(base64Url.decode(reviewsParam)))
-                          as List)
+                  as List)
                       .map((e) => ReviewModel.fromJson(e))
                       .toList();
             }
@@ -1744,7 +1676,8 @@ class RouterHelper {
         ),
         FadeGoRoute(
           path: RouterHelper.searchScreen,
-          builder: (context, state) => const SearchScreen(),
+          builder: (context, state) =>
+              SearchScreen(words: state.uri.queryParameters['words']),
         ),
         FadeGoRoute(
           path: allTopSellerScreen,
@@ -1756,25 +1689,10 @@ class RouterHelper {
         FadeGoRoute(
           path: addTicketScreen,
           builder: (context, state) {
-            final ticketParam = state.uri.queryParameters['ticket'];
-            final categoryIndexParam =
-                state.uri.queryParameters['categoryIndex'];
-
-            late TicketModel ticketModel;
-            if (ticketParam != null) {
-              ticketModel = TicketModel.fromJson(
-                jsonDecode(
-                  utf8.decode(base64Url.decode(ticketParam)),
-                ),
-              );
-            }
-
-            final categoryIndex = int.tryParse(categoryIndexParam ?? '0') ?? 0;
-
             return AddTicketScreen(
-              ticketModel: ticketModel,
-              categoryIndex: categoryIndex,
-            );
+                categoryIndex: int.tryParse(
+                        state.uri.queryParameters['categoryIndex'] ?? '') ??
+                    0);
           },
         ),
         FadeGoRoute(
@@ -1818,9 +1736,17 @@ class RouterHelper {
         ),
         FadeGoRoute(
           path: RouterHelper.addFundToWalletScreen,
+          // A wallet top-up is a payment, and there is one screen that knows how to take one.
+          //
+          // This used to open AddFundToWalletScreen, which decided the outcome from the redirect
+          // address: a 3-D Secure step that was still pending showed "payment failed" to a customer
+          // whose money had already left, and closing the browser asserted failure outright. The
+          // screen below reads the outcome from our own server for MyFatoorah, hands wallet and bank
+          // app schemes to the OS, and never calls an unconfirmed payment failed. Pointing the route
+          // at it fixes the top-up by deleting the second implementation rather than repairing it.
           builder: (context, state) {
             final url = _safeDecode(state.uri.queryParameters['url']) ?? '';
-            return AddFundToWalletScreen(url: url);
+            return DigitalPaymentScreen(url: url, fromWallet: true);
           },
         ),
         FadeGoRoute(
@@ -1835,7 +1761,7 @@ class RouterHelper {
               final extra = state.extra as Map<String, dynamic>?;
               return SelectLocationScreen(
                 googleMapController:
-                    extra?['googleMapController'] as GoogleMapController?,
+                extra?['googleMapController'] as GoogleMapController?,
               );
             }),
         FadeGoRoute(
@@ -1858,7 +1784,7 @@ class RouterHelper {
               return ShopOverviewScreen(
                 slug: slug.toString(),
                 scrollController:
-                    extra!['scrollController'] as ScrollController,
+                extra!['scrollController'] as ScrollController,
               );
             }),
         FadeGoRoute(
@@ -1885,18 +1811,19 @@ class FadeGoRoute extends GoRoute {
     super.redirect,
     super.routes = const <RouteBase>[],
   }) : super(
-          pageBuilder: builder == null
-              ? null
-              : (context, state) => CustomTransitionPage<void>(
-                    key: state.pageKey,
-                    child: Builder(
-                        builder
-                            : (context) =>
-                            builder(context, state).animateScreenEntrance()),
-                    transitionDuration: const Duration(milliseconds: 350),
-                    transitionsBuilder:
-                        (context, animation, secondaryAnimation, child) =>
-                            FadeTransition(opacity: animation, child: child),
-                  ),
-        );
+    pageBuilder: builder == null
+        ? null
+        : (context, state) => CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: Builder(
+          builder
+              : (context) =>
+              builder(context, state).animateScreenEntrance()),
+      transitionDuration: AuraPageTransitionsBuilder.timeOf(AuraMotion.of(context)),
+      transitionsBuilder:
+          (context, animation, secondaryAnimation, child) =>
+          AuraPageTransitionsBuilder.comeIn(
+                  context, animation, child),
+    ),
+  );
 }
