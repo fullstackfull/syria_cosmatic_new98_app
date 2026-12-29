@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the Dart code names. A release build drops every resource that nothing names, and
+     reads here what it has to keep: the pictures of a reminder and the sound of a message. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@mipmap/launcher_icon,@drawable/notification_icon,@raw/notification" />
