@@ -112,8 +112,8 @@ class StorefrontTopicSubscriber implements StorefrontChangeListener {
   /// **The market's maintenance topic is kept**, which is why this settles on the operational set rather than on nothing. A signed-out
   /// customer still browses the shop, and a market closing for maintenance is not news that waits for a login: a device that left it at
   /// sign-out would show a working storefront that is shut. Marketing is the thing a signed-out device has no business receiving.
-  Future<void> leaveEverything() =>
-      _settle(StorefrontTopics.operationalFor(currentStorefront(), enabled: enabled));
+  Future<void> leaveEverything() => _settle(
+      StorefrontTopics.operationalFor(currentStorefront(), enabled: enabled));
 
   /// Leaves every topic this app could have put the device on except [target], and then joins [target].
   ///

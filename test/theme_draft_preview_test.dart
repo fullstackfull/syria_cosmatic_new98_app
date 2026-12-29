@@ -85,7 +85,10 @@ Map<String, Object?> _page({
 
 class _FakeThemeService implements DynamicThemeServiceInterface {
   ThemeRevision revision = const ThemeRevision(
-      revision: 1, checksum: 'published-checksum', schemaVersion: 1, engineVersion: 1);
+      revision: 1,
+      checksum: 'published-checksum',
+      schemaVersion: 1,
+      engineVersion: 1);
   ApiResponseModel<ThemePayload?> payloadResponse =
       ApiResponseModel.withSuccess(null);
   ThemePayload? cached;
@@ -137,7 +140,8 @@ void main() {
   group('the token a link carries', () {
     test('is the key the builder already mints its link with', () {
       expect(
-          ThemePreview.tokenIn(Uri.parse('https://shop.test/?theme_preview=t-1')),
+          ThemePreview.tokenIn(
+              Uri.parse('https://shop.test/?theme_preview=t-1')),
           't-1');
       expect(ThemePreview.linkKey, 'theme_preview');
       expect(ThemePreview.requestKey, 'preview');
@@ -193,10 +197,16 @@ void main() {
     });
 
     test('and a mark that is not the server\'s own boolean is not a draft', () {
-      for (final Object? sent in <Object?>[null, false, 'true', 1, <Object>[]]) {
+      for (final Object? sent in <Object?>[
+        null,
+        false,
+        'true',
+        1,
+        <Object>[]
+      ]) {
         expect(
-            ThemePayload.fromJson(<String, Object?>{..._page(), 'preview': sent})
-                .isDraft,
+            ThemePayload.fromJson(
+                <String, Object?>{..._page(), 'preview': sent}).isDraft,
             isFalse,
             reason: 'preview sent as $sent');
       }
@@ -233,7 +243,8 @@ void main() {
       await database.close();
     });
 
-    test('carries no preview and the checksum it holds while no draft was asked for',
+    test(
+        'carries no preview and the checksum it holds while no draft was asked for',
         () async {
       await repository.fetchPayload(page: 'home', knownChecksum: 'c-1');
 
@@ -253,8 +264,8 @@ void main() {
       expect(adapter.requests.single.path,
           contains('&preview=${Uri.encodeQueryComponent('t-1 /&=')}'));
       expect(adapter.requests.single.path, contains('page=home'));
-      expect(adapter.requests.single.headers.containsKey('If-None-Match'),
-          isFalse,
+      expect(
+          adapter.requests.single.headers.containsKey('If-None-Match'), isFalse,
           reason:
               'a draft is answered with no ETag and never with a 304, and the checksum held is the published page\'s');
     });
@@ -317,7 +328,8 @@ void main() {
           'published-checksum');
     });
 
-    test('a draft is not written, and does not evict the page a shopper would see',
+    test(
+        'a draft is not written, and does not evict the page a shopper would see',
         () async {
       await repository.fetchPayload(page: 'home');
 
@@ -348,7 +360,8 @@ void main() {
   });
 
   group('the controller', () {
-    test('is not shown a draft, and asks for none, in a build that accepts no token',
+    test(
+        'is not shown a draft, and asks for none, in a build that accepts no token',
         () async {
       final _FakeThemeService service = _FakeThemeService()
         ..payloadResponse =
@@ -366,8 +379,8 @@ void main() {
     test('drops the published page and fetches the draft by force', () async {
       final _FakeThemeService service = _FakeThemeService()
         ..cached = ThemePayload.fromJson(_page())
-        ..payloadResponse = ApiResponseModel.withSuccess(
-            ThemePayload.fromJson(_page(checksum: 'draft-checksum', draft: true)));
+        ..payloadResponse = ApiResponseModel.withSuccess(ThemePayload.fromJson(
+            _page(checksum: 'draft-checksum', draft: true)));
       final DynamicThemeController controller =
           DynamicThemeController(dynamicThemeServiceInterface: service);
 
@@ -384,7 +397,8 @@ void main() {
               'the cache only ever holds published pages, so seeding from it would put the shop under a notice saying it was a draft');
     });
 
-    test('says it is showing a draft only when the server answered one', () async {
+    test('says it is showing a draft only when the server answered one',
+        () async {
       final _FakeThemeService service = _FakeThemeService()
         ..payloadResponse =
             ApiResponseModel.withSuccess(ThemePayload.fromJson(_page()));
@@ -403,8 +417,8 @@ void main() {
     test('and putting the shop back stops asking for the draft and refetches',
         () async {
       final _FakeThemeService service = _FakeThemeService()
-        ..payloadResponse = ApiResponseModel.withSuccess(
-            ThemePayload.fromJson(_page(checksum: 'draft-checksum', draft: true)));
+        ..payloadResponse = ApiResponseModel.withSuccess(ThemePayload.fromJson(
+            _page(checksum: 'draft-checksum', draft: true)));
       final DynamicThemeController controller =
           DynamicThemeController(dynamicThemeServiceInterface: service);
 

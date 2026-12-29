@@ -98,8 +98,8 @@ void main() {
     expect(find.byType(PageCover), findsOneWidget);
     expect(find.byType(NamedPlace), findsNothing);
     final cover = tester.element(find.byType(PageCover));
-    expect(tester.getTopLeft(find.byType(PageCover)).dy,
-        AuraPage.headerOf(cover),
+    expect(
+        tester.getTopLeft(find.byType(PageCover)).dy, AuraPage.headerOf(cover),
         reason: 'its words keep clear of the header, its picture goes under');
     await leave(tester);
   });
@@ -157,8 +157,7 @@ void main() {
     testWidgets('lead there at once for whoever asked for less movement',
         (tester) async {
       await open(tester, _Shop(_pageOf([_picture, ...parts])), isReduced: true);
-      final page =
-          tester.widget<AuraPage>(find.byType(AuraPage)).controller!;
+      final page = tester.widget<AuraPage>(find.byType(AuraPage)).controller!;
       await tester.tap(find.descendant(
           of: find.byType(AuraTabs), matching: find.text('Serums')));
       await tester.pump();

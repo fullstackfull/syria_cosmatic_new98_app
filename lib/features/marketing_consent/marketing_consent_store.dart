@@ -53,8 +53,7 @@ class MarketingConsentStore {
     required String channel,
     required String purpose,
   }) {
-    final String key =
-        '${MarketingConsent.market(market)}|$channel|$purpose';
+    final String key = '${MarketingConsent.market(market)}|$channel|$purpose';
 
     MarketingConsentDecision? newest;
     for (final MarketingConsentDecision decision in history()) {

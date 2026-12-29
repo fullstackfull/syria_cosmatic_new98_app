@@ -206,8 +206,7 @@ class _TakeBack extends StatelessWidget {
             onPressed: isThere ? onTap : null,
             child: Text(getTranslated('reset', context)!,
                 style: textBold.copyWith(
-                    fontSize: 14,
-                    color: AuraLook.of(context).garden.sandText)),
+                    fontSize: 14, color: AuraLook.of(context).garden.sandText)),
           ),
         ),
       );
@@ -484,8 +483,7 @@ class _AmongState<T> extends State<_Among<T>> {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(getTranslated('no_name_like_that', context)!,
               style: textRegular.copyWith(
-                  fontSize: 14,
-                  color: AuraLook.of(context).palette.mutedText)),
+                  fontSize: 14, color: AuraLook.of(context).palette.mutedText)),
         )
       else
         widget.builder(found),

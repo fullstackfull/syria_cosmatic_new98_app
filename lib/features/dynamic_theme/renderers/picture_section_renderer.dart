@@ -312,8 +312,7 @@ class _BrandStory extends StatelessWidget {
 
   /// The words lie over the foot of the picture, and carry it down where they are many. They stand
   /// on paper and not on glass: a whole story is read here.
-  Widget _onItsPicture(BuildContext context, PaneOutline outline) =>
-      AuraWindow(
+  Widget _onItsPicture(BuildContext context, PaneOutline outline) => AuraWindow(
         outline: outline,
         child: Stack(children: [
           Positioned.fill(child: ThemePicture(settings: section.settings)),
@@ -342,8 +341,8 @@ class _BrandStory extends StatelessWidget {
               child: AuraWindow(
                 outline: RoundOutline.all(20),
                 isDimmed: false,
-                child: AuraMarkPlate(
-                    name: brand.string('name') ?? '', mark: logo),
+                child:
+                    AuraMarkPlate(name: brand.string('name') ?? '', mark: logo),
               ),
             ),
           );

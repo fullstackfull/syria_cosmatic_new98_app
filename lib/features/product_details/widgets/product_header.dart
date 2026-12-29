@@ -124,8 +124,7 @@ class ProductHeader extends StatelessWidget {
                   textDirection: directionOf(name),
                   textAlign: beginningOf(context),
                   style: textBold.copyWith(
-                      fontSize: 15.5,
-                      color: AuraLook.of(context).palette.text),
+                      fontSize: 15.5, color: AuraLook.of(context).palette.text),
                 ),
               ),
             ),
@@ -168,9 +167,7 @@ class _Basket extends StatelessWidget {
       ),
       if (count > 0)
         PositionedDirectional(
-            top: 0,
-            end: 0,
-            child: IgnorePointer(child: AuraCountMark(count))),
+            top: 0, end: 0, child: IgnorePointer(child: AuraCountMark(count))),
     ]);
   }
 }

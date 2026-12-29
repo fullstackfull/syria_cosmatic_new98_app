@@ -35,14 +35,18 @@ void main() {
       );
 
   group('a push that names no storefront changes nothing', () {
-    test('a message without the key, which is every push the backend sends today', () {
+    test(
+        'a message without the key, which is every push the backend sends today',
+        () {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'order_id': 4217}),
         isNull,
       );
     });
 
-    test('a message whose storefront is the empty string, which is how the backend writes a value it does not have', () {
+    test(
+        'a message whose storefront is the empty string, which is how the backend writes a value it does not have',
+        () {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'storefront': ''}),
         isNull,
@@ -57,7 +61,13 @@ void main() {
     });
 
     test('a message whose storefront is not a country code', () {
-      for (final Object? value in <Object?>['Saudi Arabia', 'S', 'SAU', 12, true]) {
+      for (final Object? value in <Object?>[
+        'Saudi Arabia',
+        'S',
+        'SAU',
+        12,
+        true
+      ]) {
         expect(
           targetOf(<String, dynamic>{'type': 'order', 'storefront': value}),
           isNull,
@@ -76,7 +86,9 @@ void main() {
     });
   });
 
-  group('with storefronts off, a push that names a storefront still changes nothing', () {
+  group(
+      'with storefronts off, a push that names a storefront still changes nothing',
+      () {
     test('even one the server lists', () {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'storefront': 'KW'},
@@ -87,7 +99,8 @@ void main() {
   });
 
   group('with storefronts on', () {
-    test('a push about another market the server lists opens in that market', () {
+    test('a push about another market the server lists opens in that market',
+        () {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'storefront': 'KW'})?.code,
         'KW',
@@ -100,12 +113,14 @@ void main() {
         'KW',
       );
       expect(
-        targetOf(<String, dynamic>{'type': 'order', 'storefront': ' Kw '})?.code,
+        targetOf(<String, dynamic>{'type': 'order', 'storefront': ' Kw '})
+            ?.code,
         'KW',
       );
     });
 
-    test('a push about the market the customer is already on changes nothing', () {
+    test('a push about the market the customer is already on changes nothing',
+        () {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'storefront': 'SA'})?.code,
         isNull,
@@ -116,18 +131,22 @@ void main() {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'storefront': 'QA'}),
         isNull,
-        reason: 'Qatar is a storefront this app knows but the server has not listed',
+        reason:
+            'Qatar is a storefront this app knows but the server has not listed',
       );
     });
 
-    test('a push about a market this app has never heard of changes nothing', () {
+    test('a push about a market this app has never heard of changes nothing',
+        () {
       expect(
         targetOf(<String, dynamic>{'type': 'order', 'storefront': 'ZZ'}),
         isNull,
       );
     });
 
-    test('the storefront answered is the server\'s own entry, with its currency and whether it may sell', () {
+    test(
+        'the storefront answered is the server\'s own entry, with its currency and whether it may sell',
+        () {
       final StorefrontCountry? target = PushStorefrontTarget.of(
         NotificationBody.fromJson(
             <String, dynamic>{'type': 'order', 'storefront': 'AE'}),
@@ -154,7 +173,9 @@ void main() {
     });
   });
 
-  group('every kind of message carries its storefront through the helper\'s own reader', () {
+  group(
+      'every kind of message carries its storefront through the helper\'s own reader',
+      () {
     // The helper builds a body per kind of message, in seven branches. The storefront is read once for all of them; a branch that read it
     // for itself and was forgotten would route a push about another market on whatever storefront the customer happens to be on. This was
     // a real defect in the first draft of this branch, found by the test below.
@@ -195,7 +216,9 @@ void main() {
   });
 
   group('the local notification payload carries the storefront through', () {
-    test('a body written to the payload and read back keeps the market it was about', () {
+    test(
+        'a body written to the payload and read back keeps the market it was about',
+        () {
       final String payload = jsonEncode(
           NotificationBody(type: 'order', orderId: 7, storefront: 'KW')
               .toJson());

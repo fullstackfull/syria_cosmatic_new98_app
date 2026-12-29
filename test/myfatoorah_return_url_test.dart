@@ -14,21 +14,36 @@ void main() {
 
   group('isMyFatoorah', () {
     test('recognises the gateway keys the backend may send', () {
-      for (final key in ['fatoorah', 'my_fatoorah', 'myfatoorah', 'FATOORAH', ' Fatoorah ']) {
+      for (final key in [
+        'fatoorah',
+        'my_fatoorah',
+        'myfatoorah',
+        'FATOORAH',
+        ' Fatoorah '
+      ]) {
         expect(MyFatoorahPaymentService.isMyFatoorah(key), isTrue, reason: key);
       }
     });
 
     test('does not claim other gateways or nothing at all', () {
-      for (final key in [null, '', 'paytabs', 'stripe', 'fatoora', 'myfatoorah2']) {
-        expect(MyFatoorahPaymentService.isMyFatoorah(key), isFalse, reason: key ?? 'null');
+      for (final key in [
+        null,
+        '',
+        'paytabs',
+        'stripe',
+        'fatoora',
+        'myfatoorah2'
+      ]) {
+        expect(MyFatoorahPaymentService.isMyFatoorah(key), isFalse,
+            reason: key ?? 'null');
       }
     });
   });
 
   group('referenceFromUrl', () {
     test('takes the reference off our callback', () {
-      final url = 'https://$host/payment/myfatoorah/callback?reference=pk-abc-1&paymentId=99';
+      final url =
+          'https://$host/payment/myfatoorah/callback?reference=pk-abc-1&paymentId=99';
 
       expect(MyFatoorahPaymentService.referenceFromUrl(url), 'pk-abc-1');
       expect(MyFatoorahPaymentService.isReturnUrl(url), isTrue);
@@ -42,13 +57,15 @@ void main() {
       ]) {
         final url = 'https://$host$path?reference=pk-abc-1';
 
-        expect(MyFatoorahPaymentService.referenceFromUrl(url), 'pk-abc-1', reason: path);
+        expect(MyFatoorahPaymentService.referenceFromUrl(url), 'pk-abc-1',
+            reason: path);
       }
     });
 
     test('a callback on another host is not ours', () {
       // The decisive case: anything that can navigate the WebView could otherwise end the payment.
-      const url = 'https://evil.example.com/payment/myfatoorah/callback?reference=pk-abc-1';
+      const url =
+          'https://evil.example.com/payment/myfatoorah/callback?reference=pk-abc-1';
 
       expect(MyFatoorahPaymentService.referenceFromUrl(url), isNull);
       expect(MyFatoorahPaymentService.isReturnUrl(url), isFalse);
@@ -77,7 +94,8 @@ void main() {
       for (final query in ['reference=', 'reference=%20%20']) {
         final url = 'https://$host/payment/myfatoorah/callback?$query';
 
-        expect(MyFatoorahPaymentService.referenceFromUrl(url), isNull, reason: query);
+        expect(MyFatoorahPaymentService.referenceFromUrl(url), isNull,
+            reason: query);
       }
     });
 
@@ -91,9 +109,12 @@ void main() {
       }
     });
 
-    test('a relative callback is treated as ours, since a WebView resolves it against our host', () {
+    test(
+        'a relative callback is treated as ours, since a WebView resolves it against our host',
+        () {
       expect(
-        MyFatoorahPaymentService.referenceFromUrl('/payment/myfatoorah/callback?reference=pk-rel-1'),
+        MyFatoorahPaymentService.referenceFromUrl(
+            '/payment/myfatoorah/callback?reference=pk-rel-1'),
         'pk-rel-1',
       );
     });
@@ -106,13 +127,18 @@ void main() {
         'stcpay://pay?token=abc',
         'intent://scan/#Intent;scheme=upi;end',
       ]) {
-        expect(() => MyFatoorahPaymentService.referenceFromUrl(url), returnsNormally, reason: url);
+        expect(() => MyFatoorahPaymentService.referenceFromUrl(url),
+            returnsNormally,
+            reason: url);
         expect(MyFatoorahPaymentService.isReturnUrl(url), isFalse, reason: url);
       }
     });
 
-    test('the reference is read from the query, not from anywhere else in the URL', () {
-      final url = 'https://$host/payment/myfatoorah/callback?paymentId=pk-not-this&reference=pk-this-1';
+    test(
+        'the reference is read from the query, not from anywhere else in the URL',
+        () {
+      final url =
+          'https://$host/payment/myfatoorah/callback?paymentId=pk-not-this&reference=pk-this-1';
 
       expect(MyFatoorahPaymentService.referenceFromUrl(url), 'pk-this-1');
     });

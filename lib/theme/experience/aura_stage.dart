@@ -66,8 +66,7 @@ class AuraStage extends StatelessWidget {
       padding: margin,
       child: onTap == null
           ? stage
-          : AuraPress(
-              onTap: onTap, outline: shape, label: label, child: stage),
+          : AuraPress(onTap: onTap, outline: shape, label: label, child: stage),
     );
   }
 }

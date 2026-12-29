@@ -16,8 +16,8 @@ import 'package:syriapharmacy/features/storefront/storefront_config.dart';
 
 import 'app_screen_harness.dart';
 
-const StorefrontCountry _emirates = StorefrontCountry(
-    code: 'AE', path: '/ae', currency: 'AED', sellable: true);
+const StorefrontCountry _emirates =
+    StorefrontCountry(code: 'AE', path: '/ae', currency: 'AED', sellable: true);
 const StorefrontCountry _kuwait =
     StorefrontCountry(code: 'KW', path: '/kw', currency: 'KWD', sellable: true);
 
@@ -137,8 +137,7 @@ void main() {
           ChangeNotifierProvider<CartController>.value(
               value: CartController(cartServiceInterface: _Cart())),
           ChangeNotifierProvider<CheckoutController>.value(
-              value:
-                  CheckoutController(checkoutServiceInterface: _Checkout())),
+              value: CheckoutController(checkoutServiceInterface: _Checkout())),
         ]);
 
     return controller;
@@ -152,8 +151,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  group('a customer with a coupon applied who moves to another storefront',
-      () {
+  group('a customer with a coupon applied who moves to another storefront', () {
     testWidgets('no longer sees the coupon, nor its discount, on the card',
         (WidgetTester tester) async {
       final _Coupons coupons = _Coupons();
@@ -166,8 +164,7 @@ void main() {
       expect(find.text(words('en', 'coupon_applied')), findsOneWidget);
       expect(find.text('SAVE'), findsWidgets);
 
-      await changes.storefrontChanged(
-          previous: _emirates, current: _kuwait);
+      await changes.storefrontChanged(previous: _emirates, current: _kuwait);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -196,8 +193,7 @@ void main() {
       expect(find.text(leastToSpend), findsOneWidget);
       expect(coupons.listed, 1);
 
-      await changes.storefrontChanged(
-          previous: _emirates, current: _kuwait);
+      await changes.storefrontChanged(previous: _emirates, current: _kuwait);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -223,8 +219,7 @@ void main() {
           changes: changes, coupons: _Coupons());
 
       await applyTheCoupon(tester, controller);
-      await changes.storefrontChanged(
-          previous: _emirates, current: _emirates);
+      await changes.storefrontChanged(previous: _emirates, current: _emirates);
       await tester.pump();
 
       expect(find.text(words('en', 'coupon_applied')), findsOneWidget);

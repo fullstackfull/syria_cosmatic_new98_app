@@ -97,8 +97,7 @@ class AuraArch extends StatelessWidget {
             width: width,
             height: width * _rise,
             isChosen: isChosen,
-            child:
-                AuraPictureOrLetter(name: name, picture: picture, fit: fit),
+            child: AuraPictureOrLetter(name: name, picture: picture, fit: fit),
           ),
           const SizedBox(height: 8),
           AuraWholeWords(Text(

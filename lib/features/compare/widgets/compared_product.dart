@@ -230,6 +230,6 @@ class ComparedBones extends StatelessWidget {
   const ComparedBones({super.key});
 
   @override
-  Widget build(BuildContext context) => const _Niche(
-      child: AuraBones(child: AuraBone(outline: _Niche.outline)));
+  Widget build(BuildContext context) =>
+      const _Niche(child: AuraBones(child: AuraBone(outline: _Niche.outline)));
 }

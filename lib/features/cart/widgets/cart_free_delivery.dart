@@ -40,9 +40,7 @@ class CartFreeDelivery extends StatelessWidget {
         words,
         key: const ValueKey('reached'),
         style: tajawalHeavy.copyWith(
-            fontSize: 17,
-            height: 1.4,
-            color: AuraLook.of(context).garden.good),
+            fontSize: 17, height: 1.4, color: AuraLook.of(context).garden.good),
       );
 
   Widget _missing(BuildContext context) {

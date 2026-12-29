@@ -64,8 +64,8 @@ class _Server implements StorefrontServiceInterface {
       return false;
     }
 
-    return _preferences.setString(
-        AppConstants.storefrontList, jsonEncode(<String, Object>{'storefronts': next}));
+    return _preferences.setString(AppConstants.storefrontList,
+        jsonEncode(<String, Object>{'storefronts': next}));
   }
 }
 
@@ -109,10 +109,14 @@ Future<({StorefrontController controller, _Server server})> _controllerOn(
 /// and offers another storefront only when the shop has one.
 void main() {
   group('the controller', () {
-    test('says a storefront is in maintenance when the server says so', () async {
+    test('says a storefront is in maintenance when the server says so',
+        () async {
       final r = await _controllerOn('KW', stored: [
         _entry('SA'),
-        _entry('KW', mode: 'maintenance', message: 'Back on Sunday.', until: '2026-12-01 08:00'),
+        _entry('KW',
+            mode: 'maintenance',
+            message: 'Back on Sunday.',
+            until: '2026-12-01 08:00'),
       ]);
 
       expect(r.controller.inMaintenance, isTrue);
@@ -120,10 +124,12 @@ void main() {
       expect(r.controller.currentEntry?.stopUntil, '2026-12-01 08:00');
     });
 
-    test('says no for every other stop, and for a storefront that is not stopped',
+    test(
+        'says no for every other stop, and for a storefront that is not stopped',
         () async {
       for (final String? mode in <String?>[null, 'browse_only', 'redirect']) {
-        final r = await _controllerOn('KW', stored: [_entry('SA'), _entry('KW', mode: mode)]);
+        final r = await _controllerOn('KW',
+            stored: [_entry('SA'), _entry('KW', mode: mode)]);
 
         expect(r.controller.inMaintenance, isFalse, reason: '$mode');
       }
@@ -138,7 +144,9 @@ void main() {
       expect(r.controller.inMaintenance, isFalse);
     });
 
-    test('says no when the server does not list the storefront or has not answered', () async {
+    test(
+        'says no when the server does not list the storefront or has not answered',
+        () async {
       final unlisted = await _controllerOn('KW', stored: [_entry('SA')]);
       final unanswered = await _controllerOn('KW', stored: null);
 
@@ -147,9 +155,12 @@ void main() {
       expect(unanswered.controller.inMaintenance, isFalse);
     });
 
-    test('says no while storefronts are off, whatever an old stored answer says', () async {
+    test(
+        'says no while storefronts are off, whatever an old stored answer says',
+        () async {
       final r = await _controllerOn('KW',
-          stored: [_entry('SA'), _entry('KW', mode: 'maintenance')], enabled: false);
+          stored: [_entry('SA'), _entry('KW', mode: 'maintenance')],
+          enabled: false);
 
       expect(r.controller.inMaintenance, isFalse);
       expect(r.controller.currentEntry, isNull);
@@ -181,7 +192,8 @@ void main() {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScale)),
               child: child!,
             ),
             home: const StorefrontMaintenanceScreen(),
@@ -191,41 +203,64 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('says what the server told the customers and when it expects the stop to end', (tester) async {
+    testWidgets(
+        'says what the server told the customers and when it expects the stop to end',
+        (tester) async {
       final r = await _controllerOn('KW', stored: [
         _entry('SA'),
-        _entry('KW', mode: 'maintenance', message: 'We are back on Sunday, with our thanks.', until: '2026-12-01 08:00'),
+        _entry('KW',
+            mode: 'maintenance',
+            message: 'We are back on Sunday, with our thanks.',
+            until: '2026-12-01 08:00'),
       ]);
 
       await pump(tester, r.controller);
 
-      expect(find.text(_words('en', 'storefront_maintenance_title')), findsOneWidget);
-      expect(find.text('We are back on Sunday, with our thanks.'), findsOneWidget);
-      expect(find.text('${_words('en', 'storefront_maintenance_expected_back')}: ${DateConverter.ofUtc('2026-12-01 08:00')}'), findsOneWidget);
+      expect(find.text(_words('en', 'storefront_maintenance_title')),
+          findsOneWidget);
+      expect(
+          find.text('We are back on Sunday, with our thanks.'), findsOneWidget);
+      expect(
+          find.text(
+              '${_words('en', 'storefront_maintenance_expected_back')}: ${DateConverter.ofUtc('2026-12-01 08:00')}'),
+          findsOneWidget);
       expect(find.text(_words('en', 'try_again')), findsOneWidget);
     });
 
-    testWidgets('says its own words when the server sent no message, and no end when it gave none', (tester) async {
-      final r = await _controllerOn('KW', stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
+    testWidgets(
+        'says its own words when the server sent no message, and no end when it gave none',
+        (tester) async {
+      final r = await _controllerOn('KW',
+          stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
 
       await pump(tester, r.controller);
 
-      expect(find.text(_words('en', 'storefront_maintenance_body')), findsOneWidget);
-      expect(find.textContaining(_words('en', 'storefront_maintenance_expected_back')), findsNothing);
+      expect(find.text(_words('en', 'storefront_maintenance_body')),
+          findsOneWidget);
+      expect(
+          find.textContaining(
+              _words('en', 'storefront_maintenance_expected_back')),
+          findsNothing);
     });
 
-    testWidgets('offers another country only when the shop lists more than one', (tester) async {
-      final two = await _controllerOn('KW', stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
+    testWidgets('offers another country only when the shop lists more than one',
+        (tester) async {
+      final two = await _controllerOn('KW',
+          stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
       await pump(tester, two.controller);
       expect(find.text(_words('en', 'another_country')), findsOneWidget);
 
-      final one = await _controllerOn('KW', stored: [_entry('KW', mode: 'maintenance')]);
+      final one = await _controllerOn('KW',
+          stored: [_entry('KW', mode: 'maintenance')]);
       await pump(tester, one.controller);
       expect(find.text(_words('en', 'another_country')), findsNothing);
     });
 
-    testWidgets('asks the server again, and what the answer says is what the controller says', (tester) async {
-      final r = await _controllerOn('KW', stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
+    testWidgets(
+        'asks the server again, and what the answer says is what the controller says',
+        (tester) async {
+      final r = await _controllerOn('KW',
+          stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
       r.server.answer = [_entry('SA'), _entry('KW')];
       await pump(tester, r.controller);
 
@@ -235,21 +270,31 @@ void main() {
       await tester.pump();
 
       expect(r.server.asked, 1);
-      expect(r.controller.inMaintenance, isFalse, reason: 'the newer answer says the storefront is open: the dashboard shows what it always showed');
+      expect(r.controller.inMaintenance, isFalse,
+          reason:
+              'the newer answer says the storefront is open: the dashboard shows what it always showed');
     });
 
-    testWidgets('reads in Arabic, right to left, on a narrow screen at a large text size', (tester) async {
+    testWidgets(
+        'reads in Arabic, right to left, on a narrow screen at a large text size',
+        (tester) async {
       final r = await _controllerOn('KW', stored: [
         _entry('SA'),
         _entry('KW', mode: 'maintenance', until: '2026-12-01 08:00'),
       ]);
 
-      await pump(tester, r.controller, locale: const Locale('ar'), width: 320, textScale: 2.0);
+      await pump(tester, r.controller,
+          locale: const Locale('ar'), width: 320, textScale: 2.0);
 
-      expect(find.text(_words('ar', 'storefront_maintenance_title')), findsOneWidget);
-      expect(find.text(_words('ar', 'storefront_maintenance_body')), findsOneWidget);
+      expect(find.text(_words('ar', 'storefront_maintenance_title')),
+          findsOneWidget);
+      expect(find.text(_words('ar', 'storefront_maintenance_body')),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
-      expect(Directionality.of(tester.element(find.byType(StorefrontMaintenanceScreen))), TextDirection.rtl);
+      expect(
+          Directionality.of(
+              tester.element(find.byType(StorefrontMaintenanceScreen))),
+          TextDirection.rtl);
     });
   });
 
@@ -270,7 +315,8 @@ void main() {
         WidgetTester tester, StorefrontController controller) async {
       late BuildContext captured;
 
-      await tester.pumpWidget(ChangeNotifierProvider<StorefrontController>.value(
+      await tester
+          .pumpWidget(ChangeNotifierProvider<StorefrontController>.value(
         value: controller,
         child: Builder(builder: (BuildContext inner) {
           captured = inner;
@@ -281,7 +327,9 @@ void main() {
       return captured;
     }
 
-    testWidgets('re-asks the server, and the shop that closed while they browsed is now reported closed', (tester) async {
+    testWidgets(
+        're-asks the server, and the shop that closed while they browsed is now reported closed',
+        (tester) async {
       final r = await _controllerOn('KW', stored: [_entry('SA'), _entry('KW')]);
       expect(r.controller.inMaintenance, isFalse,
           reason: 'the shop was open when they started browsing');
@@ -304,7 +352,9 @@ void main() {
       expect(r.controller.currentEntry?.stopMessage, 'Back on Sunday.');
     });
 
-    testWidgets('and tells the same customer when it opens again, so the push ends the screen as well as starting it', (tester) async {
+    testWidgets(
+        'and tells the same customer when it opens again, so the push ends the screen as well as starting it',
+        (tester) async {
       final r = await _controllerOn('KW',
           stored: [_entry('SA'), _entry('KW', mode: 'maintenance')]);
       expect(r.controller.inMaintenance, isTrue);
@@ -316,10 +366,13 @@ void main() {
           enabled: true);
 
       expect(r.controller.inMaintenance, isFalse,
-          reason: 'the backend publishes the end of a maintenance to the same topic, and off is as much news as on');
+          reason:
+              'the backend publishes the end of a maintenance to the same topic, and off is as much news as on');
     });
 
-    testWidgets('ASKS NOTHING AT ALL while storefronts are off, and does not even suspend', (tester) async {
+    testWidgets(
+        'ASKS NOTHING AT ALL while storefronts are off, and does not even suspend',
+        (tester) async {
       final r = await _controllerOn('KW', stored: [_entry('SA'), _entry('KW')]);
       r.server.answer = [_entry('SA'), _entry('KW', mode: 'maintenance')];
 
@@ -331,10 +384,13 @@ void main() {
       // event loop it always was: `if (reask != null) await reask;` does not suspend.
       expect(reask, isNull);
       expect(r.server.asked, 0,
-          reason: 'a build with storefronts off asks the server nothing per market, exactly as before');
+          reason:
+              'a build with storefronts off asks the server nothing per market, exactly as before');
     });
 
-    testWidgets('and asks nothing when the controller is not mounted, because a push can arrive before the tree is built', (tester) async {
+    testWidgets(
+        'and asks nothing when the controller is not mounted, because a push can arrive before the tree is built',
+        (tester) async {
       late BuildContext withoutTheController;
       await tester.pumpWidget(Builder(builder: (BuildContext inner) {
         withoutTheController = inner;

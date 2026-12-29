@@ -754,8 +754,7 @@ class _Comparison extends StatelessWidget {
               row(isFirst: true, [
                 for (final product in products)
                   SizedBox(
-                    height: AuraProductCard.heightOf(
-                        context, look, width - 16,
+                    height: AuraProductCard.heightOf(context, look, width - 16,
                         hasAction: hasCart),
                     child: ProductWidget(
                       productModel: product,

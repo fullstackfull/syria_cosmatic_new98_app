@@ -144,7 +144,11 @@ class _FakeProfileService implements ProfileServiceInterface {
   Future<dynamic> delete(int id) async => throw UnimplementedError();
 
   @override
-  Future<dynamic> updateProfile(ProfileModel userInfoModel, String pass, File? file, String token, {Map<String, String> marketingConsent = const <String, String>{}}) async => throw UnimplementedError();
+  Future<dynamic> updateProfile(
+          ProfileModel userInfoModel, String pass, File? file, String token,
+          {Map<String, String> marketingConsent =
+              const <String, String>{}}) async =>
+      throw UnimplementedError();
 }
 
 /// E-04 criterion 3: a customer who moves to another storefront is never shown the wallet or the points of the one they left. What is held is
@@ -174,10 +178,12 @@ void main() {
 
     test('is the old storefront\'s before the change', () {
       expect(controller.walletTransactionModel?.totalWalletBalance, 100);
-      expect(controller.walletBonusModel?.bonusList?.single.title, 'bonus of SA');
+      expect(
+          controller.walletBonusModel?.bonusList?.single.title, 'bonus of SA');
     });
 
-    test('is gone at once, with the filters of the old ledger, before anything answers',
+    test(
+        'is gone at once, with the filters of the old ledger, before anything answers',
         () async {
       StorefrontScope.publish('AE');
       final Future<void> told =
@@ -193,7 +199,8 @@ void main() {
       await told;
     });
 
-    test('of a customer is asked for again, and is the new storefront\'s when it has loaded',
+    test(
+        'of a customer is asked for again, and is the new storefront\'s when it has loaded',
         () async {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_customerToEmirates);
@@ -201,10 +208,12 @@ void main() {
       expect(service.ledgerAsked, 1);
       expect(service.bonusesAsked, 1);
       expect(controller.walletTransactionModel?.totalWalletBalance, 200);
-      expect(controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
+      expect(
+          controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
     });
 
-    test('of a guest is dropped and not asked for, because asking would sign the guest out',
+    test(
+        'of a guest is dropped and not asked for, because asking would sign the guest out',
         () async {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_guestToEmirates);
@@ -215,7 +224,8 @@ void main() {
       expect(controller.walletBonusModel, isNull);
     });
 
-    test('never shows an answer that was on its way when the customer moved on, however late it arrives',
+    test(
+        'never shows an answer that was on its way when the customer moved on, however late it arrives',
         () async {
       final Completer<void> ledgerGate = Completer<void>();
       final Completer<void> bonusGate = Completer<void>();
@@ -232,7 +242,8 @@ void main() {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_customerToEmirates);
       expect(controller.walletTransactionModel?.totalWalletBalance, 200);
-      expect(controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
+      expect(
+          controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
 
       // The answers for Saudi Arabia come last.
       ledgerGate.complete();
@@ -241,10 +252,12 @@ void main() {
       await askedBonuses;
 
       expect(controller.walletTransactionModel?.totalWalletBalance, 200);
-      expect(controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
+      expect(
+          controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
     });
 
-    test('keeps nothing of the old storefront when the answer of the old one is the only one that comes',
+    test(
+        'keeps nothing of the old storefront when the answer of the old one is the only one that comes',
         () async {
       final Completer<void> hold = Completer<void>();
       service.holdFirstLedger = hold;
@@ -287,16 +300,21 @@ void main() {
 
     test('is gone at once, before anything answers', () async {
       StorefrontScope.publish('AE');
-      final Future<void> told = controller.onStorefrontChanged(_customerToEmirates);
+      final Future<void> told =
+          controller.onStorefrontChanged(_customerToEmirates);
 
-      expect(controller.balance, isNull, reason: 'the money of the storefront the customer left is never on screen');
+      expect(controller.balance, isNull,
+          reason:
+              'the money of the storefront the customer left is never on screen');
       expect(controller.userInfoModel, isNull);
       expect(controller.loyaltyPoint, 0);
 
       await told;
     });
 
-    test('of a customer is asked for again, and is the new storefront\'s when it has loaded', () async {
+    test(
+        'of a customer is asked for again, and is the new storefront\'s when it has loaded',
+        () async {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_customerToEmirates);
 
@@ -306,7 +324,9 @@ void main() {
       expect(controller.userID, '2');
     });
 
-    test('of a guest is dropped and not asked for, because asking would sign the guest out', () async {
+    test(
+        'of a guest is dropped and not asked for, because asking would sign the guest out',
+        () async {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_guestToEmirates);
 
@@ -323,13 +343,17 @@ void main() {
       expect(controller.userInfoModel, isNull);
     });
 
-    test('that was never asked for is not asked for by a change of storefront', () async {
-      final ProfileController untouched = ProfileController(profileServiceInterface: service);
+    test('that was never asked for is not asked for by a change of storefront',
+        () async {
+      final ProfileController untouched =
+          ProfileController(profileServiceInterface: service);
       StorefrontScope.publish('AE');
 
       await untouched.onStorefrontChanged(_customerToEmirates);
 
-      expect(service.asked, 0, reason: 'a change of storefront reloads what was on screen, and nothing else');
+      expect(service.asked, 0,
+          reason:
+              'a change of storefront reloads what was on screen, and nothing else');
       untouched.dispose();
     });
   });
@@ -340,7 +364,8 @@ void main() {
 
     setUp(() async {
       service = _FakeLoyaltyPointService();
-      controller = LoyaltyPointController(loyaltyPointServiceInterface: service);
+      controller =
+          LoyaltyPointController(loyaltyPointServiceInterface: service);
       await controller.getLoyaltyPointList(const _NoContext(), 1);
       controller.setSelectedProductType(type: 'earn');
       service.asked = 0;
@@ -352,7 +377,8 @@ void main() {
       expect(controller.loyaltyPointModel?.totalLoyaltyPoint, 10);
     });
 
-    test('are gone at once, with the filters of the old ledger, before anything answers',
+    test(
+        'are gone at once, with the filters of the old ledger, before anything answers',
         () async {
       StorefrontScope.publish('AE');
       final Future<void> told =
@@ -367,7 +393,8 @@ void main() {
       await told;
     });
 
-    test('of a customer are asked for again, and are the new storefront\'s when they have loaded',
+    test(
+        'of a customer are asked for again, and are the new storefront\'s when they have loaded',
         () async {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_customerToEmirates);
@@ -376,7 +403,8 @@ void main() {
       expect(controller.loyaltyPointModel?.totalLoyaltyPoint, 20);
     });
 
-    test('of a guest are dropped and not asked for, because asking would sign the guest out',
+    test(
+        'of a guest are dropped and not asked for, because asking would sign the guest out',
         () async {
       StorefrontScope.publish('AE');
       await controller.onStorefrontChanged(_guestToEmirates);
@@ -385,7 +413,8 @@ void main() {
       expect(controller.loyaltyPointModel, isNull);
     });
 
-    test('never show an answer that was on its way when the customer moved on, however late it arrives',
+    test(
+        'never show an answer that was on its way when the customer moved on, however late it arrives',
         () async {
       final Completer<void> gate = Completer<void>();
       service.holdFirst = gate;
@@ -409,7 +438,9 @@ void main() {
   });
 
   group('what the customer never asked for', () {
-    test('is not asked for when they move to another storefront: the wallet and its bonuses', () async {
+    test(
+        'is not asked for when they move to another storefront: the wallet and its bonuses',
+        () async {
       final _FakeWalletService service = _FakeWalletService();
       final WalletController controller =
           WalletController(walletServiceInterface: service);
@@ -424,7 +455,8 @@ void main() {
       expect(controller.walletBonusModel, isNull);
     });
 
-    test('is not asked for when only the other half was: the ledger alone is loaded again, and the bonuses are not',
+    test(
+        'is not asked for when only the other half was: the ledger alone is loaded again, and the bonuses are not',
         () async {
       final _FakeWalletService service = _FakeWalletService();
       final WalletController controller =
@@ -442,7 +474,8 @@ void main() {
       expect(controller.walletBonusModel, isNull);
     });
 
-    test('is not asked for when only the bonuses were: they are loaded again, and the ledger is not',
+    test(
+        'is not asked for when only the bonuses were: they are loaded again, and the ledger is not',
         () async {
       final _FakeWalletService service = _FakeWalletService();
       final WalletController controller =
@@ -456,11 +489,13 @@ void main() {
 
       expect(service.ledgerAsked, 0);
       expect(service.bonusesAsked, 1);
-      expect(controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
+      expect(
+          controller.walletBonusModel?.bonusList?.single.title, 'bonus of AE');
       expect(controller.walletTransactionModel, isNull);
     });
 
-    test('is not asked for when it is the points: a customer who never opened them makes no request for them',
+    test(
+        'is not asked for when it is the points: a customer who never opened them makes no request for them',
         () async {
       final _FakeLoyaltyPointService service = _FakeLoyaltyPointService();
       final LoyaltyPointController controller =
@@ -476,7 +511,8 @@ void main() {
   });
 
   group('with storefronts off', () {
-    test('a ledger asked for while no storefront is published is kept as it always was',
+    test(
+        'a ledger asked for while no storefront is published is kept as it always was',
         () async {
       StorefrontScope.publish(null);
       final _FakeWalletService service = _FakeWalletService();

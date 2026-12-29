@@ -198,8 +198,8 @@ class WalletLedgerBones extends StatelessWidget {
                     SizedBox(width: WalletLedger.spine),
                   ],
                   Expanded(
-                      child: AuraBone(
-                          height: 92, outline: RoundOutline.all(18))),
+                      child:
+                          AuraBone(height: 92, outline: RoundOutline.all(18))),
                   if (row.isEven) ...const [
                     SizedBox(width: WalletLedger.spine),
                     Spacer(),

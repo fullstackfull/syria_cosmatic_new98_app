@@ -39,8 +39,7 @@ Map<String, dynamic> languageFile(String code) =>
 String words(String code, String key) => languageFile(code)[key] as String;
 
 class _FileLocalization extends AppLocalization {
-  _FileLocalization(super.locale)
-      : _values = languageFile(locale.languageCode);
+  _FileLocalization(super.locale) : _values = languageFile(locale.languageCode);
 
   final Map<String, dynamic> _values;
 

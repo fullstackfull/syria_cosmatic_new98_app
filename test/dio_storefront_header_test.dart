@@ -68,5 +68,6 @@ void main() {
 }
 
 /// These cases pin the build as it ships today. In a build made with the flag a request does carry the header, which the storefront cases of the other suites pin.
-final String? _assertsTheBuildWithoutTheFlag =
-    StorefrontConfig.enabled ? 'asserts the build made without GCC_STOREFRONTS_ENABLED' : null;
+final String? _assertsTheBuildWithoutTheFlag = StorefrontConfig.enabled
+    ? 'asserts the build made without GCC_STOREFRONTS_ENABLED'
+    : null;

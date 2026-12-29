@@ -175,8 +175,7 @@ void main() {
 
     // As far as the shop that has come least.
     await comes(const [80, 35, null]);
-    expect(tester.widget<AuraGoalRing>(find.byType(AuraGoalRing)).reached,
-        .35);
+    expect(tester.widget<AuraGoalRing>(find.byType(AuraGoalRing)).reached, .35);
     final bag = words('en', 'cart');
     expect(
         find.bySemanticsLabel(

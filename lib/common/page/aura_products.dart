@@ -200,8 +200,7 @@ class AuraPinned extends StatelessWidget {
       : builder = null;
 
   /// For a part that says something else once the page runs beneath it.
-  const AuraPinned.telling(
-      {super.key, required this.builder, this.height = 60})
+  const AuraPinned.telling({super.key, required this.builder, this.height = 60})
       : child = null;
 
   final Widget? child;

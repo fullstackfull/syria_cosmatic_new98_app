@@ -204,7 +204,9 @@ void main() {
   }
 
   test('every one of them is the one the inventory says is told', () {
-    expect(builds, hasLength(21), reason: 'ProfileController joined them: it holds the two balances the account page shows (J-09)');
+    expect(builds, hasLength(21),
+        reason:
+            'ProfileController joined them: it holds the two balances the account page shows (J-09)');
   });
 
   test(

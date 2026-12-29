@@ -30,12 +30,14 @@ void main() {
     });
 
     test('names its currency in upper case, however the shop spelled it', () {
+      expect(StorefrontMoneyBlock.fromJson({'currency': ' bhd '})!.currency,
+          'BHD');
       expect(
-          StorefrontMoneyBlock.fromJson({'currency': ' bhd '})!.currency, 'BHD');
-      expect(StorefrontMoneyBlock.fromJson({'currency': 'bhd'})!.isMoneyOf('BHD'),
+          StorefrontMoneyBlock.fromJson({'currency': 'bhd'})!.isMoneyOf('BHD'),
           isTrue);
       expect(
-          StorefrontMoneyBlock.fromJson({'currency': 'BHD'})!.isMoneyOf(' bhd '),
+          StorefrontMoneyBlock.fromJson({'currency': 'BHD'})!
+              .isMoneyOf(' bhd '),
           isTrue);
     });
 
@@ -49,22 +51,28 @@ void main() {
     });
 
     test('reads decimals written as text, and as a number', () {
-      expect(StorefrontMoneyBlock.fromJson({'currency': 'KWD', 'decimals': '3'})!
-          .decimals, 3);
-      expect(StorefrontMoneyBlock.fromJson({'currency': 'JPY', 'decimals': 0})!
-          .decimals, 0);
+      expect(
+          StorefrontMoneyBlock.fromJson({'currency': 'KWD', 'decimals': '3'})!
+              .decimals,
+          3);
+      expect(
+          StorefrontMoneyBlock.fromJson({'currency': 'JPY', 'decimals': 0})!
+              .decimals,
+          0);
     });
 
     test('and puts the mark on the left when the shop says left', () {
       expect(
           StorefrontMoneyBlock.fromJson(
-              {'currency': 'AED', 'symbol_position': 'LEFT'})!.symbolOnRight,
+                  {'currency': 'AED', 'symbol_position': 'LEFT'})!
+              .symbolOnRight,
           isFalse);
     });
   });
 
   group('an answer the app cannot use leaves the money written as before', () {
-    test('a block that is not an object, or names no currency, is no block', () {
+    test('a block that is not an object, or names no currency, is no block',
+        () {
       expect(StorefrontMoneyBlock.fromJson(null), isNull);
       expect(StorefrontMoneyBlock.fromJson('KWD'), isNull);
       expect(StorefrontMoneyBlock.fromJson(<Object>[]), isNull);
@@ -80,13 +88,15 @@ void main() {
             StorefrontMoneyBlock.fromJson({
               'currency': 'KWD',
               'decimals': sent,
-            })!.decimals,
+            })!
+                .decimals,
             isNull,
             reason: 'decimals sent as $sent');
       }
     });
 
-    test('a mark of nothing but spaces, and a side the app does not know, are read as none named',
+    test(
+        'a mark of nothing but spaces, and a side the app does not know, are read as none named',
         () {
       final StorefrontMoneyBlock block = StorefrontMoneyBlock.fromJson({
         'currency': 'OMR',
@@ -100,14 +110,16 @@ void main() {
   });
 
   group('the writer takes the number the server named', () {
-    test('and falls back to the decimals of the currency when none was named', () {
+    test('and falls back to the decimals of the currency when none was named',
+        () {
       expect(StorefrontMoney.decimalsOf('KWD'), 3);
       expect(StorefrontMoney.decimalsOf('KWD', named: null), 3);
       expect(StorefrontMoney.decimalsOf('SAR'), 2);
       expect(StorefrontMoney.decimalsOf('xyz'), 2);
     });
 
-    test('so a currency this app has never met is written the way the shop writes it',
+    test(
+        'so a currency this app has never met is written the way the shop writes it',
         () {
       expect(StorefrontMoney.decimalsOf('JOD', named: 3), 3);
       expect(StorefrontMoney.decimalsOf('JPY', named: 0), 0);
@@ -125,13 +137,13 @@ void main() {
           'JD 1,234.500');
     });
 
-    test('and the app table still answers for every shop that names nothing', () {
+    test('and the app table still answers for every shop that names nothing',
+        () {
       expect(StorefrontMoney.formatWithoutSymbol(1234.5, currencyCode: 'KWD'),
           '1,234.500');
       expect(StorefrontMoney.formatWithoutSymbol(1234.5, currencyCode: 'AED'),
           '1,234.50');
-      expect(
-          StorefrontMoney.format(1234.5, currencyCode: 'AED', symbol: 'AED'),
+      expect(StorefrontMoney.format(1234.5, currencyCode: 'AED', symbol: 'AED'),
           'AED 1,234.50');
     });
   });

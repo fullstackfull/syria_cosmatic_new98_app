@@ -12,8 +12,8 @@ class CartSums extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AuraReceipt(
-        margin: const EdgeInsets.fromLTRB(
-            AuraPage.gutter, 6, AuraPage.gutter, 20),
+        margin:
+            const EdgeInsets.fromLTRB(AuraPage.gutter, 6, AuraPage.gutter, 20),
         title: getTranslated('order_summary', context),
         sums: [
           AuraSum(getTranslated('sub_total', context)!,
@@ -21,8 +21,7 @@ class CartSums extends StatelessWidget {
           if (bill.shipping > 0)
             AuraSum(getTranslated('shipping_fee', context)!, bill.shipping),
           if (bill.freeDelivery > 0)
-            AuraSum(
-                getTranslated('free_delivery', context)!, bill.freeDelivery,
+            AuraSum(getTranslated('free_delivery', context)!, bill.freeDelivery,
                 isLess: true),
           if (bill.discount > 0)
             AuraSum(getTranslated('discount', context)!, bill.discount,

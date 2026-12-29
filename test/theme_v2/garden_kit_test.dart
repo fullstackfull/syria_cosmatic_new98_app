@@ -144,8 +144,8 @@ void main() {
     });
 
     testWidgets('keeps its small letters large enough to read', (tester) async {
-      await tester.pumpWidget(
-          wearing(lookOf(), const AuraMoney('SAR 9.50', size: 14)));
+      await tester
+          .pumpWidget(wearing(lookOf(), const AuraMoney('SAR 9.50', size: 14)));
       final text = tester.widget<Text>(find.byType(Text));
       (text.textSpan! as TextSpan).visitChildren((span) {
         expect(span.style?.fontSize ?? 14, greaterThanOrEqualTo(11));

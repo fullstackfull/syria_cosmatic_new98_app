@@ -110,7 +110,8 @@ class PushStorefrontTarget {
       return Provider.of<T>(context, listen: false);
     } catch (error) {
       if (kDebugMode) {
-        debugPrint('[push] no $T to move the storefront with: ${error.runtimeType}');
+        debugPrint(
+            '[push] no $T to move the storefront with: ${error.runtimeType}');
       }
 
       return null;

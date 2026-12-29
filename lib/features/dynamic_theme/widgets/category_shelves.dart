@@ -241,8 +241,7 @@ class MedalRail extends StatelessWidget {
               child: areMarks
                   ? AuraMarkPlate(
                       name: entry.name, mark: entry.image, air: size * .17)
-                  : AuraPictureOrLetter(
-                      name: entry.name, picture: entry.image),
+                  : AuraPictureOrLetter(name: entry.name, picture: entry.image),
             ),
             const SizedBox(height: 8),
             AuraWholeWords(Text(
@@ -301,8 +300,8 @@ class CategoryPills extends StatelessWidget {
               dimension: _photo,
               child: AuraWindow(
                 outline: RoundOutline.all(_photo / 2),
-                child: AuraPictureOrLetter(
-                    name: entry.name, picture: entry.image),
+                child:
+                    AuraPictureOrLetter(name: entry.name, picture: entry.image),
               ),
             ),
             const SizedBox(width: 9),

@@ -91,7 +91,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('whatever the build', () {
-    testWidgets('an event is attributed in the currency the customer chose when that is all the app knows',
+    testWidgets(
+        'an event is attributed in the currency the customer chose when that is all the app knows',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context = await _contextOn(
@@ -102,7 +103,8 @@ void main() {
       expect(PriceConverter.analyticsCurrencyCode(context), 'SAR');
     });
 
-    testWidgets('and never in an empty string or a null, which an event cannot carry',
+    testWidgets(
+        'and never in an empty string or a null, which an event cannot carry',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context = await _contextOn(
@@ -114,18 +116,18 @@ void main() {
   });
 
   group('with storefronts off (the default build)', () {
-    testWidgets('the stored storefront is not read, so the currency chosen in the settings stands',
+    testWidgets(
+        'the stored storefront is not read, so the currency chosen in the settings stands',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context = await _contextOn(
-          storefrontCode: 'KW',
-          config: _config(),
-          chosenCurrency: _saudiRiyal);
+          storefrontCode: 'KW', config: _config(), chosenCurrency: _saudiRiyal);
 
       expect(PriceConverter.analyticsCurrencyCode(context), 'SAR');
     }, skip: StorefrontConfig.enabled);
 
-    testWidgets('and before the config arrives the money of the shop\'s own country is named',
+    testWidgets(
+        'and before the config arrives the money of the shop\'s own country is named',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context =
@@ -136,14 +138,15 @@ void main() {
     }, skip: StorefrontConfig.enabled);
   });
 
-  group('with storefronts on (a build made with --dart-define=GCC_STOREFRONTS_ENABLED=true)', () {
-    testWidgets('a Kuwaiti basket is attributed in dinars, not in the currency chosen in the settings',
+  group(
+      'with storefronts on (a build made with --dart-define=GCC_STOREFRONTS_ENABLED=true)',
+      () {
+    testWidgets(
+        'a Kuwaiti basket is attributed in dinars, not in the currency chosen in the settings',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context = await _contextOn(
-          storefrontCode: 'KW',
-          config: _config(),
-          chosenCurrency: _saudiRiyal);
+          storefrontCode: 'KW', config: _config(), chosenCurrency: _saudiRiyal);
 
       expect(PriceConverter.analyticsCurrencyCode(context), 'KWD');
     }, skip: !StorefrontConfig.enabled);
@@ -162,14 +165,15 @@ void main() {
             config: _config(),
             chosenCurrency: _saudiRiyal);
 
-        expect(PriceConverter.analyticsCurrencyCode(context),
-            storefront.currency,
+        expect(
+            PriceConverter.analyticsCurrencyCode(context), storefront.currency,
             reason:
                 'the ${storefront.code} storefront trades in ${storefront.currency}');
       }
     }, skip: !StorefrontConfig.enabled);
 
-    testWidgets('the default storefront keeps the currency chosen in the settings',
+    testWidgets(
+        'the default storefront keeps the currency chosen in the settings',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context = await _contextOn(
@@ -180,7 +184,8 @@ void main() {
       expect(PriceConverter.analyticsCurrencyCode(context), 'SAR');
     }, skip: !StorefrontConfig.enabled);
 
-    testWidgets('and with nothing known at all the money of the market the app opens on is named',
+    testWidgets(
+        'and with nothing known at all the money of the market the app opens on is named',
         (WidgetTester tester) async {
       _tester = tester;
       final BuildContext context = await _contextOn(
@@ -205,14 +210,15 @@ void main() {
           'the money of the shop\'s own country, which is written beside the country itself',
       'lib/features/storefront/domain/models/storefront_money_block.dart':
           'the reader of the money block the SERVER sends, which carries the code it was given and never works one out: '
-          'the scan is about a currency a file decided for itself, and this file decides nothing',
+              'the scan is about a currency a file decided for itself, and this file decides nothing',
       'lib/features/checkout/domain/models/myfatoorah_payment_status.dart':
           'the gateway reports the currency it took the payment in; the empty string is "it said none"',
       'lib/services/meta_tracking_service.dart':
           'the tracking service passes on the code its caller gave it',
     };
 
-    test('every currency named in an argument is the one the storefront is in', () {
+    test('every currency named in an argument is the one the storefront is in',
+        () {
       final RegExp argument = RegExp(r'\bcurrency:\s*(.+?),?\s*$');
       final List<String> offenders = <String>[];
 

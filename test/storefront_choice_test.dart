@@ -73,14 +73,17 @@ void main() {
   });
 
   group('browse-only storefronts', () {
-    test('while storefronts are off every storefront may sell, as before', () async {
+    test('while storefronts are off every storefront may sell, as before',
+        () async {
       final preferences = await preferencesWith({});
       final choice = StorefrontChoice(preferences, enabled: false);
 
       expect(choice.canSell(StorefrontCountry.unitedArabEmirates), isTrue);
     });
 
-    test('while storefronts are on, Saudi Arabia may sell and the others are browse-only', () async {
+    test(
+        'while storefronts are on, Saudi Arabia may sell and the others are browse-only',
+        () async {
       final preferences = await preferencesWith({});
       final choice = StorefrontChoice(preferences, enabled: true);
 

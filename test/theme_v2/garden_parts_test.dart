@@ -310,9 +310,9 @@ void main() {
             AuraBones(child: AuraBone(width: 90, height: 90)),
             AuraBone(width: 90, height: 12),
           ]))));
-      final said = MaterialLocalizations.of(
-              tester.element(find.byType(AuraBones).first))
-          .refreshIndicatorSemanticLabel;
+      final said =
+          MaterialLocalizations.of(tester.element(find.byType(AuraBones).first))
+              .refreshIndicatorSemanticLabel;
       expect(find.bySemanticsLabel(said), findsOneWidget);
       semantics.dispose();
     });

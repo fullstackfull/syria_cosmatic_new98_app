@@ -75,8 +75,7 @@ class AuraPane extends StatelessWidget {
     );
     final pressed = onTap == null
         ? surface
-        : AuraPress(
-            onTap: onTap, outline: shape, label: label, child: surface);
+        : AuraPress(onTap: onTap, outline: shape, label: label, child: surface);
 
     return Padding(
       padding: margin,

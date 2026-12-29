@@ -252,8 +252,8 @@ class _LeastAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-            AuraPage.gutter, 2, AuraPage.gutter, 12),
+        padding:
+            const EdgeInsets.fromLTRB(AuraPage.gutter, 2, AuraPage.gutter, 12),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: AuraStatus(

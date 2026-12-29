@@ -117,8 +117,7 @@ class AuraRoundPlate extends StatelessWidget {
             : null,
       ),
       child: IconTheme.merge(
-        data:
-            IconThemeData(color: AuraRoundGlass.plateInk(look, isLit: isLit)),
+        data: IconThemeData(color: AuraRoundGlass.plateInk(look, isLit: isLit)),
         child: child,
       ),
     );

@@ -59,8 +59,7 @@ class ProviderWindow extends StatelessWidget {
                     color: look.palette.background,
                     child: Stack(children: [
                       child,
-                      if (isLoading)
-                        const Center(child: AuraRings(width: 44)),
+                      if (isLoading) const Center(child: AuraRings(width: 44)),
                       if (confirming != null)
                         Positioned.fill(child: _Confirming(confirming)),
                     ]),

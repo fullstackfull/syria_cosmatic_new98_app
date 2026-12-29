@@ -36,8 +36,7 @@ class OrderAgainCard extends StatelessWidget {
                 '${getTranslated('order', context)} ${numbered(context, order.id)}',
                 style: textBold.copyWith(fontSize: 15, color: palette.text)),
           ),
-          AuraStatus(getTranslated('delivered', context)!,
-              tone: AuraTone.good),
+          AuraStatus(getTranslated('delivered', context)!, tone: AuraTone.good),
         ]),
         if (order.createdAt != null)
           Text(DateConverter.dateTimeStringToDateTime(order.createdAt!),

@@ -331,8 +331,7 @@ void main() {
       expect(storefront.redirectsTo, isNull);
     });
 
-    test('names the storefront it redirects to, only in the redirect mode',
-        () {
+    test('names the storefront it redirects to, only in the redirect mode', () {
       final StorefrontCountry redirected = only(<String, Object>{
         'stop_mode': 'redirect',
         'redirect_to': 'sa',

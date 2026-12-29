@@ -230,8 +230,7 @@ void main() {
   });
 
   group('the time and the way of a movement', () {
-    AuraMotion measured(Map<String, dynamic> motion,
-            {bool reduced = false}) =>
+    AuraMotion measured(Map<String, dynamic> motion, {bool reduced = false}) =>
         AuraMotion.measured(
             Experience.fromJson(look({'motion': motion})).motion,
             reduced: reduced);

@@ -136,8 +136,8 @@ class _Places extends StatelessWidget {
           child: AuraPane(
             kind: PaneKind.solid,
             padding: EdgeInsetsDirectional.only(
-                start: AuraSmallProduct._air * 2 +
-                    AuraSmallProduct._niche.width,
+                start:
+                    AuraSmallProduct._air * 2 + AuraSmallProduct._niche.width,
                 end: AuraSmallProduct._air),
             child: words,
           ),

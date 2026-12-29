@@ -48,8 +48,7 @@ class TwoFriends extends StatelessWidget {
               height: _Friend.height,
               child: Center(
                   child: FittedBox(
-                      child:
-                          AuraFilmStrip(AuraFilm.ringsLink, height: 92))),
+                      child: AuraFilmStrip(AuraFilm.ringsLink, height: 92))),
             ),
           ),
           _Friend(

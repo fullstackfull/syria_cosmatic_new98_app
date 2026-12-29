@@ -76,8 +76,7 @@ class OrderStateStage extends StatelessWidget {
           ? Row(children: [
               Expanded(child: words),
               const SizedBox(width: 12),
-              AuraStill(
-                  hasEnded ? AuraScene.ringsApart : AuraScene.bagFull,
+              AuraStill(hasEnded ? AuraScene.ringsApart : AuraScene.bagFull,
                   size: 112),
             ])
           : Column(

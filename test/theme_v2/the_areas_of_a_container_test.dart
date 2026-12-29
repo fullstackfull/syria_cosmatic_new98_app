@@ -303,15 +303,14 @@ void main() {
               final ink = tester.widget<Text>(find.text(said)).style!.color!;
               final behind = said == 'Begin' && filled
                   ? tester
-                      .widget<AuraButton>(
-                          find.widgetWithText(AuraButton, said))
+                      .widget<AuraButton>(find.widgetWithText(AuraButton, said))
                       .color!
                   : ground;
               expect(contrastOf(ink, behind), greaterThanOrEqualTo(4.5),
                   reason: '$said on $colour, $brightness, $shape');
             }
-            final outlined = tester.widget<AuraButton>(
-                find.widgetWithText(AuraButton, 'Ask us'));
+            final outlined = tester
+                .widget<AuraButton>(find.widgetWithText(AuraButton, 'Ask us'));
             expect(contrastOf(outlined.borderColor!, ground),
                 greaterThanOrEqualTo(3));
             final sign = tester.widget<Icon>(find.descendant(

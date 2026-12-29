@@ -411,8 +411,7 @@ class _Place extends StatelessWidget {
               Icon(icon, size: look.shape.iconSize + 3, color: color),
         ),
         if (count > 0)
-          PositionedDirectional(
-              top: -8, end: -11, child: AuraCountMark(count)),
+          PositionedDirectional(top: -8, end: -11, child: AuraCountMark(count)),
       ]);
 
   Widget _word(BuildContext context) => Align(

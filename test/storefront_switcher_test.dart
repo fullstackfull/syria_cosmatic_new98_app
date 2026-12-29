@@ -189,7 +189,8 @@ void main() {
       expect(preferences.getString(AppConstants.storefrontCountry), 'AE');
     });
 
-    test('a storefront the server lists as browse-only is still a storefront the customer may stay on',
+    test(
+        'a storefront the server lists as browse-only is still a storefront the customer may stay on',
         () async {
       final StorefrontSwitcher subject = await switcher(
         stored: <String, Object>{AppConstants.storefrontCountry: 'KW'},
@@ -203,7 +204,8 @@ void main() {
       expect(preferences.getString(AppConstants.storefrontCountry), 'KW');
     });
 
-    test('does nothing before the server has answered once, because there is then nothing to judge by',
+    test(
+        'does nothing before the server has answered once, because there is then nothing to judge by',
         () async {
       final StorefrontSwitcher subject = await switcher(
         stored: <String, Object>{AppConstants.storefrontCountry: 'KW'},
@@ -216,7 +218,8 @@ void main() {
       expect(preferences.getString(AppConstants.storefrontCountry), 'KW');
     });
 
-    test('a customer on the default storefront stays on it even when the list leaves it out',
+    test(
+        'a customer on the default storefront stays on it even when the list leaves it out',
         () async {
       final StorefrontSwitcher subject = await switcher(
         listed: <StorefrontCountry>[
@@ -448,15 +451,16 @@ void main() {
       final StorefrontSwitcher subject =
           await switcher(languageStep: true, reading: 'en');
 
-      await subject.switchTo(
-          kuwaitPresenting(<String>['tr'], defaultLanguage: 'tr'));
+      await subject
+          .switchTo(kuwaitPresenting(<String>['tr'], defaultLanguage: 'tr'));
 
       // The market presents Turkish and the customer reads a language it does not present, so the choice object answers 'tr' -- and
       // this build has no Turkish strings, so moving them would leave them reading the KEYS. `AppConstants.languages` is the whole
       // answer, and it holds Arabic and English.
       expect(log, isNot(contains(startsWith('language moved'))));
       expect(log.last, 'listeners told SA -> KW',
-          reason: 'the switch itself still happens: an untranslatable language is not a failed switch');
+          reason:
+              'the switch itself still happens: an untranslatable language is not a failed switch');
     });
 
     test(

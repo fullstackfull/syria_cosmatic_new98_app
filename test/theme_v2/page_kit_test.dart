@@ -205,8 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       final page = tester.getRect(find.byType(AuraPage));
       final glass = tester.getRect(find.descendant(
-          of: find.byType(AuraActionBar),
-          matching: find.byType(AuraGlass)));
+          of: find.byType(AuraActionBar), matching: find.byType(AuraGlass)));
       expect(glass.left - page.left, beside, reason: bar);
       expect(page.right - glass.right, beside, reason: bar);
       expect(page.bottom - glass.bottom, below, reason: bar);

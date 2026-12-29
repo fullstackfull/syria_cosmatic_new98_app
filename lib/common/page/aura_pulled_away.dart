@@ -53,9 +53,8 @@ class _AuraPulledAwayState extends State<AuraPulledAway> {
         onVerticalDragCancel: widget.isHeld ? null : _back,
         child: AuraFollow(
           to: _pulled,
-          time: _isInHand
-              ? Duration.zero
-              : AuraMotion.of(context).duration * .7,
+          time:
+              _isInHand ? Duration.zero : AuraMotion.of(context).duration * .7,
           builder: (context, at, _) => Transform.translate(
             offset: Offset(0, at),
             child: Transform.scale(

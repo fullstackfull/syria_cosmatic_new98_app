@@ -74,8 +74,7 @@ class BrandStrip extends StatelessWidget {
           dimension: _size,
           child: AuraWindow(
             outline: outline,
-            child:
-                AuraMarkPlate(name: entry.name, mark: entry.image, air: 11),
+            child: AuraMarkPlate(name: entry.name, mark: entry.image, air: 11),
           ),
         ),
       ),

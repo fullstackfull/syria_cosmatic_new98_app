@@ -17,8 +17,8 @@ class AuraIfReached extends StatelessWidget {
             : const Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(
-                  child: AuraStill(AuraScene.candleOut,
-                      size: 176, hasHalo: true),
+                  child:
+                      AuraStill(AuraScene.candleOut, size: 176, hasHalo: true),
                 ),
               ),
         child: child,

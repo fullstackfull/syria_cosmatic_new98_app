@@ -127,7 +127,8 @@ void main() {
           StorefrontScope.publish(asked);
         },
         changeNotifier: StorefrontChangeNotifier(
-          clearHttpCache: (String code) => log.add('http cache cleared of $code'),
+          clearHttpCache: (String code) =>
+              log.add('http cache cleared of $code'),
           clearLocalCache: (String code) async =>
               log.add('local cache cleared of $code'),
           isSignedIn: () => false,
@@ -163,7 +164,8 @@ void main() {
       );
     });
 
-    test('is the entry\'s own is_default when the answer carries no default_country',
+    test(
+        'is the entry\'s own is_default when the answer carries no default_country',
         () {
       final List<StorefrontCountry> listed = StorefrontCountry.parseList(
         answerNamingNothing(entries: <Map<String, Object>>[
@@ -175,7 +177,8 @@ void main() {
       expect(StorefrontCountry.fallbackAmong(listed).code, 'KW');
     });
 
-    test('is the one default_country names, when an entry\'s is_default says otherwise',
+    test(
+        'is the one default_country names, when an entry\'s is_default says otherwise',
         () {
       final List<StorefrontCountry> listed = StorefrontCountry.parseList(
         answerNaming('KW', entries: <Map<String, Object>>[
@@ -191,7 +194,8 @@ void main() {
       );
     });
 
-    test('is nothing at all when the answer names one that cannot be read, or one it does not list, whatever an entry says of itself',
+    test(
+        'is nothing at all when the answer names one that cannot be read, or one it does not list, whatever an entry says of itself',
         () {
       for (final Object? unusable in <Object?>[
         '',
@@ -215,7 +219,8 @@ void main() {
         );
 
         expect(
-            listed.where((StorefrontCountry storefront) => storefront.isDefault),
+            listed
+                .where((StorefrontCountry storefront) => storefront.isDefault),
             isEmpty,
             reason: 'default_country: $unusable');
         expect(StorefrontCountry.fallbackAmong(listed).code, 'SA',
@@ -223,7 +228,8 @@ void main() {
       }
     });
 
-    test('is kept with the stored list, under the key the server writes it with',
+    test(
+        'is kept with the stored list, under the key the server writes it with',
         () async {
       final SharedPreferences preferences =
           await deviceWith(answer: answerNaming('AE'));
@@ -292,7 +298,8 @@ void main() {
       expect(fallbackOf(await deviceWith()), 'SA');
     });
 
-    test('is Saudi Arabia when the answer names no default, even when it does not list Saudi Arabia',
+    test(
+        'is Saudi Arabia when the answer names no default, even when it does not list Saudi Arabia',
         () async {
       expect(
         fallbackOf(await deviceWith(
@@ -316,7 +323,8 @@ void main() {
       );
     });
 
-    test('is not the server\'s default for a customer who chose a storefront the answer lists',
+    test(
+        'is not the server\'s default for a customer who chose a storefront the answer lists',
         () async {
       expect(
         fallbackOf(await deviceWith(
@@ -329,7 +337,8 @@ void main() {
   });
 
   group('while storefronts are off', () {
-    test('the server\'s default is not read: the storefront is Saudi Arabia, and nothing is written',
+    test(
+        'the server\'s default is not read: the storefront is Saudi Arabia, and nothing is written',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'KW'},
@@ -340,11 +349,13 @@ void main() {
 
       expect(choice.current().code, 'SA');
       expect(choice.available(), isEmpty);
-      expect(await choice.choose(StorefrontCountry.unitedArabEmirates), isFalse);
+      expect(
+          await choice.choose(StorefrontCountry.unitedArabEmirates), isFalse);
       expect(preferences.getString(AppConstants.storefrontCountry), 'KW');
     });
 
-    test('a storefront the answer no longer lists is left alone, and nothing is asked',
+    test(
+        'a storefront the answer no longer lists is left alone, and nothing is asked',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'OM'},
@@ -361,7 +372,8 @@ void main() {
   });
 
   group('following the list the server answers with', () {
-    test('moves a customer whose storefront it no longer lists to the default it names, the way a choice moves them',
+    test(
+        'moves a customer whose storefront it no longer lists to the default it names, the way a choice moves them',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'OM'},
@@ -387,7 +399,8 @@ void main() {
       expect(StorefrontScope.current, 'AE');
     });
 
-    test('moves them to Saudi Arabia when it names no default, even when it does not list Saudi Arabia',
+    test(
+        'moves them to Saudi Arabia when it names no default, even when it does not list Saudi Arabia',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'OM'},
@@ -404,7 +417,8 @@ void main() {
       expect(preferences.getString(AppConstants.storefrontCountry), 'SA');
     });
 
-    test('moves them to Saudi Arabia when the default it names is one it does not list',
+    test(
+        'moves them to Saudi Arabia when the default it names is one it does not list',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'OM'},
@@ -421,7 +435,8 @@ void main() {
       expect(preferences.getString(AppConstants.storefrontCountry), 'SA');
     });
 
-    test('leaves a customer the answer still lists where they are, whichever storefront is its default',
+    test(
+        'leaves a customer the answer still lists where they are, whichever storefront is its default',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'KW'},
@@ -439,7 +454,8 @@ void main() {
 
   group('when a newer answer moves the default under a customer who chose none',
       () {
-    test('the storefront the app asks for moves with it, and what the one they were on cached is dropped',
+    test(
+        'the storefront the app asks for moves with it, and what the one they were on cached is dropped',
         () async {
       final SharedPreferences preferences =
           await deviceWith(answer: answerNaming('AE'));
@@ -481,7 +497,8 @@ void main() {
       expect(log.last, 'local cache cleared of KW');
     });
 
-    test('the first answer moves them off Saudi Arabia, which is where a device with no answer starts',
+    test(
+        'the first answer moves them off Saudi Arabia, which is where a device with no answer starts',
         () async {
       final SharedPreferences preferences = await deviceWith();
       expect(fallbackOf(preferences), 'SA');
@@ -521,7 +538,8 @@ void main() {
       ]);
     });
 
-    test('a customer who chose a storefront the answer still lists is left where they are',
+    test(
+        'a customer who chose a storefront the answer still lists is left where they are',
         () async {
       final SharedPreferences preferences = await deviceWith(
         stored: <String, Object>{AppConstants.storefrontCountry: 'KW'},
@@ -538,7 +556,8 @@ void main() {
       expect(StorefrontScope.current, isNull);
     });
 
-    test('nothing of it happens while storefronts are off: the server is not even asked',
+    test(
+        'nothing of it happens while storefronts are off: the server is not even asked',
         () async {
       final SharedPreferences preferences =
           await deviceWith(answer: answerNaming('AE'));
@@ -559,7 +578,8 @@ void main() {
   });
 
   group('the stored answer', () {
-    test('is parsed once however often it is read, and afresh once it is saved again',
+    test(
+        'is parsed once however often it is read, and afresh once it is saved again',
         () async {
       final SharedPreferences preferences =
           await deviceWith(answer: answerNaming('AE'));

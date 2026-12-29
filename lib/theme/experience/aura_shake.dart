@@ -26,8 +26,7 @@ class _AuraShakeState extends State<AuraShake>
   @override
   void didUpdateWidget(AuraShake old) {
     super.didUpdateWidget(old);
-    if (widget.refusals > old.refusals &&
-        AuraMotion.of(context).distance > 0) {
+    if (widget.refusals > old.refusals && AuraMotion.of(context).distance > 0) {
       _shaken.forward(from: 0);
     }
   }

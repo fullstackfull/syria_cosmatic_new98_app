@@ -25,17 +25,21 @@ void main() {
       expect(duty.amount, 5);
       expect(duty.basis, 100);
       expect(duty.payer, 'buyer_on_delivery');
-      expect(duty.notice, 'Customs duty is paid by you when the parcel is delivered.');
+      expect(duty.notice,
+          'Customs duty is paid by you when the parcel is delivered.');
     });
 
     test('a third decimal survives, because a dinar has one', () {
-      final CustomsDuty? duty = CustomsDuty.fromBody(jsonDecode('{"customs_duty":{"kind":"payable","amount":5.751,"basis":115.025}}'));
+      final CustomsDuty? duty = CustomsDuty.fromBody(jsonDecode(
+          '{"customs_duty":{"kind":"payable","amount":5.751,"basis":115.025}}'));
 
       expect(duty!.amount, 5.751);
       expect(duty.basis, 115.025);
     });
 
-    test('a route nobody has a rule for is not quoted, and that is not nothing payable', () {
+    test(
+        'a route nobody has a rule for is not quoted, and that is not nothing payable',
+        () {
       final CustomsDuty? duty = CustomsDuty.fromBody(jsonDecode(
         '{"customs_duty":{"kind":"not_quoted","amount":0,"payer":null,"basis":0,'
         '"notice":"Customs duty has not been quoted for this country."}}',
@@ -47,7 +51,8 @@ void main() {
     });
 
     test('nothing payable needs no sentence', () {
-      final CustomsDuty? duty = CustomsDuty.fromBody(jsonDecode('{"customs_duty":{"kind":"none","amount":0,"notice":null}}'));
+      final CustomsDuty? duty = CustomsDuty.fromBody(jsonDecode(
+          '{"customs_duty":{"kind":"none","amount":0,"notice":null}}'));
 
       expect(duty!.kind, CustomsDuty.none);
       expect(duty.notice, isNull);
@@ -61,14 +66,18 @@ void main() {
       expect(duty!.notice, 'تُدفع الرسوم الجمركية منك عند تسليم الشحنة.');
     });
 
-    test('a basket that crosses no border says nothing at all, and the screen draws no row', () {
+    test(
+        'a basket that crosses no border says nothing at all, and the screen draws no row',
+        () {
       for (final Object? body in <Object?>[
         null,
         'a string',
         <String, Object?>{},
         <String, Object?>{'customs_duty': null},
         <String, Object?>{'customs_duty': 'not a map'},
-        <String, Object?>{'customs_duty': <String, Object?>{'kind': ''}},
+        <String, Object?>{
+          'customs_duty': <String, Object?>{'kind': ''}
+        },
       ]) {
         expect(CustomsDuty.fromBody(body), isNull);
       }

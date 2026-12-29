@@ -45,8 +45,7 @@ class AddressLabel extends StatelessWidget {
             const PositionedDirectional(
                 end: -10,
                 top: -14,
-                child:
-                    AuraStill(AuraScene.parcel, size: 104, hasHalo: false)),
+                child: AuraStill(AuraScene.parcel, size: 104, hasHalo: false)),
             Padding(
               padding: const EdgeInsets.only(top: 54),
               child: _Paper(

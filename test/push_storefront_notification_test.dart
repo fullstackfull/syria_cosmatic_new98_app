@@ -80,7 +80,8 @@ class _FailingSwitcher extends StorefrontSwitcher {
 
   @override
   Future<StorefrontSwitch> switchTo(StorefrontCountry storefront) =>
-      Future<StorefrontSwitch>.error(StateError('the choice could not be saved'));
+      Future<StorefrontSwitch>.error(
+          StateError('the choice could not be saved'));
 }
 
 /// The three markets the server lists in this test. Kuwait may sell; the Emirates are listed browse-only, so a push about an order there
@@ -205,7 +206,8 @@ void main() {
   }
 
   group('a push that names its storefront opens in that storefront', () {
-    testWidgets('an order push about Kuwait moves the app to Kuwait and opens the order',
+    testWidgets(
+        'an order push about Kuwait moves the app to Kuwait and opens the order',
         (WidgetTester tester) async {
       await openApp(tester);
 
@@ -215,7 +217,8 @@ void main() {
       expect(controller.current.code, 'KW');
       expect(StorefrontScope.current, 'KW',
           reason: 'every request the order screen makes must ask for Kuwait');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
 
     testWidgets('the same from a notification the system showed',
@@ -230,7 +233,8 @@ void main() {
 
       expect(controller.current.code, 'KW');
       expect(StorefrontScope.current, 'KW');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
 
     testWidgets('a wallet push about Kuwait opens the wallet in Kuwait',
@@ -247,7 +251,8 @@ void main() {
       expect(find.text('the wallet'), findsOneWidget);
     });
 
-    testWidgets('a push about a market the server lists browse-only still opens there: an order that exists is not a sale',
+    testWidgets(
+        'a push about a market the server lists browse-only still opens there: an order that exists is not a sale',
         (WidgetTester tester) async {
       await openApp(tester);
 
@@ -259,10 +264,12 @@ void main() {
 
       expect(controller.current.code, 'AE');
       expect(StorefrontScope.current, 'AE');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
 
-    testWidgets('the storefront the app moves to carries the market\'s own currency',
+    testWidgets(
+        'the storefront the app moves to carries the market\'s own currency',
         (WidgetTester tester) async {
       await openApp(tester);
 
@@ -275,7 +282,8 @@ void main() {
       expect(controller.current.currency, 'KWD');
     });
 
-    testWidgets('a push about a market the server does not list opens where the customer already is',
+    testWidgets(
+        'a push about a market the server does not list opens where the customer already is',
         (WidgetTester tester) async {
       await openApp(tester);
 
@@ -287,10 +295,12 @@ void main() {
 
       expect(controller.current.code, 'SA');
       expect(StorefrontScope.current, 'SA');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
 
-    testWidgets('A MOVE THAT FAILS STILL OPENS THE ORDER: the tap is never swallowed',
+    testWidgets(
+        'A MOVE THAT FAILS STILL OPENS THE ORDER: the tap is never swallowed',
         (WidgetTester tester) async {
       await openApp(tester, theMoveFails: true);
 
@@ -301,12 +311,15 @@ void main() {
       });
 
       expect(find.text('order 4217, from a notification: true'), findsOneWidget,
-          reason: 'both tap paths route inside a catch that swallows everything');
+          reason:
+              'both tap paths route inside a catch that swallows everything');
       expect(StorefrontScope.current, 'SA',
-          reason: 'the app is on the storefront it was on, as it was before this existed');
+          reason:
+              'the app is on the storefront it was on, as it was before this existed');
     });
 
-    testWidgets('a push about the market the customer is already on moves nothing and still opens the order',
+    testWidgets(
+        'a push about the market the customer is already on moves nothing and still opens the order',
         (WidgetTester tester) async {
       await openApp(tester, on: 'KW');
 
@@ -317,11 +330,14 @@ void main() {
       });
 
       expect(controller.current.code, 'KW');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
   }, skip: !StorefrontConfig.enabled);
 
-  group('with storefronts off, a push that names a storefront is routed as it always was', () {
+  group(
+      'with storefronts off, a push that names a storefront is routed as it always was',
+      () {
     testWidgets('the app does not move, and the order still opens',
         (WidgetTester tester) async {
       await openApp(tester);
@@ -333,12 +349,16 @@ void main() {
       });
 
       expect(StorefrontScope.current, 'SA');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
   }, skip: StorefrontConfig.enabled);
 
-  group('A PUSH THAT NAMES NO STOREFRONT BEHAVES EXACTLY AS IT DID: both settings of the build flag', () {
-    testWidgets('an order push is routed to the order by its id and moves nothing',
+  group(
+      'A PUSH THAT NAMES NO STOREFRONT BEHAVES EXACTLY AS IT DID: both settings of the build flag',
+      () {
+    testWidgets(
+        'an order push is routed to the order by its id and moves nothing',
         (WidgetTester tester) async {
       await openApp(tester);
 
@@ -349,7 +369,8 @@ void main() {
 
       expect(controller.current.code, 'SA');
       expect(StorefrontScope.current, 'SA');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
 
     testWidgets('a tap on one the app showed itself is routed the same way',
@@ -360,7 +381,8 @@ void main() {
 
       expect(controller.current.code, 'SA');
       expect(StorefrontScope.current, 'SA');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
 
     testWidgets('a wallet push opens the wallet and moves nothing',
@@ -373,7 +395,8 @@ void main() {
       expect(find.text('the wallet'), findsOneWidget);
     });
 
-    testWidgets('a storefront written as the empty string, which is how the backend writes a value it has none of, moves nothing',
+    testWidgets(
+        'a storefront written as the empty string, which is how the backend writes a value it has none of, moves nothing',
         (WidgetTester tester) async {
       await openApp(tester);
 
@@ -385,7 +408,8 @@ void main() {
 
       expect(controller.current.code, 'SA');
       expect(StorefrontScope.current, 'SA');
-      expect(find.text('order 4217, from a notification: true'), findsOneWidget);
+      expect(
+          find.text('order 4217, from a notification: true'), findsOneWidget);
     });
   });
 }

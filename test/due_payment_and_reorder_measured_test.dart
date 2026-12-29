@@ -47,8 +47,7 @@ typedef _Path = ({
   String name,
   Symbol request,
   Future<void> Function(
-          OrderDetailsController orderDetails, ReOrderController reorder)
-      start,
+      OrderDetailsController orderDetails, ReOrderController reorder) start,
 });
 
 final List<_Path> _paths = <_Path>[
@@ -131,8 +130,7 @@ void main() {
         await path.start(orderDetails, reorder);
         await tester.pump();
 
-        expect(
-            <Symbol>[...orderDetailsService.made, ...reOrderService.made],
+        expect(<Symbol>[...orderDetailsService.made, ...reOrderService.made],
             <Symbol>[path.request],
             reason:
                 '${path.name} is deliberately ungated; see this file for why');

@@ -298,8 +298,7 @@ class AuraProductCard extends StatelessWidget {
                     SizedBox(height: AuraShadePicker.height, child: picker)
                   else
                     const SizedBox(height: 4),
-                  AuraPrice(price,
-                      former: oldPrice, size: _priceSize * _large),
+                  AuraPrice(price, former: oldPrice, size: _priceSize * _large),
                   if (action case final action?) ...[
                     const SizedBox(height: _aboveTheAction),
                     SizedBox(
@@ -506,8 +505,7 @@ class AuraProductCard extends StatelessWidget {
       else ...[
         photograph,
         if (look.isDark)
-          const IgnorePointer(
-              child: ColoredBox(color: AuraWindow.nightShade)),
+          const IgnorePointer(child: ColoredBox(color: AuraWindow.nightShade)),
       ],
       if (isSoldOut && !isRow) ...[
         IgnorePointer(
@@ -632,9 +630,7 @@ class AuraLevelCards extends InheritedWidget {
 
   /// Where nobody says it, there may be one.
   static bool haveShades(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<AuraLevelCards>()
-          ?.hasShades ??
+      context.dependOnInheritedWidgetOfExactType<AuraLevelCards>()?.hasShades ??
       true;
 
   @override

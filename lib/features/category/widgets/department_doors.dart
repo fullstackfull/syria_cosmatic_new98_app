@@ -178,8 +178,8 @@ class DepartmentDoor extends StatelessWidget {
                         child: SizedBox(
                           width: wide,
                           height: high,
-                          child: AuraPictureOrLetter(
-                              name: name, picture: picture),
+                          child:
+                              AuraPictureOrLetter(name: name, picture: picture),
                         ),
                       ),
                     ),

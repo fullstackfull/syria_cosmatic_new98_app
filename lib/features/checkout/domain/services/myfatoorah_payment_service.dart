@@ -18,13 +18,18 @@ import 'package:syriapharmacy/utill/app_constants.dart';
 /// account is the worst thing this screen can do, so a timeout, an offline phone and a `pending` answer
 /// are all treated the same way: keep asking, and if time runs out, say it is being confirmed.
 class MyFatoorahPaymentService {
-  MyFatoorahPaymentService({DioClient? dioClient}) : _dioClient = dioClient ?? sl<DioClient>();
+  MyFatoorahPaymentService({DioClient? dioClient})
+      : _dioClient = dioClient ?? sl<DioClient>();
 
   final DioClient _dioClient;
 
   /// Gateway keys that route through MyFatoorah. `fatoorah` is the key the backend has always used;
   /// the others are accepted so a title or key change on the server cannot silently strand the app.
-  static const Set<String> gatewayKeys = <String>{'fatoorah', 'my_fatoorah', 'myfatoorah'};
+  static const Set<String> gatewayKeys = <String>{
+    'fatoorah',
+    'my_fatoorah',
+    'myfatoorah'
+  };
 
   static bool isMyFatoorah(String? paymentMethodKey) {
     if (paymentMethodKey == null) return false;
@@ -42,7 +47,9 @@ class MyFatoorahPaymentService {
       if (!_isOurCallback(uri)) return null;
 
       final String? reference = uri.queryParameters['reference'];
-      return (reference != null && reference.trim().isNotEmpty) ? reference.trim() : null;
+      return (reference != null && reference.trim().isNotEmpty)
+          ? reference.trim()
+          : null;
     } catch (_) {
       return null;
     }
@@ -81,7 +88,8 @@ class MyFatoorahPaymentService {
       );
 
       if (response.statusCode == 200 && response.data is Map) {
-        return MyFatoorahPaymentStatus.fromJson(Map<String, dynamic>.from(response.data as Map));
+        return MyFatoorahPaymentStatus.fromJson(
+            Map<String, dynamic>.from(response.data as Map));
       }
 
       return MyFatoorahPaymentStatus.unresolved(reference);
@@ -108,7 +116,8 @@ class MyFatoorahPaymentService {
     final DateTime deadline = DateTime.now().add(timeout);
     const List<int> waits = <int>[1, 2, 3, 4, 5, 6, 8, 10, 12, 15];
 
-    MyFatoorahPaymentStatus latest = MyFatoorahPaymentStatus.unresolved(reference);
+    MyFatoorahPaymentStatus latest =
+        MyFatoorahPaymentStatus.unresolved(reference);
     int attempt = 0;
 
     while (DateTime.now().isBefore(deadline)) {
@@ -117,14 +126,17 @@ class MyFatoorahPaymentService {
 
       if (latest.isFinal) return latest;
 
-      final int waitSeconds = waits[attempt < waits.length ? attempt : waits.length - 1];
+      final int waitSeconds =
+          waits[attempt < waits.length ? attempt : waits.length - 1];
       attempt++;
 
       final Duration remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) break;
 
       await Future<void>.delayed(
-        remaining < Duration(seconds: waitSeconds) ? remaining : Duration(seconds: waitSeconds),
+        remaining < Duration(seconds: waitSeconds)
+            ? remaining
+            : Duration(seconds: waitSeconds),
       );
     }
 

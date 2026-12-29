@@ -78,8 +78,7 @@ class AuraPrice extends StatelessWidget {
 
 /// A price that no longer holds.
 class AuraFormerPrice extends StatelessWidget {
-  const AuraFormerPrice(this.written,
-      {super.key, this.size = 13, this.color});
+  const AuraFormerPrice(this.written, {super.key, this.size = 13, this.color});
 
   final String written;
   final double size;

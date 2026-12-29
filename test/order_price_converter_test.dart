@@ -220,8 +220,8 @@ void main() {
           PriceConverter.convertOrderPrice(context, null,
               market: _orderOf('KW')),
           '0.00');
-      expect(
-          PriceConverter.convertOrderPrice(context, 12.5, market: null), '12.50');
+      expect(PriceConverter.convertOrderPrice(context, 12.5, market: null),
+          '12.50');
     }, skip: StorefrontConfig.enabled);
   });
 
@@ -426,8 +426,7 @@ void main() {
           PriceConverter.convertOrderPrice(onKuwait, 12.5,
               market: const OrderMarket(country: 'KW')),
           'KD 12.500');
-      expect(
-          PriceConverter.convertOrderPrice(onKuwait, 12.5, market: null),
+      expect(PriceConverter.convertOrderPrice(onKuwait, 12.5, market: null),
           PriceConverter.convertPrice(onKuwait, 12.5));
     }, skip: !StorefrontConfig.enabled);
 

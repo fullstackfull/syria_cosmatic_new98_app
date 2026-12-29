@@ -118,8 +118,7 @@ const List<String> _iosStore = <String>[_appStoreSearch];
 
 /// The one line of a Gradle, Kotlin or plist file that carries the id, as the file writes it.
 String _fileValue(String path, RegExp pattern) {
-  final RegExpMatch? found =
-      pattern.firstMatch(File(path).readAsStringSync());
+  final RegExpMatch? found = pattern.firstMatch(File(path).readAsStringSync());
 
   return found == null ? 'no match in $path' : found.group(1)!;
 }
@@ -175,22 +174,23 @@ void main() {
     test('is the store when the shop sends no row for the platform', () {
       expect(
         UpdateTarget.candidates(
-            control: UserAppVersionControl(forIos: _row('https://pharmacysyria.com')),
+            control: UserAppVersionControl(
+                forIos: _row('https://pharmacysyria.com')),
             isIos: false),
         _androidStore,
       );
       expect(
         UpdateTarget.candidates(
-            control:
-                UserAppVersionControl(forAndroid: _row('https://pharmacysyria.com')),
+            control: UserAppVersionControl(
+                forAndroid: _row('https://pharmacysyria.com')),
             isIos: true),
         _iosStore,
       );
     });
 
     test('is the store when the shop sends no setting at all', () {
-      expect(UpdateTarget.candidates(control: null, isIos: false),
-          _androidStore);
+      expect(
+          UpdateTarget.candidates(control: null, isIos: false), _androidStore);
       expect(UpdateTarget.candidates(control: null, isIos: true), _iosStore);
     });
 
@@ -200,8 +200,10 @@ void main() {
     });
 
     test('asks the Play app before the Play web page, and only on Android', () {
-      expect(UpdateTarget.storeTargets(isIos: false).first, startsWith('market://'));
-      expect(UpdateTarget.storeTargets(isIos: false).last, startsWith('https://play.google.com/'));
+      expect(UpdateTarget.storeTargets(isIos: false).first,
+          startsWith('market://'));
+      expect(UpdateTarget.storeTargets(isIos: false).last,
+          startsWith('https://play.google.com/'));
       expect(UpdateTarget.storeTargets(isIos: true),
           everyElement(startsWith('https://apps.apple.com/')));
     });
@@ -368,7 +370,8 @@ void main() {
       expect(launcher.opened, <String>[_playStoreApp]);
     });
 
-    testWidgets('opens the store page when the configured link cannot be opened',
+    testWidgets(
+        'opens the store page when the configured link cannot be opened',
         (WidgetTester tester) async {
       final _Launcher launcher = await tapUpdate(
         tester,
@@ -382,7 +385,8 @@ void main() {
       expect(launcher.opened, <String>[_playStoreApp]);
     });
 
-    testWidgets('on iOS opens the App Store when the shop configures an empty link',
+    testWidgets(
+        'on iOS opens the App Store when the shop configures an empty link',
         (WidgetTester tester) async {
       final _Launcher launcher = await tapUpdate(tester,
           config: ConfigModel(userAppVersionControl: _liveControl()),

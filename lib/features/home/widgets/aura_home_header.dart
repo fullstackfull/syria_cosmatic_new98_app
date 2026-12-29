@@ -161,10 +161,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             opacity: ((t - .5) * 2).clamp(0, 1),
             child: Center(
               child: AuraBrand(
-                  height: 30,
-                  width: 52,
-                  onDark: look.isDark,
-                  isMonogram: true),
+                  height: 30, width: 52, onDark: look.isDark, isMonogram: true),
             ),
           ),
         ),
@@ -219,8 +216,8 @@ class _Identity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final logo = LogoPlace(
-      child: AuraBrand(
-          height: logoHeight, width: _logoWidth, onDark: look.isDark),
+      child:
+          AuraBrand(height: logoHeight, width: _logoWidth, onDark: look.isDark),
     );
     final account = _HeaderAction(
       look: look,

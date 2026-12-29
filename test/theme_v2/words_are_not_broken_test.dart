@@ -109,7 +109,7 @@ void main() {
     ));
     await write(tester, 'Moisturising', 100);
 
-    expect(kept,
-        closeTo(tester.getSize(find.byType(AuraWholeWords)).height, .5));
+    expect(
+        kept, closeTo(tester.getSize(find.byType(AuraWholeWords)).height, .5));
   });
 }

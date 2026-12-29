@@ -28,7 +28,8 @@ void main() {
     test('every reason is shown, in the order the server sent them', () {
       expect(
         ShippingRefusal.messageOf(<String, Object>{
-          'message': 'This product is not permitted to be shipped to that country.',
+          'message':
+              'This product is not permitted to be shipped to that country.',
           'reasons': <String>[
             'This product is not permitted to be shipped to that country.',
             'No carrier serves the route to that country.',
@@ -81,18 +82,24 @@ void main() {
 
   group('through the error handler every other answer reads as before', () {
     test('the reasons reach the customer', () {
-      final Object? shown = ApiErrorHandler.getMessage(answerOf(403, <String, Object>{
-        'message': 'This product is regulated and needs a recorded clearance for that country before it can be shipped there.',
+      final Object? shown =
+          ApiErrorHandler.getMessage(answerOf(403, <String, Object>{
+        'message':
+            'This product is regulated and needs a recorded clearance for that country before it can be shipped there.',
         'reasons': <String>[
           'This product is regulated and needs a recorded clearance for that country before it can be shipped there.',
         ],
       }));
 
-      expect(shown, 'This product is regulated and needs a recorded clearance for that country before it can be shipped there.');
+      expect(shown,
+          'This product is regulated and needs a recorded clearance for that country before it can be shipped there.');
     });
 
-    test('a storefront refusal still wins, because it is the older and more specific one', () {
-      final Object? shown = ApiErrorHandler.getMessage(answerOf(422, <String, Object>{
+    test(
+        'a storefront refusal still wins, because it is the older and more specific one',
+        () {
+      final Object? shown =
+          ApiErrorHandler.getMessage(answerOf(422, <String, Object>{
         'code': 'storefront_not_sellable',
         'message': 'This storefront is not open for checkout yet.',
         'reasons': <String>['ignored'],
@@ -102,7 +109,8 @@ void main() {
     });
 
     test('an ordinary 403 still reads as its own message', () {
-      final Object? shown = ApiErrorHandler.getMessage(answerOf(403, <String, Object>{'message': 'cart_is_empty'}));
+      final Object? shown = ApiErrorHandler.getMessage(
+          answerOf(403, <String, Object>{'message': 'cart_is_empty'}));
 
       expect(shown, 'cart_is_empty');
     });

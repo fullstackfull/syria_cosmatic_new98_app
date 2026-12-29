@@ -26,8 +26,7 @@ class AuraMotion {
   static const Duration _reducedFade = Duration(milliseconds: 120);
 
   /// The website measures with the same table (`ExperienceMotion::measured`).
-  factory AuraMotion.measured(ExperienceMotion theme,
-      {bool reduced = false}) {
+  factory AuraMotion.measured(ExperienceMotion theme, {bool reduced = false}) {
     if (reduced) {
       return AuraMotion._(
         duration: theme.fadesWhenReduced && theme.level != 'off'

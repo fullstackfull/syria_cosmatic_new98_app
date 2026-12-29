@@ -48,8 +48,8 @@ void main() {
     });
     await tester.pumpWidget(ChangeNotifierProvider<AddressController>(
       create: (_) => AddressController(addressServiceInterface: _Addresses()),
-      child: wearing(look,
-          CustomScrollView(slivers: <Widget>[AuraHomeHeader(look: look)]),
+      child: wearing(
+          look, CustomScrollView(slivers: <Widget>[AuraHomeHeader(look: look)]),
           language: 'ar'),
     ));
     await tester.pump();

@@ -59,8 +59,7 @@ class AuraSheet extends StatelessWidget {
     final style = textRegular.copyWith(
         fontSize: 14, height: 1.6, color: palette.mutedText);
     return isCentred
-        ? AuraEvenLines(
-            Text(words, textAlign: TextAlign.center, style: style))
+        ? AuraEvenLines(Text(words, textAlign: TextAlign.center, style: style))
         : Text(words, style: style);
   }
 

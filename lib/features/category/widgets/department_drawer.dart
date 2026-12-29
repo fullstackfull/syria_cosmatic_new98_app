@@ -44,8 +44,8 @@ class DepartmentDrawer extends StatelessWidget {
 
     return AuraPane(
       padding: EdgeInsets.zero,
-      margin: const EdgeInsets.fromLTRB(
-          AuraPage.gutter, 0, AuraPage.gutter, 12),
+      margin:
+          const EdgeInsets.fromLTRB(AuraPage.gutter, 0, AuraPage.gutter, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Front(department: department, isOpen: isOpen, onPull: onPull),
         AuraFollow(
@@ -221,8 +221,7 @@ class _InsideState extends State<_Inside> {
     final motion = AuraMotion.of(context);
 
     return DecoratedBox(
-      decoration:
-          BoxDecoration(color: AuraLook.of(context).garden.strongFill),
+      decoration: BoxDecoration(color: AuraLook.of(context).garden.strongFill),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 18),
         CategoryHeroWidget(

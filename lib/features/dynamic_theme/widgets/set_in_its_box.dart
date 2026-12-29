@@ -82,8 +82,7 @@ class _SetInItsBoxState extends State<SetInItsBox> {
                 if (saving > 0) _Saving(saving),
                 for (final (at, product) in products.indexed) ...[
                   if (at > 0)
-                    Divider(
-                        height: 1, color: AuraLook.of(context).garden.line),
+                    Divider(height: 1, color: AuraLook.of(context).garden.line),
                   _InTheBox(
                     product,
                     key: ValueKey(product.id),

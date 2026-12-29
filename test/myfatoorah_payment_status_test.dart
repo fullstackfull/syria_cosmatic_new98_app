@@ -51,7 +51,8 @@ void main() {
           'paid': false,
         });
 
-        expect(status.isDefiniteFailure, isTrue, reason: '$state should be a definite failure');
+        expect(status.isDefiniteFailure, isTrue,
+            reason: '$state should be a definite failure');
       }
     });
 
@@ -63,11 +64,13 @@ void main() {
       });
 
       expect(status.isUnresolved, isTrue);
-      expect(status.isDefiniteFailure, isFalse, reason: 'the customer may already have paid');
+      expect(status.isDefiniteFailure, isFalse,
+          reason: 'the customer may already have paid');
       expect(status.paid, isFalse);
     });
 
-    test('confirming is unresolved: paid at the gateway, order not yet created', () {
+    test('confirming is unresolved: paid at the gateway, order not yet created',
+        () {
       final status = MyFatoorahPaymentStatus.fromJson(const {
         'status': 'confirming',
         'is_final': false,
@@ -97,10 +100,13 @@ void main() {
         'paid': false,
       });
 
-      expect(status.isDefiniteFailure, isFalse, reason: 'only named failures may be shown as failures');
+      expect(status.isDefiniteFailure, isFalse,
+          reason: 'only named failures may be shown as failures');
     });
 
-    test('paid is only trusted when the server says so, not when a status string looks successful', () {
+    test(
+        'paid is only trusted when the server says so, not when a status string looks successful',
+        () {
       // `paid` is a separate flag on purpose. The server sets it only once the order exists.
       final status = MyFatoorahPaymentStatus.fromJson(const {
         'status': 'paid',
@@ -111,7 +117,8 @@ void main() {
       expect(status.paid, isFalse);
     });
 
-    test('a junk or empty body parses to something safe rather than throwing', () {
+    test('a junk or empty body parses to something safe rather than throwing',
+        () {
       final status = MyFatoorahPaymentStatus.fromJson(const {});
 
       expect(status.status, 'pending');
@@ -123,7 +130,8 @@ void main() {
       expect(status.messageKey, 'payment_is_being_processed');
     });
 
-    test('order ids that are not usable integers are dropped, not crashed on', () {
+    test('order ids that are not usable integers are dropped, not crashed on',
+        () {
       final status = MyFatoorahPaymentStatus.fromJson(const {
         'order_ids': [7, '8', 'not-a-number', null, 0, -3],
       });
@@ -132,12 +140,14 @@ void main() {
     });
 
     test('a non-list order_ids is tolerated', () {
-      final status = MyFatoorahPaymentStatus.fromJson(const {'order_ids': 'nope'});
+      final status =
+          MyFatoorahPaymentStatus.fromJson(const {'order_ids': 'nope'});
 
       expect(status.orderIds, isEmpty);
     });
 
-    test('the unresolved fallback is never a failure and keeps the reference', () {
+    test('the unresolved fallback is never a failure and keeps the reference',
+        () {
       final status = MyFatoorahPaymentStatus.unresolved('pk-xyz-2');
 
       expect(status.reference, 'pk-xyz-2');

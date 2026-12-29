@@ -194,8 +194,7 @@ class _Paper extends StatelessWidget {
           const AuraDots(),
           const SizedBox(height: 5),
           AuraSumLine(
-              AuraSum(
-                  order.payment ?? getTranslated('total_payable', context)!,
+              AuraSum(order.payment ?? getTranslated('total_payable', context)!,
                   amount),
               isTotal: true),
         ],

@@ -439,8 +439,7 @@ void main() {
 
       expect(find.text('SAVE'), findsOneWidget);
       expect(
-          find.text(words('en', 'coupon_saves').replaceFirst(
-              '{amount}',
+          find.text(words('en', 'coupon_saves').replaceFirst('{amount}',
               '\u2068${expected(discount)['the discount']!.replaceAll(' ', '\u00A0')}\u2069')),
           findsOneWidget);
     });

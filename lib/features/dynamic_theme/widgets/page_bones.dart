@@ -26,8 +26,7 @@ class PageBones extends StatelessWidget {
                   top: -AuraPage.headerOf(context),
                   child: AuraBone(
                     outline: RoundOutline(BorderRadius.vertical(
-                        bottom:
-                            AuraLook.of(context).stageCorners.bottomLeft)),
+                        bottom: AuraLook.of(context).stageCorners.bottomLeft)),
                   ),
                 ),
               ]),

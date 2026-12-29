@@ -22,7 +22,12 @@ class CustomsDuty {
   final double basis;
   final String? notice;
 
-  const CustomsDuty({required this.kind, this.amount = 0, this.payer, this.basis = 0, this.notice});
+  const CustomsDuty(
+      {required this.kind,
+      this.amount = 0,
+      this.payer,
+      this.basis = 0,
+      this.notice});
 
   bool get isPayable => kind == payable;
 
@@ -51,7 +56,8 @@ class CustomsDuty {
   }
 
   /// PHP writes a whole float without its decimal point, so 5.0 arrives as `5`: read as a number, never cast to double.
-  static double _number(Object? value) => value == null ? 0 : (double.tryParse('$value') ?? 0);
+  static double _number(Object? value) =>
+      value == null ? 0 : (double.tryParse('$value') ?? 0);
 
   static String? _text(Object? value) {
     final String text = value == null ? '' : '$value'.trim();

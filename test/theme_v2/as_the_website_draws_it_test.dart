@@ -61,8 +61,7 @@ class _Brands extends BrandController {
   _Brands() : super(brandRepo: null);
 
   @override
-  Brand get brandModel =>
-      Brand(brands: [BrandModel(id: 5, name: 'Aura Care')]);
+  Brand get brandModel => Brand(brands: [BrandModel(id: 5, name: 'Aura Care')]);
 }
 
 class _Letters extends ChangeNotifier implements ContactUsController {

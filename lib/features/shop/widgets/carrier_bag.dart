@@ -84,8 +84,7 @@ class _Label extends StatelessWidget {
       child: Column(children: [
         SizedBox.square(
           dimension: 34,
-          child:
-              ClipOval(child: AuraMarkPlate.filled(name: shop, mark: mark)),
+          child: ClipOval(child: AuraMarkPlate.filled(name: shop, mark: mark)),
         ),
         const SizedBox(height: 4),
         // It is printed on the bag, and the bag does not grow with the reader's letters.

@@ -37,7 +37,8 @@ Map<String, dynamic> _languageFile(String code) =>
         as Map<String, dynamic>;
 
 class _FileLocalization extends AppLocalization {
-  _FileLocalization(super.locale) : _values = _languageFile(locale.languageCode);
+  _FileLocalization(super.locale)
+      : _values = _languageFile(locale.languageCode);
 
   final Map<String, dynamic> _values;
 
@@ -141,7 +142,8 @@ void main() {
       tester.widget<SwitchListTile>(switchFor(channel)).value;
 
   group('the sheet shows what the person has answered', () {
-    testWidgets('a channel for each of the four the backend files a decision under',
+    testWidgets(
+        'a channel for each of the four the backend files a decision under',
         (WidgetTester tester) async {
       await openSheet(tester);
 
@@ -164,14 +166,17 @@ void main() {
       await openSheet(tester);
 
       expect(
-        find.textContaining(_languageFile('en')['storefront_name_kw'] as String),
+        find.textContaining(
+            _languageFile('en')['storefront_name_kw'] as String),
         findsOneWidget,
       );
     });
   });
 
-  group('throwing a switch captures a decision in the scope it was given for', () {
-    testWidgets('agreeing to push records a grant for this market, this channel and this purpose',
+  group('throwing a switch captures a decision in the scope it was given for',
+      () {
+    testWidgets(
+        'agreeing to push records a grant for this market, this channel and this purpose',
         (WidgetTester tester) async {
       await openSheet(tester);
 
@@ -219,7 +224,8 @@ void main() {
       expect(valueOf(tester, MarketingConsent.channelEmail), isFalse);
     });
 
-    testWidgets('changing one\'s mind writes a second decision and keeps the first',
+    testWidgets(
+        'changing one\'s mind writes a second decision and keeps the first',
         (WidgetTester tester) async {
       await openSheet(tester);
 
@@ -240,7 +246,8 @@ void main() {
       );
     });
 
-    testWidgets('the e-mail answer is captured too, in the same shape, for the sender that has no route yet',
+    testWidgets(
+        'the e-mail answer is captured too, in the same shape, for the sender that has no route yet',
         (WidgetTester tester) async {
       await openSheet(tester);
 
@@ -263,16 +270,14 @@ void main() {
       final List<String> leftThen = <String>[];
       final StorefrontChoice choice =
           StorefrontChoice(preferences, enabled: true);
-      final MarketingConsentStore consents =
-          MarketingConsentStore(preferences);
+      final MarketingConsentStore consents = MarketingConsentStore(preferences);
 
       final StorefrontTopicSubscriber subscriber = StorefrontTopicSubscriber(
         subscribeToTopic: (String topic) async => joinedThen.add(topic),
         unsubscribeFromTopic: (String topic) async => leftThen.add(topic),
         currentStorefront: choice.current,
         availableStorefronts: choice.available,
-        pushMarketingAllowed: (StorefrontCountry storefront) =>
-            consents.allows(
+        pushMarketingAllowed: (StorefrontCountry storefront) => consents.allows(
           market: storefront.code,
           channel: MarketingConsent.channelPush,
           purpose: MarketingConsent.purposeBroadcast,
@@ -293,14 +298,15 @@ void main() {
       expect(left, isEmpty);
     });
 
-    testWidgets('agreeing puts the device on this market\'s marketing topic, beside the maintenance topic consent does not govern, and on no other market\'s anything, and THE SHEET ITSELF does it',
+    testWidgets(
+        'agreeing puts the device on this market\'s marketing topic, beside the maintenance topic consent does not govern, and on no other market\'s anything, and THE SHEET ITSELF does it',
         (WidgetTester tester) async {
       await openSheet(tester);
       await tester.tap(switchFor(MarketingConsent.channelPush));
       await tester.pumpAndSettle();
 
-      expect(
-          joined, <String>['sixvalley_KW', 'maintenance_mode_start_user_app_KW'],
+      expect(joined,
+          <String>['sixvalley_KW', 'maintenance_mode_start_user_app_KW'],
           reason:
               'these are the calls the sheet made through the subscriber it was given, not a set a test rebuilt afterwards. The second of '
               'them is NOT this sheet\'s to grant or withhold -- a customer who declines marketing is still told the shop they are looking '
@@ -315,7 +321,8 @@ void main() {
       expect(left, contains(AppConstants.topic));
     });
 
-    testWidgets('and a start after it would ask for the same two topics, so the answer outlives the sheet',
+    testWidgets(
+        'and a start after it would ask for the same two topics, so the answer outlives the sheet',
         (WidgetTester tester) async {
       await openSheet(tester);
       await tester.tap(switchFor(MarketingConsent.channelPush));
@@ -325,7 +332,8 @@ void main() {
           <String>['sixvalley_KW', 'maintenance_mode_start_user_app_KW']);
     });
 
-    testWidgets('after the person changes their mind, THE SHEET ITSELF takes the device off it again, and leaves the maintenance topic where it was',
+    testWidgets(
+        'after the person changes their mind, THE SHEET ITSELF takes the device off it again, and leaves the maintenance topic where it was',
         (WidgetTester tester) async {
       await openSheet(tester);
       await tester.tap(switchFor(MarketingConsent.channelPush));
@@ -349,7 +357,8 @@ void main() {
           <String>['maintenance_mode_start_user_app_KW']);
     });
 
-    testWidgets('agreeing to e-mail asks the topics nothing at all: a channel the device\'s subscription does not carry',
+    testWidgets(
+        'agreeing to e-mail asks the topics nothing at all: a channel the device\'s subscription does not carry',
         (WidgetTester tester) async {
       await openSheet(tester);
       await tester.tap(switchFor(MarketingConsent.channelEmail));
@@ -364,7 +373,8 @@ void main() {
               'never the e-mail answer\'s to give or withhold');
     });
 
-    testWidgets('the switch moves as soon as the answer is recorded, not after Firebase has answered about every topic',
+    testWidgets(
+        'the switch moves as soon as the answer is recorded, not after Firebase has answered about every topic',
         (WidgetTester tester) async {
       await openSheet(tester);
 
@@ -414,7 +424,8 @@ void main() {
   });
 
   group('the settings row', () {
-    testWidgets('is there in a build with storefronts on and nowhere in one with them off',
+    testWidgets(
+        'is there in a build with storefronts on and nowhere in one with them off',
         (WidgetTester tester) async {
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: const <LocalizationsDelegate<dynamic>>[

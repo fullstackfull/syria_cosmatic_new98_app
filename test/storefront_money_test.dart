@@ -18,7 +18,9 @@ void main() {
       expect(StorefrontMoney.decimalsOf('QAR'), 2);
     });
 
-    test('a code is read whatever its case and spaces, and an unknown one has two', () {
+    test(
+        'a code is read whatever its case and spaces, and an unknown one has two',
+        () {
       expect(StorefrontMoney.decimalsOf(' kwd '), 3);
       expect(StorefrontMoney.decimalsOf('xyz'), 2);
       expect(StorefrontMoney.decimalsOf(''), 2);
@@ -41,7 +43,8 @@ void main() {
           '12.500');
     });
 
-    test('thousands are grouped with a comma, in two decimals and in three', () {
+    test('thousands are grouped with a comma, in two decimals and in three',
+        () {
       expect(
           StorefrontMoney.formatWithoutSymbol(1234567.891, currencyCode: 'KWD'),
           '1,234,567.891');
@@ -65,7 +68,9 @@ void main() {
           '10.13');
     });
 
-    test('a negative amount keeps its sign, and one that rounds to zero has none', () {
+    test(
+        'a negative amount keeps its sign, and one that rounds to zero has none',
+        () {
       expect(StorefrontMoney.formatWithoutSymbol(-3.5, currencyCode: 'BHD'),
           '-3.500');
       expect(StorefrontMoney.formatWithoutSymbol(-1234.5, currencyCode: 'AED'),
@@ -76,7 +81,8 @@ void main() {
           '0.00');
     });
 
-    test('a missing amount, and one that is not a number, are written as zero', () {
+    test('a missing amount, and one that is not a number, are written as zero',
+        () {
       expect(StorefrontMoney.formatWithoutSymbol(null, currencyCode: 'KWD'),
           '0.000');
       expect(
@@ -86,18 +92,18 @@ void main() {
           StorefrontMoney.formatWithoutSymbol(double.infinity,
               currencyCode: 'OMR'),
           '0.000');
-      expect(StorefrontMoney.formatWithoutSymbol(0, currencyCode: 'QAR'),
-          '0.00');
+      expect(
+          StorefrontMoney.formatWithoutSymbol(0, currencyCode: 'QAR'), '0.00');
     });
   });
 
   group('an amount with its currency mark', () {
-    test('the mark is on the left by default and a mark of letters is set apart', () {
-      expect(
-          StorefrontMoney.format(12.5, currencyCode: 'KWD', symbol: 'KD'),
+    test(
+        'the mark is on the left by default and a mark of letters is set apart',
+        () {
+      expect(StorefrontMoney.format(12.5, currencyCode: 'KWD', symbol: 'KD'),
           'KD 12.500');
-      expect(
-          StorefrontMoney.format(1234.5, currencyCode: 'AED', symbol: 'AED'),
+      expect(StorefrontMoney.format(1234.5, currencyCode: 'AED', symbol: 'AED'),
           'AED 1,234.50');
     });
 
@@ -113,8 +119,7 @@ void main() {
     });
 
     test('an Arabic mark is set apart as well, and a sign is not', () {
-      expect(
-          StorefrontMoney.format(12.5, currencyCode: 'KWD', symbol: 'د.ك'),
+      expect(StorefrontMoney.format(12.5, currencyCode: 'KWD', symbol: 'د.ك'),
           'د.ك 12.500');
       expect(StorefrontMoney.format(12.5, currencyCode: 'USD', symbol: r'$'),
           r'$12.50');
@@ -139,8 +144,8 @@ void main() {
   group('which storefronts this writes', () {
     test('none while storefronts are off', () {
       for (final StorefrontCountry storefront in StorefrontCountry.all) {
-        expect(StorefrontMoney.writesPricesOf(storefront, enabled: false),
-            isFalse,
+        expect(
+            StorefrontMoney.writesPricesOf(storefront, enabled: false), isFalse,
             reason: storefront.code);
       }
     });
@@ -158,8 +163,8 @@ void main() {
         StorefrontCountry.bahrain,
         StorefrontCountry.oman,
       ]) {
-        expect(StorefrontMoney.writesPricesOf(storefront, enabled: true),
-            isTrue,
+        expect(
+            StorefrontMoney.writesPricesOf(storefront, enabled: true), isTrue,
             reason: storefront.code);
       }
     });

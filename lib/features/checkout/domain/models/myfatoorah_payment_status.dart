@@ -58,13 +58,16 @@ class MyFatoorahPaymentStatus {
 
   /// The payment definitely did not go through, so it is safe to tell the customer so.
   bool get isDefiniteFailure =>
-      isFinal && !paid && (status == 'failed' || status == 'cancelled' || status == 'expired');
+      isFinal &&
+      !paid &&
+      (status == 'failed' || status == 'cancelled' || status == 'expired');
 
   /// We do not know yet. The customer must NOT be told it failed: their money may already have gone.
   bool get isUnresolved => !isFinal;
 
   /// Could not be read at all — treated exactly like "not resolved", never like a failure.
-  static MyFatoorahPaymentStatus unresolved(String reference) => MyFatoorahPaymentStatus(
+  static MyFatoorahPaymentStatus unresolved(String reference) =>
+      MyFatoorahPaymentStatus(
         reference: reference,
         status: 'pending',
         isFinal: false,

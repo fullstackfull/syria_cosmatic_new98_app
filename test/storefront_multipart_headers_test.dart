@@ -35,7 +35,8 @@ void main() {
   }
 
   group('the headers an upload carries', () {
-    test('name the storefront the customer is on, and only while storefronts are on',
+    test(
+        'name the storefront the customer is on, and only while storefronts are on',
         () async {
       final DioClient client = await clientOn('AE');
 
@@ -59,7 +60,8 @@ void main() {
       }
     });
 
-    test('are the storefront\'s, a guest\'s secret and nothing else: the token and the language stay the upload\'s own',
+    test(
+        'are the storefront\'s, a guest\'s secret and nothing else: the token and the language stay the upload\'s own',
         () async {
       final DioClient customer = await clientOn('KW');
       final DioClient guest =
@@ -88,10 +90,12 @@ void main() {
           .readAsLinesSync()
           .where((String line) => !line.trimLeft().startsWith('//'))
           .toList();
-      final int built =
-          code.where((String line) => line.contains('MultipartRequest(')).length;
+      final int built = code
+          .where((String line) => line.contains('MultipartRequest('))
+          .length;
       final int asked = code
-          .where((String line) => line.contains(RegExp(r'dioClient\??\.uploadHeaders')))
+          .where((String line) =>
+              line.contains(RegExp(r'dioClient\??\.uploadHeaders')))
           .length;
 
       uploads += built;

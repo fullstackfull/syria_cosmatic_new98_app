@@ -48,7 +48,8 @@ void main() {
     };
 
     test('are made from exactly the files that were looked at', () {
-      final RegExp call = RegExp(r'(?:un)?subscribeToTopic|unsubscribeFromTopic');
+      final RegExp call =
+          RegExp(r'(?:un)?subscribeToTopic|unsubscribeFromTopic');
       final Set<String> found = <String>{
         for (final String path in sources.keys)
           if (call.hasMatch(codeOf(path))) path,
@@ -75,7 +76,9 @@ void main() {
   });
 
   group('the three places that ask the subscriber', () {
-    test('the container makes it a listener of the storefront change, so a switch tells it', () {
+    test(
+        'the container makes it a listener of the storefront change, so a switch tells it',
+        () {
       expect(
         codeOf('lib/di_container.dart'),
         contains(
@@ -83,7 +86,9 @@ void main() {
       );
     });
 
-    test('the device token registration asks it to apply, and no longer subscribes a topic itself', () {
+    test(
+        'the device token registration asks it to apply, and no longer subscribes a topic itself',
+        () {
       final String repository =
           codeOf('lib/features/auth/domain/repositories/auth_repository.dart');
 
@@ -104,7 +109,9 @@ void main() {
   });
 
   group('the routing of a push', () {
-    test('settles the storefront before it routes, in both tap paths, and does not suspend when there is nothing to settle', () {
+    test(
+        'settles the storefront before it routes, in both tap paths, and does not suspend when there is nothing to settle',
+        () {
       final String helper =
           codeOf('lib/push_notification/notification_helper.dart');
       final RegExp settleThenRoute = RegExp(
@@ -117,7 +124,9 @@ void main() {
     /// PLATFORM flag, which a single market's maintenance does not set. The re-ask has to be in BOTH branches -- the foreground handler
     /// and the tap handler -- because either can be the first to hear that a market closed, and a branch that did not re-ask would leave
     /// that customer browsing a shut shop until they next restarted the app.
-    test('re-asks which markets are stopped in both maintenance branches, before reading the platform flag', () {
+    test(
+        're-asks which markets are stopped in both maintenance branches, before reading the platform flag',
+        () {
       final String helper =
           codeOf('lib/push_notification/notification_helper.dart');
       final RegExp reaskThenReadThePlatform = RegExp(
@@ -128,7 +137,8 @@ void main() {
               'the per-market maintenance topic is subscribed, so a message on it that changed nothing would be a subscription that tells the customer nothing');
     });
 
-    test('reads the storefront of a message once, for every kind of message', () {
+    test('reads the storefront of a message once, for every kind of message',
+        () {
       expect(
         codeOf('lib/push_notification/notification_helper.dart'),
         contains('body.storefront = NotificationBody.storefrontIn(data);'),
@@ -144,7 +154,9 @@ void main() {
     /// unreachable. That a cold-start push is routed NOWHERE is a gap this feature did not make and does not close; the tracker records it
     /// against J-11.3. What this pin is for is the day the body is wired through: both branches settle before they route, so the hole does
     /// not reopen silently in the one place a reviewer would not think to look.
-    test('settles the storefront in the two places the splash screen routes a push that started the app', () {
+    test(
+        'settles the storefront in the two places the splash screen routes a push that started the app',
+        () {
       final String splash =
           codeOf('lib/features/splash/screens/splash_screen.dart');
       final RegExp settleThenRoute = RegExp(
@@ -179,7 +191,8 @@ void main() {
               'the theme-publish beacon (ThemeSyncBeacon::TOPIC on the backend). A device on any other name re-syncs on its next resume instead of in seconds, and nothing reports it');
     });
 
-    test('are what the splash screen subscribes to, and it subscribes to nothing else',
+    test(
+        'are what the splash screen subscribes to, and it subscribes to nothing else',
         () {
       final String splashController =
           codeOf('lib/features/splash/controllers/splash_controller.dart');

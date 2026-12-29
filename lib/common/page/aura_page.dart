@@ -608,8 +608,8 @@ class AuraActionBar extends StatelessWidget {
                     right: 0,
                     top: -_goesOut,
                     bottom: 0,
-                    child: AuraGroundPatch(
-                        isAtTheFoot: true, softEdge: _goesOut),
+                    child:
+                        AuraGroundPatch(isAtTheFoot: true, softEdge: _goesOut),
                   ),
                   clearOfTheEdge(
                       glass(Padding(

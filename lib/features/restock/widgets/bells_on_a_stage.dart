@@ -71,10 +71,8 @@ class BellsOnAStage extends StatelessWidget {
                         textDirection: TextDirection.ltr,
                         style: tajawalBlack.copyWith(
                             fontSize: 24,
-                            color: AuraLook.of(context)
-                                .night
-                                .garden
-                                .sandBright)),
+                            color:
+                                AuraLook.of(context).night.garden.sandBright)),
                   ),
               ]),
             ),

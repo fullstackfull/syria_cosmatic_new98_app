@@ -96,8 +96,7 @@ class AuraPanel extends StatelessWidget {
 
     return Padding(
       padding: margin,
-      child:
-          onTap == null ? surface : AuraPress(onTap: onTap, child: surface),
+      child: onTap == null ? surface : AuraPress(onTap: onTap, child: surface),
     );
   }
 }
@@ -134,8 +133,7 @@ class AuraHeading extends StatelessWidget {
 
 /// Rows that belong together, in one panel, told apart by a hairline that starts where their words do.
 class AuraRows extends StatelessWidget {
-  const AuraRows(
-      {super.key, required this.children, this.title, this.margin});
+  const AuraRows({super.key, required this.children, this.title, this.margin});
 
   final String? title;
   final List<Widget> children;

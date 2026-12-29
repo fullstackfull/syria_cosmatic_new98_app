@@ -85,8 +85,8 @@ class HomeRail extends StatelessWidget {
         null => const Padding(
             padding: EdgeInsets.only(top: 34), child: ProductRailShimmer()),
         [] => const SizedBox.shrink(),
-        final some => HomePart(
-            title: title, onAll: onAll, child: AuraRail(products: some)),
+        final some =>
+          HomePart(title: title, onAll: onAll, child: AuraRail(products: some)),
       };
 }
 

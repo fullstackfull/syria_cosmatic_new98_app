@@ -98,8 +98,7 @@ class _Above extends StatelessWidget {
             child: Text(one.name,
                 textDirection: directionOf(one.name),
                 style: textBold.copyWith(
-                    fontSize: 15,
-                    color: AuraLook.of(context).garden.sandText)),
+                    fontSize: 15, color: AuraLook.of(context).garden.sandText)),
           ),
         ),
       );

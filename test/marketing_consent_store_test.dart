@@ -45,7 +45,14 @@ void main() {
   group('a person who has answered nothing', () {
     test('is not consenting on any channel, in any market', () {
       for (final String channel in MarketingConsent.channels) {
-        for (final String market in <String>['SA', 'AE', 'KW', 'QA', 'BH', 'OM']) {
+        for (final String market in <String>[
+          'SA',
+          'AE',
+          'KW',
+          'QA',
+          'BH',
+          'OM'
+        ]) {
           expect(
             store.allows(
                 market: market,
@@ -122,7 +129,9 @@ void main() {
       );
     });
 
-    test('is found under the market however it was spelled, because the column is an upper-case code', () async {
+    test(
+        'is found under the market however it was spelled, because the column is an upper-case code',
+        () async {
       await store.record(decision(market: 'sa'));
 
       expect(
@@ -145,8 +154,8 @@ void main() {
   group('changing one\'s mind', () {
     test('withdrawing after granting stops it', () async {
       await store.record(decision(at: DateTime.utc(2026, 11, 1)));
-      await store.record(
-          decision(granted: false, at: DateTime.utc(2026, 11, 20)));
+      await store
+          .record(decision(granted: false, at: DateTime.utc(2026, 11, 20)));
 
       expect(
         store.allows(
@@ -159,8 +168,8 @@ void main() {
 
     test('granting again after withdrawing starts it', () async {
       await store.record(decision(at: DateTime.utc(2026, 11, 1)));
-      await store.record(
-          decision(granted: false, at: DateTime.utc(2026, 11, 10)));
+      await store
+          .record(decision(granted: false, at: DateTime.utc(2026, 11, 10)));
       await store.record(decision(at: DateTime.utc(2026, 11, 20)));
 
       expect(
@@ -172,10 +181,12 @@ void main() {
       );
     });
 
-    test('nothing is overwritten: every decision is still in the history, in the order it was made', () async {
+    test(
+        'nothing is overwritten: every decision is still in the history, in the order it was made',
+        () async {
       await store.record(decision(at: DateTime.utc(2026, 11, 1)));
-      await store.record(
-          decision(granted: false, at: DateTime.utc(2026, 11, 10)));
+      await store
+          .record(decision(granted: false, at: DateTime.utc(2026, 11, 10)));
       await store.record(decision(at: DateTime.utc(2026, 11, 20)));
 
       final List<MarketingConsentDecision> history = store.history();
@@ -195,7 +206,8 @@ void main() {
       );
     });
 
-    test('withdrawing in one market leaves another market\'s answer alone', () async {
+    test('withdrawing in one market leaves another market\'s answer alone',
+        () async {
       await store.record(decision(market: 'SA'));
       await store.record(decision(market: 'KW'));
       await store.record(decision(market: 'KW', granted: false));
@@ -218,14 +230,25 @@ void main() {
   });
 
   group('the shape the backend records', () {
-    test('the keys of a decision are the column names of customer_marketing_consents', () {
+    test(
+        'the keys of a decision are the column names of customer_marketing_consents',
+        () {
       expect(
         decision().toJson().keys.toSet(),
-        <String>{'market', 'channel', 'purpose', 'decision', 'source', 'recorded_at'},
+        <String>{
+          'market',
+          'channel',
+          'purpose',
+          'decision',
+          'source',
+          'recorded_at'
+        },
       );
     });
 
-    test('the time is stored in UTC, so the record does not move with the device\'s zone', () {
+    test(
+        'the time is stored in UTC, so the record does not move with the device\'s zone',
+        () {
       final DateTime local = DateTime.utc(2026, 11, 22, 9).toLocal();
 
       expect(
@@ -234,7 +257,9 @@ void main() {
       );
     });
 
-    test('the source is one of the backend\'s own four, and no fifth name is invented for the app', () {
+    test(
+        'the source is one of the backend\'s own four, and no fifth name is invented for the app',
+        () {
       expect(decision().source, MarketingConsent.sourceAccountPage);
       expect(decision().toJson()['source'], 'account_page');
     });
@@ -268,7 +293,8 @@ void main() {
       );
     });
 
-    test('an entry naming a channel this app does not know is left out', () async {
+    test('an entry naming a channel this app does not know is left out',
+        () async {
       await preferences.setString(
         AppConstants.marketingConsents,
         jsonEncode(<Map<String, Object?>>[
@@ -285,7 +311,8 @@ void main() {
       expect(store.history(), isEmpty);
     });
 
-    test('an entry whose decision is neither granted nor withdrawn is left out', () async {
+    test('an entry whose decision is neither granted nor withdrawn is left out',
+        () async {
       await preferences.setString(
         AppConstants.marketingConsents,
         jsonEncode(<Map<String, Object?>>[
@@ -309,7 +336,8 @@ void main() {
       );
     });
 
-    test('a readable entry beside an unreadable one is still honoured', () async {
+    test('a readable entry beside an unreadable one is still honoured',
+        () async {
       await preferences.setString(
         AppConstants.marketingConsents,
         jsonEncode(<Object?>[

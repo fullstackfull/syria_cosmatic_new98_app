@@ -109,8 +109,7 @@ class _AuraComesUpState extends State<AuraComesUp>
   @override
   Widget build(BuildContext context) =>
       Stack(fit: StackFit.passthrough, children: [
-        _GroundWhile(_light,
-            child: const AuraGround(child: SizedBox.expand())),
+        _GroundWhile(_light, child: const AuraGround(child: SizedBox.expand())),
         FadeTransition(
           opacity: _light.drive(CurveTween(curve: Curves.easeOut)),
           child: widget.child,

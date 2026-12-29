@@ -30,13 +30,19 @@ class _FakeSplashService implements SplashServiceInterface {
       requestOptions: RequestOptions(path: '/business-pages'),
       statusCode: 200,
       data: <Map<String, dynamic>>[
-        <String, dynamic>{'id': 1, 'page_name': 'terms', 'title': 'Terms of $_who', 'content': 'the terms of $_who'},
+        <String, dynamic>{
+          'id': 1,
+          'page_name': 'terms',
+          'title': 'Terms of $_who',
+          'content': 'the terms of $_who'
+        },
       ],
     ));
   }
 
   @override
-  Future<dynamic> getConfig() async => throw UnimplementedError('the config needs a screen, and these tests have none');
+  Future<dynamic> getConfig() async => throw UnimplementedError(
+      'the config needs a screen, and these tests have none');
 
   @override
   String getCurrency() => 'SAR';
@@ -93,20 +99,24 @@ void main() {
     expect(controller.defaultBusinessPages?.single.title, 'Terms of SA');
   });
 
-  test('are dropped at once on a change of market, before anything answers', () async {
+  test('are dropped at once on a change of market, before anything answers',
+      () async {
     await controller.getBusinessPagesList('default');
     await controller.getBusinessPagesList('pages');
     StorefrontScope.publish('AE');
 
     final Future<void> told = controller.onStorefrontChanged(_toEmirates);
 
-    expect(controller.defaultBusinessPages, isNull, reason: 'a policy of the market the customer left must not be on screen');
+    expect(controller.defaultBusinessPages, isNull,
+        reason:
+            'a policy of the market the customer left must not be on screen');
     expect(controller.businessPages, isNull);
 
     await told;
   });
 
-  test('are asked for again and are the new market\'s once they have loaded', () async {
+  test('are asked for again and are the new market\'s once they have loaded',
+      () async {
     await controller.getBusinessPagesList('default');
     await controller.getBusinessPagesList('pages');
     service.pagesAsked = 0;
@@ -116,26 +126,32 @@ void main() {
     await controller.onStorefrontChanged(_toEmirates);
 
     expect(service.pagesAsked, 2);
-    expect(service.types, containsAll(<String>['default', 'pages']), reason: 'both lists, as the dashboard asks for them');
+    expect(service.types, containsAll(<String>['default', 'pages']),
+        reason: 'both lists, as the dashboard asks for them');
     expect(controller.defaultBusinessPages?.single.title, 'Terms of AE');
     expect(controller.businessPages?.single.title, 'Terms of AE');
   });
 
-  test('that were never asked for are not asked for by a change of market', () async {
+  test('that were never asked for are not asked for by a change of market',
+      () async {
     StorefrontScope.publish('AE');
 
     await controller.onStorefrontChanged(_toEmirates);
 
-    expect(service.pagesAsked, 0, reason: 'a change of market reloads what was read, and nothing else');
+    expect(service.pagesAsked, 0,
+        reason: 'a change of market reloads what was read, and nothing else');
     expect(controller.defaultBusinessPages, isNull);
   });
 
   /// The config is NOT dropped and is not asked for without a screen: the app cannot run without one, so it is replaced and never emptied.
-  test('the shop config is left alone when the app has no screen to read it with', () async {
+  test(
+      'the shop config is left alone when the app has no screen to read it with',
+      () async {
     await controller.getBusinessPagesList('default');
 
     await controller.onStorefrontChanged(_toEmirates);
 
-    expect(controller.configModel, isNull, reason: 'getConfig would have thrown, and nothing asked for it');
+    expect(controller.configModel, isNull,
+        reason: 'getConfig would have thrown, and nothing asked for it');
   });
 }

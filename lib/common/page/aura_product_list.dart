@@ -64,8 +64,7 @@ class AuraProductList extends StatelessWidget {
         ),
       );
     }
-    final list =
-        this.list?.call(products) ?? AuraProducts(products: products);
+    final list = this.list?.call(products) ?? AuraProducts(products: products);
     final onPaginate = this.onPaginate;
     if (controller == null || onPaginate == null) return list;
 
