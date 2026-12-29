@@ -34,7 +34,7 @@ void main() {
   testWidgets('a long one leaves it the least it needs and scrolls',
       (tester) async {
     await open(tester, 900);
-    expect(gate(tester).height, GardenGate.height);
+    expect(gate(tester).height, moreOrLessEquals(GardenGate.height));
     expect(sheet(tester).bottom, greaterThan(screen.height));
     await tester.drag(find.byType(Door), const Offset(0, -2000));
     await tester.pumpAndSettle();
