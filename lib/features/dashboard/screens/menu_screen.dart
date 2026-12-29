@@ -1,413 +1,287 @@
-import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
-import '../../../localization/language_constrants.dart';
 import 'package:flutter/material.dart';
-import 'package:animated_theme_switcher/animated_theme_switcher.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/theme/dark_theme.dart';
-import 'package:syriapharmacy/theme/light_theme.dart';
-import 'package:syriapharmacy/helper/route_healper.dart';
-import 'package:syriapharmacy/features/cart/controllers/cart_controller.dart';
-import 'package:syriapharmacy/features/address/controllers/address_controller.dart';
-import 'package:syriapharmacy/features/order/controllers/order_controller.dart';
-import 'package:syriapharmacy/features/wishlist/controllers/wishlist_controller.dart';
+import 'package:flutter_zoom_drawer/flutter_zoom_drawer.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_arch.dart';
+import 'package:syriapharmacy/common/page/aura_round_glass.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
+import 'package:syriapharmacy/features/more/widgets/logout_confirm_bottom_sheet_widget.dart';
+import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
+import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_brand.dart';
+import 'package:syriapharmacy/theme/experience/aura_ground.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
+import 'package:syriapharmacy/theme/experience/theme_toggle.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// Behind the shop: every way the bar under it does not carry, on the night the shop's page stands before.
 class MenuScreen extends StatelessWidget {
   final int selectedIndex;
   final Function(int) onItemSelected;
+
+  /// How much of the width the shop's page, pushed aside, still stands before.
+  final double covered;
 
   const MenuScreen({
     super.key,
     required this.selectedIndex,
     required this.onItemSelected,
+    this.covered = 0,
   });
+
+  /// No page of its own: a message to the customer stands on every page there is, and would stand here a second time.
+  @override
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: AuraStage(
+          outline: const ScreenOutline(),
+          light: const StageLight(at: .14, floor: .17, spread: .34),
+          padding: EdgeInsetsDirectional.only(end: covered),
+          child: SafeArea(
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _Whose(),
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                      children: [
+                        _tab(context, Icons.home_outlined, 'home', 0),
+                        _tab(
+                            context, Icons.grid_view_outlined, 'categories', 1),
+                        _tab(context, Icons.shopping_bag_outlined,
+                            'shopping_cart', 3),
+                        _way(
+                            context,
+                            Icons.local_offer_outlined,
+                            'offers_discounts',
+                            () => RouterHelper.getOfferProductListScreenRoute(
+                                action: RouteAction.push)),
+                        _way(
+                            context,
+                            Icons.favorite_border_rounded,
+                            'wishlist',
+                            () => RouterHelper.getWishListRoute(
+                                action: RouteAction.push)),
+                        _way(
+                            context,
+                            Icons.receipt_long_outlined,
+                            'my_orders',
+                            () => RouterHelper.getOrderScreenRoute(
+                                action: RouteAction.push)),
+                        _way(
+                            context,
+                            Icons.chat_bubble_outline_rounded,
+                            'messages_contact',
+                            () => RouterHelper.getInboxScreenRoute(
+                                action: RouteAction.push)),
+                        _way(
+                            context,
+                            Icons.person_outline_rounded,
+                            'my_account',
+                            () => RouterHelper.getMoreRoute(
+                                action: RouteAction.push)),
+                        ThemeToggle(
+                          builder: (isDark, toggle) => _MenuRow(
+                              icon: isDark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              title: isDark ? 'light_mode' : 'dark_mode',
+                              onTap: toggle),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Divider(
+                      height: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: AuraLook.of(context).garden.line),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(10, 10, 10, 14),
+                    child: _InOrOut(),
+                  ),
+                  const _StripBelow(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _tab(BuildContext context, IconData icon, String title, int place) =>
+      _way(context, icon, title, () => onItemSelected(place),
+          isHere: selectedIndex == place);
+
+  Widget _way(
+          BuildContext context, IconData icon, String title, VoidCallback go,
+          {bool isHere = false}) =>
+      _MenuRow(
+        icon: icon,
+        title: title,
+        isHere: isHere,
+        onTap: () {
+          ZoomDrawer.of(context)?.close();
+          go();
+        },
+      );
+}
+
+/// While the menu is open the strip under the phone's own bar belongs to it.
+class _StripBelow extends StatelessWidget {
+  const _StripBelow();
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color menuBgColor = isDark
-        ? Theme.of(context).scaffoldBackgroundColor
-        : Theme.of(context).primaryColor;
+    final strip = AuraToTheEdge(
+        color: PaneDecoration.stageOf(AuraLook.of(context).night).colors.last,
+        child: const SizedBox.shrink());
+    final drawer = ZoomDrawer.of(context);
+    if (drawer == null) return strip;
 
-    return Scaffold(
-      backgroundColor: menuBgColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 30),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // User profile header
-              Consumer<AuthController>(
-                builder: (context, authController, _) {
-                  final isLoggedIn = authController.isLoggedIn();
-                  return Consumer<ProfileController>(
-                    builder: (context, profileController, _) {
-                      final hasUser =
-                          isLoggedIn && profileController.userInfoModel != null;
+    return ValueListenableBuilder(
+      valueListenable: drawer.stateNotifier,
+      builder: (_, state, __) =>
+          state == DrawerState.open || state == DrawerState.opening
+              ? strip
+              : const SizedBox.shrink(),
+    );
+  }
+}
 
-                      // استخدام getTranslated للاسم الافتراضي
+class _Whose extends StatelessWidget {
+  const _Whose();
 
-                      final name = hasUser
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final user = context.watch<AuthController>().isLoggedIn()
+        ? context.watch<ProfileController>().userInfoModel
+        : null;
+    if (user == null) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(20, 26, 20, 16),
+        child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AuraBrand(height: 40, onDark: true)),
+      );
+    }
 
-                          ? '${profileController.userInfoModel?.fName ?? ''} ${profileController.userInfoModel?.lName ?? ''}'.trim()
-                          : getTranslated('shoppe_user', context)!;
-                      final email = hasUser
-                          ? profileController.userInfoModel?.email
-                          : getTranslated('welcome_to_shoppe', context);
-
-                      final showProfileImage = hasUser &&
-                          profileController.userInfoModel?.imageFullUrl?.path !=
-                              null &&
-                          profileController.userInfoModel!.imageFullUrl!.path!
-                              .trim()
-                              .isNotEmpty;
-
-                      return Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 30,
-                            backgroundColor: Colors.white24,
-                            backgroundImage: showProfileImage
-                                ? NetworkImage(profileController
-                                .userInfoModel!.imageFullUrl!.path!)
-                                : null,
-                            child: !showProfileImage
-                                ? const Icon(Icons.person,
-                                color: Colors.white, size: 30)
-                                : null,
-                          ),
-                          const SizedBox(width: 15),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  maxLines: 2,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    fontFamily: 'IBM_Plex_Sans_Arabic',
-                                  ),
-                                ),
-                                Text(
-                                  email ?? '',
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontFamily: 'IBM_Plex_Sans_Arabic',
-                                  ),
-                                  maxLines: 2,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
-              const SizedBox(height: 20),
-
-              // Menu items
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildMenuItem(
-                        Icons.home_outlined,
-                        getTranslated("home", context)!,
-                        selectedIndex == 0,
-                            () {
-                          onItemSelected(0);
-                          ZoomDrawer.of(context)?.close();
-                        },
-                      ),
-                      _buildMenuItem(
-                        Icons.grid_view_outlined,
-                        getTranslated("categories", context)!, // تم التعديل
-                        selectedIndex == 1,
-                            () {
-                          onItemSelected(1);
-                          ZoomDrawer.of(context)?.close();
-                        },
-                      ),
-                      _buildMenuItem(
-                        Icons.local_offer_outlined,
-                        getTranslated("offers_discounts", context)!, // تم التعديل
-                        false,
-                            () {
-                          ZoomDrawer.of(context)?.close();
-                          RouterHelper.getOfferProductListScreenRoute(
-                              action: RouteAction.push);
-                        },
-                      ),
-                      _buildMenuItem(
-                        Icons.chat_bubble_outline,
-                        getTranslated("messages_contact", context)!, // تم التعديل
-                        false,
-                            () {
-                          ZoomDrawer.of(context)?.close();
-                          RouterHelper.getInboxScreenRoute(
-                              action: RouteAction.push);
-                        },
-                      ),
-                      _buildMenuItem(
-                        Icons.shopping_cart_outlined,
-                        getTranslated("shopping_cart", context)!, // تم التعديل
-                        selectedIndex == 3,
-                            () {
-                          onItemSelected(3);
-                          ZoomDrawer.of(context)?.close();
-                        },
-                      ),
-                      _buildMenuItem(
-                        Icons.receipt_long_outlined,
-                        getTranslated("my_orders", context)!, // تم التعديل
-                        false,
-                            () {
-                          ZoomDrawer.of(context)?.close();
-                          RouterHelper.getOrderScreenRoute(action: RouteAction.push);
-                        },
-                      ),
-                      _buildMenuItem(
-                        Icons.favorite_outline,
-                        getTranslated("wishlist", context)!, // تم التعديل
-                        false,
-                            () {
-                          ZoomDrawer.of(context)?.close();
-                          RouterHelper.getWishListRoute(action: RouteAction.push);
-                        },
-                      ),
-                      // This menu is where everything the bottom bar no longer
-                      // carries has to live.
-                      _buildMenuItem(
-                        Icons.person_outline_rounded,
-                        getTranslated("my_account", context)!,
-                        false,
-                            () {
-                          ZoomDrawer.of(context)?.close();
-                          RouterHelper.getMoreRoute(action: RouteAction.push);
-                        },
-                      ),
-                      //const SizedBox(height: 10),
-
-                      // Theme Switcher Widget with Ripple Animation
-                      ThemeSwitcher.withTheme(
-                        builder: (context, switcher, theme) {
-                          final isDark = theme.brightness == Brightness.dark;
-                          return GestureDetector(
-                            onTapDown: (details) {
-                              Provider.of<ThemeController>(context, listen: false)
-                                  .toggleThemeSilent();
-                              switcher.changeTheme(
-                                theme: isDark
-                                    ? light(
-                                  primaryColor: Provider.of<ThemeController>(
-                                      context,
-                                      listen: false)
-                                      .selectedPrimaryColor,
-                                  secondaryColor: Provider.of<ThemeController>(
-                                      context,
-                                      listen: false)
-                                      .selectedSecondaryColor,
-                                )
-                                    : dark(
-                                  primaryColor: Provider.of<ThemeController>(
-                                      context,
-                                      listen: false)
-                                      .selectedPrimaryColor,
-                                  secondaryColor: Provider.of<ThemeController>(
-                                      context,
-                                      listen: false)
-                                      .selectedSecondaryColor,
-                                ),
-                                offset: details.globalPosition,
-                              );
-                            },
-                            child: AbsorbPointer(
-                              child: _buildMenuItem(
-                                isDark
-                                    ? Icons.light_mode_outlined
-                                    : Icons.dark_mode_outlined,
-                                isDark ? getTranslated("light_mode", context)! : getTranslated("dark_mode", context)!,
-                                false,
-                                    () {},
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Logout/Login action
-              Consumer<AuthController>(
-                builder: (context, authController, _) {
-                  final isLoggedIn = authController.isLoggedIn();
-                  return InkWell(
-                    onTap: () {
-                      if (isLoggedIn) {
-                        Provider.of<AuthController>(context, listen: false)
-                            .logOut()
-                            .then((condition) {
-                          if (context.mounted) {
-                            Provider.of<CartController>(context, listen: false)
-                                .resetCartList();
-                            Provider.of<AddressController>(context,
-                                listen: false)
-                                .resetAddressList();
-                            Provider.of<AuthController>(context, listen: false)
-                                .clearSharedData();
-                            Provider.of<ProfileController>(context,
-                                listen: false)
-                                .clearProfileData();
-                            Provider.of<AuthController>(context, listen: false)
-                                .getGuestIdUrl();
-                            Provider.of<OrderController>(context, listen: false)
-                                .resetOrderList();
-                            Provider.of<WishListController>(context,
-                                listen: false)
-                                .emptyWishList();
-                            RouterHelper.getSplashRoute(
-                                action: RouteAction.pushNamedAndRemoveUntil);
-                          }
-                        });
-                      } else {
-                        RouterHelper.getLoginRoute(action: RouteAction.push);
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: isLoggedIn
-                            ? Colors.redAccent.withOpacity(0.12)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isLoggedIn
-                              ? Colors.redAccent.withOpacity(0.3)
-                              : Colors.white,
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          )
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: isLoggedIn
-                                  ? Colors.redAccent.withOpacity(0.15)
-                                  : menuBgColor.withOpacity(0.15),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              isLoggedIn ? Icons.logout : Icons.login,
-                              color:
-                              isLoggedIn ? Colors.redAccent : menuBgColor,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              // تم التعديل
-                              isLoggedIn ? getTranslated('logout', context)! : getTranslated('login', context)!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: isLoggedIn
-                                    ? Colors.redAccent
-                                    : menuBgColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                fontFamily: 'IBM_Plex_Sans_Arabic',
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 14,
-                            color: isLoggedIn
-                                ? Colors.redAccent.withOpacity(0.7)
-                                : menuBgColor.withOpacity(0.7),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 12, 10),
+      child: Row(children: [
+        AuraWindow(
+          outline: const NicheOutline(),
+          child: SizedBox(
+            width: 62,
+            height: 78,
+            child: ColoredBox(
+              color: look.garden.strongFill,
+              child: AuraPictureOrLetter(
+                  name: user.fullName,
+                  picture: user.imageFullUrl?.path,
+                  fit: BoxFit.cover),
+            ),
           ),
         ),
+        const SizedBox(width: 14),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(user.fullName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tajawalBlack.copyWith(
+                    fontSize: 20, height: 1.25, color: look.palette.text)),
+            Text(user.email ?? '',
+                textDirection: TextDirection.ltr,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textRegular.copyWith(
+                    fontSize: 14, height: 1.4, color: look.garden.secondInk)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow(
+      {required this.icon,
+      required this.title,
+      required this.onTap,
+      this.isHere = false});
+
+  final IconData icon;
+
+  /// A key of the language files.
+  final String title;
+  final VoidCallback onTap;
+
+  /// Whether this is the page the shop stands open at.
+  final bool isHere;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+
+    return Semantics(
+      selected: isHere,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: look.innerCorners,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(children: [
+            if (isHere)
+              AuraRoundPlate(
+                  isLit: true,
+                  child: Icon(icon, size: 21, color: look.garden.lampInk))
+            else
+              SizedBox.square(
+                  dimension: 44,
+                  child: Icon(icon, size: 23, color: look.garden.sandText)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(getTranslated(title, context)!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: (isHere ? textBold : textMedium)
+                      .copyWith(fontSize: 17, color: look.palette.text)),
+            ),
+          ]),
+        ),
       ),
     );
+  }
+}
+
+class _InOrOut extends StatelessWidget {
+  const _InOrOut();
+
+  Future<void> _signOut(BuildContext context) async {
+    await context.read<AuthController>().logOut();
+    if (!context.mounted) return;
+    forgetTheCustomer(context);
+    RouterHelper.getSplashRoute(action: RouteAction.pushNamedAndRemoveUntil);
   }
 
-  Widget _buildMenuItem(
-      IconData icon,
-      String title,
-      bool isActive,
-      VoidCallback onTap, {
-        Color color = Colors.white,
-      }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isActive ? Colors.white.withValues(alpha: 0.15) : Colors.transparent,
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Icon(
-              icon,
-              color:
-              isActive ? const Color(0xFFFFBB38) : color.withValues(alpha: 0.8),
-              size: 22,
-            ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: color,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                  fontSize: 16,
-                  fontFamily: 'IBM_Plex_Sans_Arabic',
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  @override
+  Widget build(BuildContext context) => context
+          .watch<AuthController>()
+          .isLoggedIn()
+      ? _MenuRow(
+          icon: Icons.logout_rounded,
+          title: 'logout',
+          onTap: () => _signOut(context))
+      : _MenuRow(
+          icon: Icons.login_rounded,
+          title: 'login',
+          onTap: () => RouterHelper.getLoginRoute(action: RouteAction.push));
 }

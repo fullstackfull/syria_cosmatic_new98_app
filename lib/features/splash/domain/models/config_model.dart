@@ -1,4 +1,9 @@
 import 'package:syriapharmacy/data/model/image_full_url.dart';
+import 'package:syriapharmacy/features/marketing/domain/models/marketing_consent_block.dart';
+import 'package:syriapharmacy/features/storefront/storefront_config.dart';
+import 'package:syriapharmacy/features/storefront/storefront_gateways.dart';
+import 'package:syriapharmacy/features/storefront/domain/models/currency_decimals.dart';
+import 'package:syriapharmacy/features/storefront/domain/models/storefront_money_block.dart';
 import 'package:syriapharmacy/features/shop/domain/enums/vacation_duration_type.dart';
 
 class ConfigModel {
@@ -29,6 +34,25 @@ class ConfigModel {
   RefundPolicy? shippingPolicy;
   List<CurrencyList>? currencyList;
   String? currencySymbolPosition;
+
+  /// The money of the storefront this config was answered for (GCC-05, J-05, B-03): the currency it trades in, that currency's mark, the
+  /// decimals the shop writes it with and which side the mark goes.
+  ///
+  /// Null for every shop that does not send it — which is every shop with storefronts off, and the default storefront of every shop — and
+  /// null means the app writes money exactly as it did before: the global [currencySymbolPosition], the mark of [currencyList] and the
+  /// decimals of its own table. Nothing here changes what the default storefront prints.
+  StorefrontMoneyBlock? storefrontMoney;
+
+  /// The decimals of each currency of [currencyList], where the prices are the platform's money. [CurrencyDecimals.none] for every shop that
+  /// does not send them, and the app then writes those prices in whole numbers, as it always has.
+  CurrencyDecimals currencyDecimals = CurrencyDecimals.none;
+
+  /// What the shop says to ask the customer about marketing, and what to call the answer (A2-13): the purpose, the channels, and the
+  /// field name per channel.
+  ///
+  /// Null for every shop that does not send it — which is every shop with the consent gate or the forms switch off — and null means no
+  /// box is drawn anywhere and nothing is posted, so the registration and account screens are exactly what they are today.
+  MarketingConsentBlock? marketingConsent;
   String? businessMode;
   bool? maintenanceMode;
   List<Language>? language;
@@ -52,7 +76,24 @@ class ConfigModel {
   int? loyaltyPointStatus;
   double? loyaltyPointExchangeRate;
   int? loyaltyPointMinimumPoint;
+
+  /// What an order earns, as a percentage of its value, in the storefront the customer is on (E-02, J-V2).
+  ///
+  /// The shop was telling the app whether loyalty runs, what a point converts at and how few may be converted, but never the earn rate, so
+  /// the app could not say what an order is about to earn -- the one loyalty number a customer sees before they buy rather than after. A
+  /// shop too old to send it leaves this null, and a screen that reads null says nothing, which is what every screen does today.
+  double? loyaltyPointEarnRate;
+
+  /// The GLOBAL gateway list, exactly as `payment_methods` has always carried it. Screens read [offeredPaymentMethods] instead.
   List<PaymentMethods>? paymentMethods;
+
+  /// The gateways the storefront this config was asked for may offer (J-09.4), or null when the shop is too old to answer the question.
+  List<PaymentMethods>? storefrontPaymentMethods;
+
+  /// How an order of the storefront the customer is on may be paid later (D2-09); null when the server sent no such key, which is every shop
+  /// that has paying later switched off. The checkout alone reads it, through [checkoutPaymentMethods].
+  List<PayLaterMethod>? storefrontPayLaterMethods;
+
   OfflinePayment? offlinePayment;
   String? paymentMethodImagePath;
   String? refEarningStatus;
@@ -90,6 +131,9 @@ class ConfigModel {
   List<CompanyReliability>? companyReliability;
   MetaAppTracking? metaAppTracking;
 
+  /// Whether the shop sells in several countries, null where the server does not say.
+  bool? sellsInSeveralCountries;
+
   ConfigModel({
     this.brandSetting,
     this.digitalProductSetting,
@@ -118,6 +162,9 @@ class ConfigModel {
     this.shippingPolicy,
     this.currencyList,
     this.currencySymbolPosition,
+    this.storefrontMoney,
+    this.currencyDecimals = CurrencyDecimals.none,
+    this.marketingConsent,
     this.businessMode,
     this.maintenanceMode,
     this.language,
@@ -140,8 +187,11 @@ class ConfigModel {
     this.walletStatus,
     this.loyaltyPointStatus,
     this.loyaltyPointExchangeRate,
+    this.loyaltyPointEarnRate,
     this.loyaltyPointMinimumPoint,
     this.paymentMethods,
+    this.storefrontPaymentMethods,
+    this.storefrontPayLaterMethods,
     this.offlinePayment,
     this.paymentMethodImagePath,
     this.refEarningStatus,
@@ -185,7 +235,8 @@ class ConfigModel {
     digitalProductSetting = json['digital_product_setting'];
     if (json['system_default_currency'] != null) {
       try {
-        systemDefaultCurrency = int.parse(json['system_default_currency'].toString());
+        systemDefaultCurrency =
+            int.parse(json['system_default_currency'].toString());
       } catch (e) {
         systemDefaultCurrency = json['system_default_currency'];
       }
@@ -251,6 +302,10 @@ class ConfigModel {
       });
     }
     currencySymbolPosition = json['currency_symbol_position'];
+    storefrontMoney = StorefrontMoneyBlock.fromJson(json['storefront_money']);
+    currencyDecimals = CurrencyDecimals.fromJson(json['currency_decimals']);
+    marketingConsent =
+        MarketingConsentBlock.fromJson(json['marketing_consent']);
     businessMode = json['business_mode'];
     // maintenanceMode = json['maintenance_mode'];
     if (json['language'] != null) {
@@ -265,7 +320,10 @@ class ConfigModel {
         colors!.add(ColorsModel.fromJson(v));
       });
     }
-    unit = json['unit'].cast<String>();
+    // The one list in this constructor that was read without a guard: a shop that sends no `unit` crashed the app at the splash screen with
+    // NoSuchMethodError on null, where every other list here already answers null. Guarded, because the config response is the shop's and
+    // not ours, and an older or partial one must leave the app usable rather than unopenable.
+    unit = json['unit']?.cast<String>();
     shippingMethod = json['shipping_method'];
     emailVerification = json['email_verification'];
     phoneVerification = json['phone_verification'];
@@ -295,7 +353,13 @@ class ConfigModel {
     minimumOrderLimit = json['minimum_order_limit'];
     walletStatus = json['wallet_status'];
     loyaltyPointStatus = json['loyalty_point_status'];
-    if (json['loyalty_point_exchange_rate'] != null) {
+    // The rate as the shop divides by it, from a shop that sends it: the older key is a whole number, and 162.5 points for a dinar read as
+    // 162 would promise more than the wallet is given.
+    final double? exactPointRate = double.tryParse(
+        json['loyalty_point_exact_exchange_rate']?.toString() ?? '');
+    if (exactPointRate != null) {
+      loyaltyPointExchangeRate = exactPointRate;
+    } else if (json['loyalty_point_exchange_rate'] != null) {
       loyaltyPointExchangeRate =
           double.parse(json['loyalty_point_exchange_rate'].toString());
     } else {
@@ -303,10 +367,28 @@ class ConfigModel {
     }
 
     loyaltyPointMinimumPoint = json['loyalty_point_minimum_point'];
+    // Null when the shop does not send it, and null is "say nothing": a zero would read as "this order earns nothing", which is a claim.
+    loyaltyPointEarnRate = json['loyalty_point_item_purchase_point'] == null
+        ? null
+        : double.tryParse(json['loyalty_point_item_purchase_point'].toString());
     if (json['payment_methods'] != null) {
       paymentMethods = <PaymentMethods>[];
       json['payment_methods'].forEach((v) {
         paymentMethods!.add(PaymentMethods.fromJson(v));
+      });
+    }
+    // An absent key and an empty list are different answers: the first is a shop that cannot answer the question and leaves the global
+    // list standing, the second is a market with no gateway a payment could go through. See [StorefrontGateways].
+    if (json['storefront_payment_methods'] != null) {
+      storefrontPaymentMethods = <PaymentMethods>[];
+      json['storefront_payment_methods'].forEach((v) {
+        storefrontPaymentMethods!.add(PaymentMethods.fromJson(v));
+      });
+    }
+    if (json['storefront_pay_later_methods'] != null) {
+      storefrontPayLaterMethods = <PayLaterMethod>[];
+      json['storefront_pay_later_methods'].forEach((v) {
+        storefrontPayLaterMethods!.add(PayLaterMethod.fromJson(v));
       });
     }
     offlinePayment = json['offline_payment'] != null
@@ -426,7 +508,33 @@ class ConfigModel {
     metaAppTracking = json['meta_app_tracking'] != null
         ? MetaAppTracking.fromJson(json['meta_app_tracking'])
         : null;
+    final Object? sellsInSeveral = json['sells_in_several_countries'];
+    sellsInSeveralCountries = sellsInSeveral is bool ? sellsInSeveral : null;
   }
+
+  /// The gateways the screens may offer: the storefront's own where the server answered them, and the global list everywhere else
+  /// (J-09.4). Every screen that offers a gateway reads THIS and not [paymentMethods], and `storefront_payment_methods_test` fails for a
+  /// file that reads the global list directly -- because the checkout keeps the customer's choice as an INDEX into the list it drew, so
+  /// one screen reading the narrowed list while another read the global one would start a payment through the wrong gateway.
+  List<PaymentMethods>? get offeredPaymentMethods => gateways.offered;
+
+  /// The rule, so a screen can also ask whether this market offers no gateway at all.
+  StorefrontGateways<PaymentMethods> get gateways =>
+      StorefrontGateways<PaymentMethods>(
+        storefrontsEnabled: StorefrontConfig.enabled,
+        global: paymentMethods,
+        ofTheStorefront: storefrontPaymentMethods,
+      );
+
+  /// What an ORDER may be paid with: the gateways above, and after them the ways of paying it later. A wallet top-up and what is left to pay of
+  /// an edited order read [offeredPaymentMethods], because neither may be paid later.
+  ///
+  /// The checkout keeps the customer's choice as an index into this list, so it is one list whatever the order comes to; the sheet that offers
+  /// it leaves out the ways the order is too small or too large for ([PayLaterMethod.takes]).
+  List<PaymentMethods> get checkoutPaymentMethods => <PaymentMethods>[
+        ...?offeredPaymentMethods,
+        ...?storefrontPayLaterMethods,
+      ];
 }
 
 class BaseUrls {
@@ -563,7 +671,7 @@ class CurrencyList {
     name = json['name'];
     symbol = json['symbol'];
     code = json['code'];
-    
+
     // Fix for Syrian Pound symbol displaying as "ل." from backend
     if (code?.toUpperCase() == 'SYP') {
       symbol = 'ل.س';
@@ -660,6 +768,28 @@ class PaymentMethods {
         ? AdditionalDatas.fromJson(json['additional_datas'])
         : null;
   }
+}
+
+/// A way of paying later the market offers, and the orders its provider takes it for: from [minimum] to [maximum] of [currency] (D2-09).
+class PayLaterMethod extends PaymentMethods {
+  final String currency;
+  final double? minimum;
+  final double? maximum;
+
+  PayLaterMethod.fromJson(super.json)
+      : currency = '${json['currency'] ?? ''}',
+        minimum = double.tryParse('${json['minimum']}'),
+        maximum = double.tryParse('${json['maximum']}'),
+        super.fromJson();
+
+  /// Whether an order that comes to [amount] in [currency] may be paid with it. Not when the app cannot say what the order comes to in that
+  /// currency, and not when the server named no two amounts: such a start would be refused.
+  bool takes(double? amount) =>
+      amount != null &&
+      minimum != null &&
+      maximum != null &&
+      amount >= minimum! &&
+      amount <= maximum!;
 }
 
 class AdditionalDatas {
@@ -820,15 +950,16 @@ class MaintenanceMode {
 
   MaintenanceMode.fromJson(Map<String, dynamic> json) {
     maintenanceStatus = int.tryParse(json['maintenance_status'].toString());
-    selectedMaintenanceSystem = json['selected_maintenance_system'] != null
+    // A shop that never set these sends an empty list where the others send a map.
+    selectedMaintenanceSystem = json['selected_maintenance_system'] is Map<String, dynamic>
         ? SelectedMaintenanceSystem.fromJson(
             json['selected_maintenance_system'])
         : null;
-    maintenanceMessages = json['maintenance_messages'] != null
+    maintenanceMessages = json['maintenance_messages'] is Map<String, dynamic>
         ? MaintenanceMessages.fromJson(json['maintenance_messages'])
         : null;
 
-    maintenanceTypeAndDuration = json['maintenance_type_and_duration'] != null
+    maintenanceTypeAndDuration = json['maintenance_type_and_duration'] is Map<String, dynamic>
         ? MaintenanceTypeAndDuration.fromJson(
             json['maintenance_type_and_duration'])
         : null;
@@ -1028,11 +1159,14 @@ class CustomerVerification {
     phone = int.tryParse(json['phone'].toString());
     email = int.tryParse(json['email'].toString());
     firebase = int.tryParse(json['firebase'].toString());
+  }
 
-    // status = 1;
-    // firebase = 1;
-    // email = 0;
-    // phone =  0;
+  /// What a customer who signs in is asked to confirm, by the rule of the shop: while telephone numbers are confirmed, an address is not.
+  String? askedAtSignIn(
+      {required bool isPhoneVerified, required bool isMailVerified}) {
+    if (phone == 1) return isPhoneVerified ? null : 'phone';
+
+    return email == 1 && !isMailVerified ? 'email' : null;
   }
 
   Map<String, dynamic> toJson() {

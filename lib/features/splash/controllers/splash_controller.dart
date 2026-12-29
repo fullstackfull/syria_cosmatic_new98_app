@@ -9,22 +9,32 @@ import 'package:syriapharmacy/features/splash/domain/models/business_pages_model
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/features/splash/domain/models/config_model.dart';
 import 'package:syriapharmacy/features/splash/domain/services/splash_service_interface.dart';
+import 'package:syriapharmacy/features/storefront/storefront_change_notifier.dart';
+import 'package:syriapharmacy/features/storefront/storefront_scope.dart';
 import 'package:syriapharmacy/helper/api_checker.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/helper/color_helper.dart';
-import 'package:provider/provider.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../services/meta_tracking_service.dart';
 
-class SplashController extends ChangeNotifier {
+class SplashController extends ChangeNotifier with StorefrontChangeAware {
   final SplashServiceInterface? splashServiceInterface;
-  SplashController({required this.splashServiceInterface}) {
+
+  /// The database the config is kept in: the app's one, unless a test hands in another.
+  final AppDatabase? localDatabase;
+
+  SplashController({
+    required this.splashServiceInterface,
+    this.localDatabase,
+    StorefrontChangeNotifier? storefrontChangeNotifier,
+  }) {
+    followStorefrontChanges(storefrontChangeNotifier);
     loadPricingMode();
   }
+
+  AppDatabase get _database => localDatabase ?? database;
 
   bool _isNewPricingMode = false;
   bool get isNewPricingMode => _isNewPricingMode;
@@ -49,6 +59,7 @@ class SplashController extends ChangeNotifier {
   CurrencyList? _defaultCurrency;
   int? _currencyIndex;
   bool _hasConnection = true;
+  bool _isOutOfReach = false;
   bool _fromSetting = false;
   bool _firstTimeConnectionCheck = true;
   bool _onOff = true;
@@ -58,10 +69,16 @@ class SplashController extends ChangeNotifier {
   ConfigModel? get configModel => _configModel;
   BaseUrls? get baseUrls => _baseUrls;
   CurrencyList? get myCurrency => _myCurrency;
-  CurrencyList? get usdCurrency => _usdCurrency ?? _myCurrency ?? _defaultCurrency;
+  CurrencyList? get usdCurrency =>
+      _usdCurrency ?? _myCurrency ?? _defaultCurrency;
   CurrencyList? get defaultCurrency => _defaultCurrency;
   int? get currencyIndex => _currencyIndex;
+
+  /// Whether the shop was reached when its config was asked for last, be it that it could not answer.
   bool get hasConnection => _hasConnection;
+
+  /// Whether there is no shop to open: its config did not come, and none is kept from an earlier visit.
+  bool get isOutOfReach => _isOutOfReach;
   bool get fromSetting => _fromSetting;
   bool get firstTimeConnectionCheck => _firstTimeConnectionCheck;
   BuildContext? _buildContext;
@@ -77,11 +94,13 @@ class SplashController extends ChangeNotifier {
     Function(ConfigModel? configModel)? onLocalDataReceived,
     Function(ConfigModel? configModel)? onApiDataReceived,
   ) async {
-    final ThemeController themeController =
-        Provider.of<ThemeController>(context, listen: false);
+    // The config is read and kept for the storefront the customer is on now; if they choose another while an answer is on its way, that
+    // answer is neither used nor kept.
+    final String? storefront = StorefrontScope.current;
 
     var configLocalData =
-        await database.getCacheResponseById(AppConstants.configUri);
+        await _database.getCacheResponseById(AppConstants.configUri);
+    if (!StorefrontScope.isCurrent(storefront)) return false;
 
     bool localMaintainanceMode = false;
 
@@ -117,15 +136,25 @@ class SplashController extends ChangeNotifier {
     }
 
     _hasConnection = true;
+    _isOutOfReach = false;
     ApiResponseModel apiResponse = await splashServiceInterface!.getConfig();
+    if (!StorefrontScope.isCurrent(storefront)) return false;
 
     // _configModel = ConfigModel.fromJson(apiResponse.response!.data);
     bool isSuccess;
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       isSuccess = true;
+      final bool nothingIsShownYet = _configModel == null;
       _configModel = ConfigModel.fromJson(apiResponse.response!.data);
       isConfigCall = true;
+
+      final bool? inSeveralCountries = _configModel!.sellsInSeveralCountries;
+      if (inSeveralCountries != null) {
+        splashServiceInterface!.hearWhereTheShopSells(
+            inSeveralCountries: inSeveralCountries,
+            nothingIsShownYet: nothingIsShownYet);
+      }
 
       _baseUrls = ConfigModel.fromJson(apiResponse.response!.data).baseUrls;
 
@@ -148,13 +177,6 @@ class SplashController extends ChangeNotifier {
       } catch (e) {
         debugPrint("====FirebaseException===>>$e");
       }
-
-      themeController.setThemeColor(
-        primaryColor:
-            ColorHelper.hexCodeToColor(_configModel?.primaryColorCode),
-        secondaryColor:
-            ColorHelper.hexCodeToColor(_configModel?.secondaryColorCode),
-      );
 
       for (CurrencyList currencyList in _configModel!.currencyList!) {
         if (currencyList.id == _configModel!.systemDefaultCurrency) {
@@ -191,7 +213,7 @@ class SplashController extends ChangeNotifier {
       }
 
       if (configLocalData != null) {
-        await database.updateCacheResponse(
+        await _database.updateCacheResponse(
             AppConstants.configUri,
             CacheResponseCompanion(
               endPoint: const Value(AppConstants.configUri),
@@ -199,7 +221,7 @@ class SplashController extends ChangeNotifier {
               response: Value(jsonEncode(apiResponse.response!.data)),
             ));
       } else {
-        await database.insertCacheResponse(
+        await _database.insertCacheResponse(
           CacheResponseCompanion(
             endPoint: const Value(AppConstants.configUri),
             header: Value(jsonEncode(apiResponse.response!.headers.map)),
@@ -213,15 +235,47 @@ class SplashController extends ChangeNotifier {
       isSuccess = true;
     } else {
       isSuccess = false;
-      if (apiResponse.response == null) {
-        _hasConnection = false;
-      } else {
-        ApiChecker.checkApi(apiResponse);
-      }
+      _hasConnection = !apiResponse.unanswered;
+      _isOutOfReach = configLocalData == null;
     }
     notifyListeners();
 
     return isSuccess;
+  }
+
+  /// The customer is on another storefront: the shop's config, with its currencies and payment methods, is asked for again, the way the
+  /// home does on every refresh. What is held stays on screen until the new answer replaces it, because the app cannot run without a
+  /// config; it is never dropped, only replaced, and an answer for the storefront the customer left is not used.
+  ///
+  /// The LEGAL TEXTS are asked for again too (J-15). The server already serves each storefront its own published pages -- the terms, the
+  /// privacy policy, the refund and the shipping policy go through `StorefrontLegalPages::listShownInStorefront` before
+  /// `/api/v1/business-pages` answers -- but the app loaded them ONCE, from the dashboard, so a customer who changed market went on
+  /// reading the terms of the market they left. A legal text is the one thing in the app that must never be the wrong market's.
+  ///
+  /// They ARE dropped first, unlike the config: a stale policy on screen is worse than an empty list, and the screens that read them are
+  /// opened from a menu rather than being the app's own frame.
+  @override
+  Future<void> onStorefrontChanged(StorefrontChange change) async {
+    // The legal texts are dropped whether or not a screen is up: a policy of the market the customer left must not survive the change,
+    // and unlike the config it is not something the app needs in hand to run.
+    final bool reloadLegalTexts =
+        _defaultBusinessPages != null || _businessPages != null;
+    _defaultBusinessPages = null;
+    _businessPages = null;
+    notifyListeners();
+
+    final BuildContext? context = Get.context;
+
+    if (context != null) {
+      await initConfig(context, null, null);
+    }
+
+    if (reloadLegalTexts) {
+      await Future.wait(<Future<void>>[
+        getBusinessPagesList('default'),
+        getBusinessPagesList('pages'),
+      ]);
+    }
   }
 
   void setFirstTimeConnectionCheck(bool isChecked) {
@@ -229,7 +283,8 @@ class SplashController extends ChangeNotifier {
   }
 
   void getCurrencyData(String? currencyCode) {
-    if (_configModel?.currencyList != null && _configModel!.currencyList!.isNotEmpty) {
+    if (_configModel?.currencyList != null &&
+        _configModel!.currencyList!.isNotEmpty) {
       _myCurrency = null;
       _currencyIndex = null;
 
@@ -238,7 +293,8 @@ class SplashController extends ChangeNotifier {
         var currency = _configModel!.currencyList![i];
         if (currency.code == 'SYP' ||
             (currency.id != null &&
-                currency.id.toString() == _configModel!.systemDefaultCurrency.toString())) {
+                currency.id.toString() ==
+                    _configModel!.systemDefaultCurrency.toString())) {
           _myCurrency = currency;
           _currencyIndex = i;
           break;
@@ -246,7 +302,9 @@ class SplashController extends ChangeNotifier {
       }
 
       // 2. Priority: Check saved currency if active
-      if (_myCurrency == null && currencyCode != null && currencyCode.isNotEmpty) {
+      if (_myCurrency == null &&
+          currencyCode != null &&
+          currencyCode.isNotEmpty) {
         for (int i = 0; i < _configModel!.currencyList!.length; i++) {
           var currency = _configModel!.currencyList![i];
           if (currency.code == currencyCode && currency.status != false) {
@@ -282,6 +340,50 @@ class SplashController extends ChangeNotifier {
     }
   }
 
+  /// Re-read just the payment options from `/api/v1/config`.
+  ///
+  /// Which payment methods exist is decided entirely by the admin panel, and the app holds a cached
+  /// copy of the config (it renders the cached one first so the UI is instant). That cache is the
+  /// reason a gateway switched off in the admin panel could still appear on the payment sheet — and a
+  /// customer picking a method the server will then refuse gets an error they cannot act on. So the
+  /// checkout re-reads this on open.
+  ///
+  /// Deliberately NOT `initConfig`: that also reloads the theme, the currency and the maintenance
+  /// state, and rebuilding all of that while someone is choosing how to pay is both slow and visibly
+  /// disruptive. Only the payment fields are replaced here.
+  ///
+  /// A failure is silent and leaves the cached list in place. The checkout still works, and the server
+  /// refuses anything that is genuinely switched off, so a stale list cannot take a payment through a
+  /// disabled gateway — it can only offer one that then says no.
+  Future<void> refreshPaymentMethods() async {
+    if (_configModel == null) return;
+
+    try {
+      final ApiResponseModel apiResponse =
+          await splashServiceInterface!.getConfig();
+
+      if (apiResponse.response == null ||
+          apiResponse.response!.statusCode != 200) {
+        return;
+      }
+
+      final ConfigModel fresh =
+          ConfigModel.fromJson(apiResponse.response!.data);
+
+      _configModel!.paymentMethods = fresh.paymentMethods;
+      // The storefront's own list is per market, so a cached one is exactly what goes stale when the customer changes storefront.
+      _configModel!.storefrontPaymentMethods = fresh.storefrontPaymentMethods;
+      _configModel!.storefrontPayLaterMethods = fresh.storefrontPayLaterMethods;
+      _configModel!.digitalPayment = fresh.digitalPayment;
+      _configModel!.cashOnDelivery = fresh.cashOnDelivery;
+      _configModel!.offlinePayment = fresh.offlinePayment;
+      _configModel!.paymentMethodImagePath = fresh.paymentMethodImagePath;
+
+      notifyListeners();
+    } catch (_) {
+      // Keep the cached list; see above.
+    }
+  }
 
   Future<void> getBusinessPagesList(String type) async {
     ApiResponseModel apiResponse =
@@ -334,8 +436,18 @@ class SplashController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Timer? _untilMaintenance;
+
+  @override
+  void dispose() {
+    _untilMaintenance?.cancel();
+    super.dispose();
+  }
+
   void _startTimer(DateTime startTime) {
-    Timer.periodic(const Duration(seconds: 30), (Timer timer) {
+    _untilMaintenance?.cancel();
+    _untilMaintenance =
+        Timer.periodic(const Duration(seconds: 30), (Timer timer) {
       DateTime now = DateTime.now();
 
       if (now.isAfter(startTime) || now.isAtSameMomentAs(startTime)) {
@@ -360,5 +472,4 @@ class SplashController extends ChangeNotifier {
     }
     return ModalRoute.of(_buildContext!)?.settings.name == 'MaintenanceScreen';
   }
-
 }

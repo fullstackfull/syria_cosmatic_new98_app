@@ -2,6 +2,7 @@ import 'package:syriapharmacy/data/datasource/remote/dio/dio_client.dart';
 import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'package:syriapharmacy/features/splash/domain/repositories/splash_repository_interface.dart';
+import 'package:syriapharmacy/features/storefront/storefront_config.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,8 @@ class SplashRepository implements SplashRepositoryInterface {
       final response = await dioClient!.get(AppConstants.configUri);
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e),
+          unanswered: ApiErrorHandler.neverAnswered(e));
     }
   }
 
@@ -59,6 +61,17 @@ class SplashRepository implements SplashRepositoryInterface {
   @override
   bool? showIntro() {
     return sharedPreferences!.getBool(AppConstants.intro);
+  }
+
+  @override
+  void hearWhereTheShopSells(
+      {required bool inSeveralCountries, required bool nothingIsShownYet}) {
+    final bool isGoneByNow = StorefrontConfig.hear(sharedPreferences!,
+        sellsInSeveralCountries: inSeveralCountries,
+        nothingIsShownYet: nothingIsShownYet);
+    if (isGoneByNow) {
+      dioClient!.updateHeader(null, null);
+    }
   }
 
   @override

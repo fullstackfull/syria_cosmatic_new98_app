@@ -3,24 +3,42 @@ import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
-import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
-import 'package:syriapharmacy/common/basewidget/product_shimmer_item_widget.dart';
-import 'package:syriapharmacy/common/basewidget/product_widget.dart';
 import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
+import 'package:syriapharmacy/common/page/aura_arch.dart';
+import 'package:syriapharmacy/common/page/aura_figures.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/common/page/aura_round_glass.dart';
+import 'package:syriapharmacy/common/page/aura_ticket.dart';
+import 'package:syriapharmacy/common/page/aura_whole_words.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/dynamic_theme/controllers/dynamic_theme_controller.dart';
 import 'package:syriapharmacy/features/dynamic_theme/domain/models/theme_schema.dart';
+import 'package:syriapharmacy/features/dynamic_theme/engine/screen_settings.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/section_renderer.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/theme_action_resolver.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/theme_style.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/before_after.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/product_tabs.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/scene_stage.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/section_columns.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/section_stage.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/story_view.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/theme_picture.dart';
 import 'package:syriapharmacy/features/dynamic_theme/widgets/theme_section_shell.dart';
-import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/time_left.dart';
+import 'package:syriapharmacy/helper/price_converter.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_press.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/words_direction.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 import 'package:syriapharmacy/utill/dimensions.dart';
-
-import '../../../theme/custom_theme_colors.dart';
 
 /// The section types that closed the web/app parity gap: tabs, stories, branches, before/after,
 /// the ship-today countdown, live coupons, and merchant HTML.
@@ -48,7 +66,8 @@ class UtilitySectionRenderer extends SectionRenderer {
         'product_tabs' => section.source.tabs.any((tab) => tab.isApi),
         'stories' || 'branches' || 'before_after' => section.blocks.isNotEmpty,
         'shipping_cutoff' => section.settings.string('cutoff') != null,
-        'coupon_strip' => section.source.isApi,
+        // Which coupons there are may depend on who asks, see [_CouponStrip].
+        'coupon_strip' => true,
         'custom_html' => section.settings.string('content') != null,
         _ => false,
       };
@@ -56,7 +75,7 @@ class UtilitySectionRenderer extends SectionRenderer {
   @override
   Widget? build(BuildContext context, ThemeSectionSchema section) {
     final Widget body = switch (utilityLayoutFor(section.type, section.variant)) {
-      UtilityLayout.tabs => _ProductTabs(section: section),
+      UtilityLayout.tabs => ProductTabs(section: section),
       UtilityLayout.stories => _StoriesRail(section: section),
       UtilityLayout.branchCards => _BranchList(section: section),
       UtilityLayout.branchList => _BranchList(section: section, plain: true),
@@ -69,7 +88,19 @@ class UtilitySectionRenderer extends SectionRenderer {
       UtilityLayout.html => _MerchantHtml(section: section),
     };
 
-    return ThemeSectionShell(section: section, child: body);
+    // A strip that has no coupons for whoever looks is not there, its heading with it.
+    if (body is _CouponStrip) return body;
+
+    return ThemeSectionShell(
+      section: section,
+      // These lay their things out themselves; the others come in as one.
+      hasParts: const {'stories', 'branches', 'before_after'}
+          .contains(section.type),
+      // The words of the countdown are around its clock.
+      hasHeading: section.type != 'shipping_cutoff',
+      isCentred: section.type == 'before_after',
+      child: body,
+    );
   }
 }
 
@@ -112,160 +143,6 @@ UtilityLayout utilityLayoutFor(String type, String? variant) {
   };
 }
 
-/// One product row, several sources, switched by chips — each tab fetched on first open only.
-class _ProductTabs extends StatefulWidget {
-  const _ProductTabs({required this.section});
-
-  final ThemeSectionSchema section;
-
-  @override
-  State<_ProductTabs> createState() => _ProductTabsState();
-}
-
-class _ProductTabsState extends State<_ProductTabs> {
-  int _active = 0;
-
-  String _keyFor(int index) => '${widget.section.uuid}#$index';
-
-  @override
-  Widget build(BuildContext context) {
-    final tabs = widget.section.source.tabs;
-    final labels = [
-      // The tab block's merchant-typed name travels as `label` (its registry title key);
-      // reading `title` here left every chip numbered while the web showed the real names.
-      for (var i = 0; i < tabs.length; i++)
-        widget.section.blocks.length > i
-            ? (widget.section.blocks[i].settings.string('label') ??
-                widget.section.blocks[i].settings.string('title') ??
-                '${i + 1}')
-            : '${i + 1}',
-    ];
-
-    return Consumer<DynamicThemeController>(
-      builder: (context, controller, _) {
-        final key = _keyFor(_active);
-        final activeIsApi = _active < tabs.length && tabs[_active].isApi;
-        final held = controller.keyedData(key);
-        if (activeIsApi && (held == null || !held.isSuccess)) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) controller.loadKeyedData(key, tabs[_active]);
-          });
-        }
-
-        final response = controller.keyedData(key);
-        final products = response == null
-            ? const <Product>[]
-            : _productsFrom(response.response?.data)
-                .take(widget.section.settings.integer('limit', 8).clamp(1, 40))
-                .toList();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 40,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                itemCount: labels.length,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                itemBuilder: (context, index) {
-                  final selected = index == _active;
-                  final style = ThemeStyle.of(context);
-
-                  // Filled pill for the active tab, hairline ghost for the rest — reads as one
-                  // segmented control instead of a row of chips with checkmarks.
-                  return ChoiceChip(
-                    label: Text(labels[index]),
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : null,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 13,
-                    ),
-                    selected: selected,
-                    showCheckmark: false,
-                    selectedColor: style.primary,
-                    backgroundColor: Theme.of(context).cardColor,
-                    side: BorderSide(
-                      color: selected
-                          ? Colors.transparent
-                          : Theme.of(context).dividerColor.withValues(alpha: .6),
-                    ),
-                    shape: const StadiumBorder(),
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (_) => setState(() => _active = index),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            if (activeIsApi && (response == null || controller.isKeyLoading(key)))
-              SizedBox(
-                height: 250,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                  itemCount: 4,
-                  itemBuilder: (context, index) => const Padding(
-                    padding: EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                    child: SizedBox(width: 160, child: ProductShimmerItemWidget()),
-                  ),
-                ),
-              )
-            else if (products.isEmpty)
-              const SizedBox.shrink()
-            else if (widget.section.variant == 'grid' ||
-                widget.section.settings.string('style') == 'grid')
-              // The builder's "grid" display, honored: the web draws a grid for it, and the app
-              // silently rendering a rail made the same section disagree between clients.
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisExtent: 250,
-                  crossAxisSpacing: Dimensions.paddingSizeSmall,
-                  mainAxisSpacing: Dimensions.paddingSizeSmall,
-                ),
-                itemCount: products.length,
-                itemBuilder: (context, index) =>
-                    ProductWidget(productModel: products[index]),
-              )
-            else
-              SizedBox(
-                height: 250,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) => SizedBox(
-                    width: 160,
-                    child: ProductWidget(productModel: products[index]),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  List<Product> _productsFrom(dynamic data) {
-    try {
-      final raw = switch (data) {
-        {'products': final List<dynamic> items} => items,
-        List<dynamic> items => items,
-        _ => const <dynamic>[],
-      };
-      return raw.whereType<Map<String, dynamic>>().map(Product.fromJson).toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-}
-
 /// Tall story cards that lead somewhere — the block's own link, resolved as a typed action.
 class _StoriesRail extends StatelessWidget {
   const _StoriesRail({required this.section});
@@ -273,6 +150,8 @@ class _StoriesRail extends StatelessWidget {
   final ThemeSectionSchema section;
 
   static const ThemeActionResolver _actions = ThemeActionResolver();
+  static const double _aboveTheName = 8;
+  static const int _lines = 2;
 
   @override
   Widget build(BuildContext context) {
@@ -285,12 +164,21 @@ class _StoriesRail extends StatelessWidget {
         .where((block) => block.settings.string('image') != null)
         .toList(growable: false);
     if (cards.isEmpty) return const SizedBox.shrink();
+    final opened = [
+      for (final card in cards)
+        if (StoryView.opens(card.settings)) card.settings
+    ];
+
+    final letters = textMedium.copyWith(fontSize: 13, height: 1.35);
+    final names = AuraArch.highestOf(context,
+        [for (final card in cards) card.settings.string('title') ?? ''],
+        style: letters, width: width, maxLines: _lines);
 
     return SizedBox(
-      height: height + 40,
+      height: height + _aboveTheName + names,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        padding: EdgeInsets.symmetric(horizontal: SectionEdge.of(context)),
         itemCount: cards.length,
         separatorBuilder: (_, __) => const SizedBox(width: Dimensions.paddingSizeSmall),
         itemBuilder: (context, index) {
@@ -316,130 +204,208 @@ class _StoriesRail extends StatelessWidget {
                         // Clamped: a theme corner radius under 2 made this negative, which
                         // BorderRadius rejects with an assert.
                         bubbles ? width : math.max(0, style.radius - 2)),
-                    child: CustomImageWidget(
-                      image: block.settings.string('image')!,
-                      fit: BoxFit.cover,
-                    ),
+                    child: ThemePicture(settings: block.settings),
                   ),
                 ),
                 if (block.settings.string('title') != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
+                    padding: const EdgeInsets.only(top: _aboveTheName),
+                    child: AuraWholeWords(Text(
                       block.settings.string('title')!,
-                      maxLines: 1,
+                      maxLines: _lines,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                      textAlign: bubbles ? TextAlign.center : null,
+                      textDirection:
+                          directionOf(block.settings.string('title')!),
+                      strutStyle: exactLines(letters),
+                      style:
+                          letters.copyWith(color: style.look.garden.secondInk),
+                    )),
                   ),
               ],
             ),
           );
 
-          if (!_actions.isNavigable(action)) return card;
-          return InkWell(
-              onTap: () => _actions.go(context, action), child: card);
+          final opens = StoryView.opens(block.settings);
+          final leads = _actions.isNavigable(action);
+
+          return SectionPart(
+            index: index,
+            child: !opens && !leads
+                ? card
+                : Builder(
+                    builder: (context) => InkWell(
+                      onTap: opens
+                          ? () => StoryView.open(
+                              context, opened, opened.indexOf(block.settings))
+                          : () => _actions.go(context, action),
+                      child: card,
+                    ),
+                  ),
+          );
         },
       ),
     );
   }
 }
 
-/// Branch cards: name, address, hours, a phone that dials and a map link that opens.
+/// The shop's places of its own, as stops along one road.
 class _BranchList extends StatelessWidget {
   const _BranchList({required this.section, this.plain = false});
 
   final ThemeSectionSchema section;
 
-  /// The builder's "list" style: the same branches with the card chrome taken off. A shop with two
-  /// branches wants them to look considered; a shop with nine wants to read them.
+  /// The builder's "list" style: the same road on the bare page. A shop with two branches wants
+  /// them to look considered; a shop with nine wants to read them.
   final bool plain;
+
+  @override
+  Widget build(BuildContext context) {
+    final branches = [
+      for (final block in section.blocks)
+        if (block.settings.string('title') != null) block.settings,
+    ];
+    if (branches.isEmpty) return const SizedBox.shrink();
+
+    final columns = plain
+        ? 1
+        : section.settings.forScreen(context, 'columns')?.clamp(1, 3) ?? 1;
+    const air = EdgeInsets.fromLTRB(16, 16, 10, 16);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: SectionEdge.of(context)),
+      child: columns > 1
+          ? SectionColumns(columns: columns, gap: 12, isLevel: true, children: [
+              for (final branch in branches)
+                AuraPane(
+                    padding: air, child: _Branch(settings: branch, isAlone: true)),
+            ])
+          : _onTheirRoad(branches, air),
+    );
+  }
+
+  Widget _onTheirRoad(List<ThemeSettings> branches, EdgeInsets air) {
+    final road = Column(children: [
+      for (final (index, branch) in branches.indexed)
+        SectionPart(
+          index: index,
+          child: _Branch(
+              settings: branch, hasNext: index < branches.length - 1),
+        ),
+    ]);
+    return plain ? road : AuraPane(padding: air, child: road);
+  }
+}
+
+/// One of them: its lamp on the road, what it is called and when it is open, and at the end what can
+/// be done from here, to call it and to go there.
+class _Branch extends StatelessWidget {
+  const _Branch(
+      {required this.settings, this.hasNext = false, this.isAlone = false});
+
+  final ThemeSettings settings;
+  final bool hasNext;
+
+  /// In a pane of its own beside others, which has no width to spare: what can be done stands under
+  /// the words then.
+  final bool isAlone;
 
   static const ThemeActionResolver _actions = ThemeActionResolver();
 
   @override
   Widget build(BuildContext context) {
-    final style = ThemeStyle.of(context);
-    final theme = Theme.of(context);
+    final look = AuraLook.of(context);
+    final name = settings.string('title')!;
+    final phone = settings.string('phone');
+    final quiet = textRegular.copyWith(
+        fontSize: 14, height: 1.5, color: look.palette.mutedText);
 
-    final branches = section.blocks
-        .where((block) => block.settings.string('title') != null)
-        .toList(growable: false);
-    if (branches.isEmpty) return const SizedBox.shrink();
+    Widget line(String text, TextStyle written, [TextDirection? direction]) =>
+        Text(text,
+            textDirection: direction ?? directionOf(text),
+            textAlign: beginningOf(context),
+            style: written);
 
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      child: Column(
-        children: [
-          for (final block in branches)
-            Container(
-              width: double.infinity,
-              margin: EdgeInsets.only(bottom: plain ? 0 : Dimensions.paddingSizeSmall),
-              padding: plain
-                  ? const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall)
-                  : const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              decoration: plain
-                  ? BoxDecoration(
-                      border: Border(bottom: BorderSide(color: style.border)))
-                  : BoxDecoration(
-                      color: style.surface,
-                      borderRadius: BorderRadius.circular(style.radius),
-                      border: Border.all(color: style.border),
-                    ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(block.settings.string('title')!,
-                      style: theme.textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w700)),
-                  if (block.settings.string('address') != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(block.settings.string('address')!,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: style.mutedText)),
-                    ),
-                  if (block.settings.string('hours') != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Row(children: [
-                        Icon(Icons.schedule, size: 14, color: style.mutedText),
-                        const SizedBox(width: 4),
-                        Text(block.settings.string('hours')!,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: style.mutedText)),
-                      ]),
-                    ),
-                  Row(children: [
-                    if (block.settings.string('phone') != null)
-                      TextButton.icon(
-                        onPressed: () => _actions.go(
-                            context,
-                            ThemeAction(
-                                type: 'url',
-                                url: 'tel:${block.settings.string('phone')}')),
-                        icon: const Icon(Icons.call, size: 16),
-                        label: Text(block.settings.string('phone')!),
-                      ),
-                    if (_actions.isNavigable(block.settings.action))
-                      TextButton.icon(
-                        onPressed: () =>
-                            _actions.go(context, block.settings.action),
-                        icon: const Icon(Icons.map_outlined, size: 16),
-                        label: Text(getTranslated('map', context) ?? 'Map'),
-                      ),
-                  ]),
-                ],
-              ),
-            ),
-        ],
-      ),
+    final buttons = [
+      if (phone != null)
+        _button(look, Icons.call_rounded,
+            '${getTranslated('call', context)} $name',
+            () => _go(context, ThemeAction(type: 'url', url: 'tel:$phone'))),
+      if (_actions.isNavigable(settings.action))
+        _button(look, Icons.near_me_rounded,
+            '${getTranslated('map', context)} $name',
+            () => _go(context, settings.action)),
+    ];
+    final words = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      line(name,
+          textBold.copyWith(
+              fontSize: 16.5, height: 1.5, color: look.palette.text)),
+      if (settings.string('address') case final address?) line(address, quiet),
+      if (settings.string('hours') case final hours?)
+        line(hours, quiet.copyWith(color: look.garden.sandText)),
+      if (phone != null) line(phone, quiet, TextDirection.ltr),
+      if (isAlone && buttons.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
+        ),
+    ]);
+
+    if (isAlone) return words;
+
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 18,
+          child: Column(children: [
+            const SizedBox(height: 9),
+            _lamp(look),
+            if (hasNext) const Expanded(child: AuraWay()),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(top: 1, bottom: hasNext ? 24 : 2),
+            child: words,
+          ),
+        ),
+        for (final button in buttons)
+          Align(
+            alignment: AlignmentDirectional.topCenter,
+            child: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: button),
+          ),
+      ]),
     );
   }
+
+  static void _go(BuildContext context, ThemeAction action) =>
+      _actions.go(context, action);
+
+  Widget _lamp(AuraLook look) => Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: look.garden.lamp,
+          boxShadow: [BoxShadow(color: look.garden.lampGlow, blurRadius: 12)],
+        ),
+      );
+
+  Widget _button(AuraLook look, IconData icon, String label,
+          VoidCallback onTap) =>
+      AuraPress(
+        onTap: onTap,
+        outline: RoundOutline.all(22),
+        label: label,
+        child: AuraRoundPlate(
+            child: Icon(icon, size: 19, color: look.garden.sandText)),
+      );
 }
 
-/// Before/after pairs, side by side with labels — the web's drag slider reduced to what a
-/// scrolling page can hold without stealing the gesture.
+/// Pairs of photographs of before and after, each in one window.
 class _BeforeAfterGrid extends StatelessWidget {
   const _BeforeAfterGrid({required this.section});
 
@@ -447,172 +413,58 @@ class _BeforeAfterGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = ThemeStyle.of(context);
-    final theme = Theme.of(context);
-
-    final pairs = section.blocks
-        .where((block) =>
-            block.settings.string('image') != null &&
+    final look = AuraLook.of(context);
+    final settings = section.settings;
+    final edge = SectionEdge.of(context);
+    final columns = settings.forScreen(context, 'columns')?.clamp(1, 2) ?? 1;
+    final pairs = [
+      for (final block in section.blocks)
+        if (block.settings.string('image') != null &&
             block.settings.string('after') != null)
-        .toList(growable: false);
+          block.settings,
+    ];
     if (pairs.isEmpty) return const SizedBox.shrink();
 
+    Widget words(String text, double size, FontWeight weight, Color color) =>
+        Text(text,
+            textDirection: directionOf(text),
+            textAlign: beginningOf(context),
+            style: textRegular.copyWith(
+                fontSize: size, height: 1.5, fontWeight: weight, color: color));
+
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      child: Column(
-        children: [
-          for (final block in pairs)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    for (final (image, label) in [
-                      (block.settings.string('image')!, getTranslated('before', context) ?? 'Before'),
-                      (block.settings.string('after')!, getTranslated('after', context) ?? 'After'),
-                    ])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(end: 6),
-                          child: Column(children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(style.radius),
-                              child: AspectRatio(
-                                aspectRatio: 3 / 4,
-                                child: CustomImageWidget(image: image, fit: BoxFit.cover),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(label,
-                                style: theme.textTheme.labelSmall
-                                    ?.copyWith(color: style.mutedText)),
-                          ]),
-                        ),
-                      ),
-                  ]),
-                  if (block.settings.string('title') != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(block.settings.string('title')!,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600)),
-                    ),
-                ],
-              ),
+      padding: EdgeInsets.symmetric(horizontal: edge),
+      child: SectionColumns(columns: columns, gap: 18, children: [
+        for (final pair in pairs)
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            BeforeAfter(
+              before: pair.string('image')!,
+              after: pair.string('after')!,
+              corners: edge == 0 && columns == 1
+                  ? BorderRadius.zero
+                  : look.stageCorners,
+              height: settings
+                  .forScreen(context, 'height')
+                  ?.clamp(80, 900)
+                  .toDouble(),
             ),
-        ],
-      ),
+            if (pair.string('title') case final title?)
+              Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: words(
+                      title, 16, FontWeight.w800, look.palette.text)),
+            if (pair.string('caption') case final caption?)
+              words(caption, 14, FontWeight.w400, look.palette.mutedText),
+          ]),
+      ]),
     );
   }
 }
 
 /// "Order within … to have it shipped today" — a live countdown to the merchant's cut-off hour.
 ///
-/// The clock here decides a DISPLAY, never visibility: past the cut-off the strip says tomorrow's
-/// window rather than lying with a negative timer, and section scheduling stays server-side.
-// class _ShippingCutoff extends StatefulWidget {
-//   const _ShippingCutoff({required this.section, this.card = false});
-//
-//   final ThemeSectionSchema section;
-//
-//   /// The builder's "card" style: the countdown as a block with the clock given its own line,
-//   /// rather than a line of text with the numbers at the end of it.
-//   final bool card;
-//
-//   @override
-//   State<_ShippingCutoff> createState() => _ShippingCutoffState();
-// }
-//
-// class _ShippingCutoffState extends State<_ShippingCutoff> {
-//   Timer? _tick;
-//
-//   @override
-//   void initState() {
-//     super.initState();
-//     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-//       if (mounted) setState(() {});
-//     });
-//   }
-//
-//   @override
-//   void dispose() {
-//     _tick?.cancel();
-//     super.dispose();
-//   }
-//
-//   Duration? _remaining() {
-//     final raw = widget.section.settings.string('cutoff');
-//     if (raw == null) return null;
-//
-//     final parts = raw.split(':');
-//     final hour = int.tryParse(parts.first);
-//     final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-//     if (hour == null || hour < 0 || hour > 23) return null;
-//
-//     final now = DateTime.now();
-//     var cutoff = DateTime(now.year, now.month, now.day, hour, minute);
-//     if (!cutoff.isAfter(now)) cutoff = cutoff.add(const Duration(days: 1));
-//     return cutoff.difference(now);
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     final style = ThemeStyle.of(context);
-//     final remaining = _remaining();
-//     if (remaining == null) return const SizedBox.shrink();
-//
-//     String two(int value) => value.toString().padLeft(2, '0');
-//     final clock =
-//         '${two(remaining.inHours)}:${two(remaining.inMinutes % 60)}:${two(remaining.inSeconds % 60)}';
-//     final label = widget.section.settings.string('subtitle') ??
-//         widget.section.settings.string('title') ??
-//         (getTranslated('order_within', context) ?? 'Order within');
-//
-//     return Container(
-//       margin: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-//       padding: const EdgeInsets.symmetric(
-//           horizontal: Dimensions.paddingSizeDefault,
-//           vertical: Dimensions.paddingSizeSmall),
-//       decoration: BoxDecoration(
-//         color: style.primary.withValues(alpha: .08),
-//         borderRadius: BorderRadius.circular(style.radius),
-//         border: Border.all(color: style.primary.withValues(alpha: .25)),
-//       ),
-//       child: widget.card
-//           ? Column(children: [
-//               Icon(Icons.local_shipping_outlined, color: style.primary, size: 28),
-//               const SizedBox(height: 6),
-//               Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
-//               const SizedBox(height: 4),
-//               Text(
-//                 clock,
-//                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-//                     color: style.primary,
-//                     fontWeight: FontWeight.w800,
-//                     fontFeatures: const [FontFeature.tabularFigures()]),
-//               ),
-//             ])
-//           : Row(children: [
-//               Icon(Icons.local_shipping_outlined, color: style.primary),
-//               const SizedBox(width: Dimensions.paddingSizeSmall),
-//               Expanded(
-//                 child: Text(label,
-//                     maxLines: 2,
-//                     overflow: TextOverflow.ellipsis,
-//                     style: Theme.of(context).textTheme.bodySmall),
-//               ),
-//               Text(
-//                 clock,
-//                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-//                     color: style.primary,
-//                     fontWeight: FontWeight.w700,
-//                     fontFeatures: const [FontFeature.tabularFigures()]),
-//               ),
-//             ]),
-//     );
-//   }
-// }
+/// The clock here decides a DISPLAY, never visibility: past the cut-off it runs to tomorrow's and
+/// says so, rather than lying with a negative timer, and section scheduling stays server-side.
 class _ShippingCutoff extends StatefulWidget {
   const _ShippingCutoff({required this.section, this.card = false});
 
@@ -640,7 +492,8 @@ class _ShippingCutoffState extends State<_ShippingCutoff> {
     super.dispose();
   }
 
-  Duration? _remaining() {
+  /// How long until the hour the merchant wrote, and whether that is still today.
+  (Duration, bool)? _untilTheHour() {
     final raw = widget.section.settings.string('cutoff');
     if (raw == null) return null;
 
@@ -650,88 +503,82 @@ class _ShippingCutoffState extends State<_ShippingCutoff> {
     if (hour == null || hour < 0 || hour > 23) return null;
 
     final now = DateTime.now();
-    var cutoff = DateTime(now.year, now.month, now.day, hour, minute);
-    if (!cutoff.isAfter(now)) cutoff = cutoff.add(const Duration(days: 1));
-    return cutoff.difference(now);
+    final today = DateTime(now.year, now.month, now.day, hour, minute);
+    return today.isAfter(now)
+        ? (today.difference(now), true)
+        : (today.add(const Duration(days: 1)).difference(now), false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final style = ThemeStyle.of(context);
-    final remaining = _remaining();
-    if (remaining == null) return const SizedBox.shrink();
+    final until = _untilTheHour();
+    if (until == null) return const SizedBox.shrink();
+    final (left, isToday) = until;
+    final card = widget.card;
 
-    String two(int value) => value.toString().padLeft(2, '0');
-    final clock = '${two(remaining.inHours)}:${two(remaining.inMinutes % 60)}:${two(remaining.inSeconds % 60)}';
-
-    final label = widget.section.settings.string('subtitle') ??
-        widget.section.settings.string('title') ??
-        (getTranslated('order_within', context) ?? 'Order within');
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: BrandGradients.campaign,
-      ),
-      child: Row(
-        children: [
-          // أيقونة الشاحنة بلون الموقع الأساسي
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              Icons.local_shipping_outlined,
-              color: Colors.amber,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: Dimensions.paddingSizeDefault),
-
-          // النصوص والعداد
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '$label ',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    // العداد الزمني بلون الموقع الأساسي
-                    Text(
-                      clock,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.amber,                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  getTranslated('to_have_it_shipped_today', context) ??
-                      'To have it shipped today',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
-                  ),
-                ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: SectionEdge.of(context)),
+      child: card
+          ? AuraPane(
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(children: [
+                  const AuraStill(AuraScene.van, size: 112),
+                  const SizedBox(height: 4),
+                  ..._words(context, isToday, TextAlign.center),
+                  const SizedBox(height: 12),
+                  _clock(context, left, AuraLook.of(context).palette.text),
+                ]),
+              ),
+            )
+          : SceneStage(
+              scene: AuraScene.van,
+              words: (context) => _words(context, isToday, TextAlign.start),
+              below: (context) => [
+                const SizedBox(height: 14),
+                _clock(context, left,
+                    AuraLook.of(context).garden.sandBright),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
+
+  /// The merchant's own words stand as they were written; the app's say the day that is true.
+  List<Widget> _words(BuildContext context, bool isToday, TextAlign align) {
+    final look = AuraLook.of(context);
+    final settings = widget.section.settings;
+    final label = settings.string('title') ??
+        getTranslated('order_within', context) ??
+        '';
+    final below = settings.string('subtitle') ??
+        getTranslated(
+            isToday ? 'to_have_it_shipped_today' : 'to_have_it_shipped_tomorrow',
+            context) ??
+        '';
+
+    return [
+      Text(label,
+          textAlign: align,
+          textDirection: directionOf(label),
+          style: textBold.copyWith(
+              fontSize: 21,
+              height: 1.35,
+              fontWeight: FontWeight.w800,
+              color: look.palette.text)),
+      const SizedBox(height: 4),
+      Text(below,
+          textAlign: align,
+          textDirection: directionOf(below),
+          style: textRegular.copyWith(
+              fontSize: 14.5, height: 1.5, color: look.garden.secondInk)),
+    ];
+  }
+
+  Widget _clock(BuildContext context, Duration left, Color ink) => ThemeClock(
+      left: left,
+      ink: ink,
+      quiet: AuraLook.of(context).garden.secondInk,
+      hasDays: false);
 }
 
 /// Live coupons as tap-to-copy tickets. The list endpoint requires a customer; guests simply do
@@ -741,22 +588,28 @@ class _CouponStrip extends StatelessWidget {
 
   final ThemeSectionSchema section;
 
-  /// The builder's "cards" style: full-width coupons down the page instead of a swiped row. Worth
-  /// the height when the coupons ARE the offer rather than a reminder that some exist.
+  /// The builder's "cards" style: plain cards with a whole line round them.
   final bool stacked;
 
-  /// The builder's "strip" style: one line of codes, for a shop that keeps a standing discount and
-  /// wants it mentioned rather than presented.
+  /// The builder's "strip" style: one row, swiped sideways.
   final bool line;
 
   @override
   Widget build(BuildContext context) {
+    // The shop sends the coupons anybody may use with the page itself.
+    if (section.settings.raw['coupons'] case final List<dynamic> sent) {
+      return _drawn(context, sent);
+    }
+
+    final source = _sourceFor(context);
+    if (source == null) return const SizedBox.shrink();
+
     return Consumer<DynamicThemeController>(
       builder: (context, controller, _) {
         final held = controller.keyedData(section.uuid);
         if (held == null || !held.isSuccess) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            controller.loadKeyedData(section.uuid, section.source);
+            controller.loadKeyedData(section.uuid, source);
           });
         }
 
@@ -764,168 +617,100 @@ class _CouponStrip extends StatelessWidget {
         // An error here is almost always 401 — a guest. Nothing to show, nothing to say.
         if (response == null || !response.isSuccess) return const SizedBox.shrink();
 
-        final coupons = _couponsFrom(response.response?.data)
-            .take(section.settings.integer('limit', 4).clamp(1, 20))
-            .toList();
-        if (coupons.isEmpty) return const SizedBox.shrink();
-
-        final style = ThemeStyle.of(context);
-        final theme = Theme.of(context);
-
-        if (line) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-            child: Wrap(
-              spacing: Dimensions.paddingSizeSmall,
-              runSpacing: 6,
-              children: [
-                for (final coupon in coupons)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(style.radius),
-                    onTap: () => _copy(context, coupon),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: style.primary.withValues(alpha: .06),
-                        borderRadius: BorderRadius.circular(style.radius),
-                        border: Border.all(color: style.primary.withValues(alpha: .3)),
-                      ),
-                      child: Text(
-                        coupon.code,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: style.primary,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }
-
-        if (stacked) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-            child: Column(
-              children: [
-                for (final coupon in coupons)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(style.radius),
-                      onTap: () => _copy(context, coupon),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                        decoration: BoxDecoration(
-                          color: style.primary.withValues(alpha: .06),
-                          borderRadius: BorderRadius.circular(style.radius),
-                          border: Border.all(color: style.primary.withValues(alpha: .3)),
-                        ),
-                        child: Row(children: [
-                          Expanded(
-                            child: Text(coupon.label,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall),
-                          ),
-                          Text(coupon.code,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                  color: style.primary,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1)),
-                          const SizedBox(width: 6),
-                          Icon(Icons.copy, size: 14, color: style.primary),
-                        ]),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }
-
-        return SizedBox(
-          height: 92,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-            itemCount: coupons.length,
-            separatorBuilder: (_, __) =>
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-            itemBuilder: (context, index) {
-              final coupon = coupons[index];
-
-              return InkWell(
-                borderRadius: BorderRadius.circular(style.radius),
-                onTap: () => _copy(context, coupon),
-                child: ClipPath(
-                  clipper: _TicketClipper(radius: style.radius, notchCenter: 56),
-                  child: Container(
-                  width: 216,
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(
-                    color: style.primary.withValues(alpha: .07),
-                    borderRadius: BorderRadius.circular(style.radius),
-                  ),
-                  child: Row(children: [
-                    // The badge is what makes a ticket read as an OFFER at rail speed — a
-                    // bordered box of text reads as a form field.
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: style.primary.withValues(alpha: .12),
-                      ),
-                      child: Icon(Icons.percent, size: 18, color: style.primary),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(coupon.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(height: 1.1)),
-                          const SizedBox(height: 3),
-                          Row(children: [
-                            Expanded(
-                              child: Text(coupon.code,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                      color: style.primary,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1)),
-                            ),
-                            Icon(Icons.copy, size: 14, color: style.primary),
-                          ]),
-                        ],
-                      ),
-                    ),
-                  ]),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
+        return _drawn(context, response.response?.data);
       },
     );
   }
 
-  /// Copying IS the interaction — a coupon a shopper has to retype is a coupon they abandon.
-  void _copy(BuildContext context, _Coupon coupon) {
-    Clipboard.setData(ClipboardData(text: coupon.code));
-    showCustomSnackBarWidget(
-      '${getTranslated('coupon_code_copied', context) ?? 'Copied'}: ${coupon.code}',
-      context,
+  /// Where the coupons are asked for: where the shop says, else the customer's own list, which a
+  /// guest has none of.
+  SectionSource? _sourceFor(BuildContext context) {
+    if (section.source.isApi) return section.source;
+    final isKnown = context.watch<AuthController?>()?.isLoggedIn() ?? false;
+
+    return isKnown
+        ? const SectionSource(
+            kind: 'api',
+            endpoint: '/api/v1/coupon/list',
+            params: {'limit': 20, 'offset': 1})
+        : null;
+  }
+
+  Widget _drawn(BuildContext context, dynamic data) {
+    final coupons = _couponsFrom(data)
+        .take(section.settings.integer('limit', 4).clamp(1, 20))
+        .toList();
+    if (coupons.isEmpty) return const SizedBox.shrink();
+
+    final tickets = [
+      for (final coupon in coupons)
+        _Ticket(
+          coupon: coupon,
+          isWhole: stacked,
+          onCopied: () => _sayCopied(context, coupon),
+        ),
+    ];
+
+    return ThemeSectionShell(
+      section: section,
+      hasParts: true,
+      child: Builder(builder: (context) {
+        final side =
+            EdgeInsets.symmetric(horizontal: SectionEdge.of(context));
+        return line
+            ? SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: side,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (index, ticket) in tickets.indexed) ...[
+                        if (index > 0) const SizedBox(width: 12),
+                        SectionPart(
+                          index: index,
+                          child: SizedBox(
+                            width: (MediaQuery.sizeOf(context).width * .6)
+                                .clamp(230, 300),
+                            child: ticket,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              )
+            : Padding(
+                padding: side,
+                child: SectionColumns(
+                  columns: _columns(context),
+                  gap: 16,
+                  isLevel: true,
+                  children: tickets,
+                ),
+              );
+      }),
     );
   }
+
+  /// As many beside each other as were asked for, or two on a phone. Under large letters a ticket
+  /// has the whole row.
+  int _columns(BuildContext context) {
+    final settings = section.settings;
+    final asked = settings.forScreen(context, 'columns')?.clamp(1, 4) ??
+        (MediaQuery.sizeOf(context).width < 768
+            ? 2
+            : settings.integer('columns', 4).clamp(1, 4));
+
+    return MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 1 : asked;
+  }
+
+  /// Copying IS the interaction — a coupon a shopper has to retype is a coupon they abandon.
+  void _sayCopied(BuildContext context, _Coupon coupon) =>
+      showCustomSnackBarWidget(
+        '${getTranslated('coupon_code_copied', context) ?? 'Copied'}: ${coupon.code}',
+        context,
+      );
 
   List<_Coupon> _couponsFrom(dynamic data) {
     try {
@@ -945,9 +730,12 @@ class _CouponStrip extends StatelessWidget {
             final title = '${json['title'] ?? ''}'.trim();
             return _Coupon(
               code: code,
-              label: title.isNotEmpty && title != 'null'
-                  ? title
-                  : (type == 'percentage' ? '$discount%' : discount),
+              title: title.isEmpty || title == 'null' ? null : title,
+              isFreeDelivery: json['coupon_type'] == 'free_delivery',
+              isAPart: const {'percent', 'percentage'}.contains(type),
+              discount: double.tryParse(discount) ?? 0,
+              least: double.tryParse('${json['min_purchase'] ?? ''}') ?? 0,
+              until: DateTime.tryParse('${json['expire_date'] ?? ''}'),
             );
           })
           .where((coupon) => coupon.code.isNotEmpty && coupon.code != 'null')
@@ -959,9 +747,131 @@ class _CouponStrip extends StatelessWidget {
 }
 
 class _Coupon {
-  const _Coupon({required this.code, required this.label});
+  const _Coupon({
+    required this.code,
+    required this.title,
+    required this.isFreeDelivery,
+    required this.isAPart,
+    required this.discount,
+    required this.least,
+    required this.until,
+  });
+
   final String code;
-  final String label;
+  final String? title;
+  final bool isFreeDelivery;
+
+  /// Whether [discount] is a part of the price, in per cent, and not an amount of money.
+  final bool isAPart;
+  final double discount;
+
+  /// What must be bought for before it counts, or nothing.
+  final double least;
+  final DateTime? until;
+
+  String worth(BuildContext context) => isFreeDelivery
+      ? getTranslated('free_delivery', context) ?? ''
+      : isAPart
+          ? '${discount.truncate()}%'
+          : PriceConverter.convertPrice(context, discount);
+}
+
+/// One coupon: what it is worth in the light of its head, when it counts, and under the line it is
+/// torn along its code, which a tap copies.
+class _Ticket extends StatelessWidget {
+  const _Ticket(
+      {required this.coupon, required this.isWhole, required this.onCopied});
+
+  final _Coupon coupon;
+
+  /// Whether it is a plain card, with nothing to tear.
+  final bool isWhole;
+  final VoidCallback onCopied;
+
+  static const double _air = 9;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final foot = MediaQuery.textScalerOf(context).scale(48) + _air * 2;
+    final code = Padding(
+        padding: const EdgeInsets.all(_air),
+        child: AuraCode(coupon.code, onCopied: onCopied));
+
+    return isWhole
+        ? DecoratedBox(
+            decoration: PaneDecoration.of(look, kind: PaneKind.solid),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _said(context, look),
+                SizedBox(height: foot, child: code),
+              ],
+            ),
+          )
+        : AuraTicket.standing(
+            foot: code, footHeight: foot, child: _said(context, look));
+  }
+
+  Widget _said(BuildContext context, AuraLook look) {
+    final worth = coupon.worth(context);
+    final until = coupon.until;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: MediaQuery.textScalerOf(context).scale(46),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: AuraMoney.isAmount(worth)
+                  ? AuraMoney(worth, size: 36, color: look.garden.sandText)
+                  : Text(worth,
+                      style: textBold.copyWith(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: look.garden.sandText)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (coupon.title case final title?) ...[
+            Text(title,
+                textDirection: directionOf(title),
+                textAlign: beginningOf(context),
+                style: textBold.copyWith(
+                    fontSize: 14.5, height: 1.4, color: look.palette.text)),
+            const SizedBox(height: 6),
+          ],
+          if (coupon.least > 0)
+            _condition(look, getTranslated('minimum_purchase', context) ?? '',
+                PriceConverter.convertPrice(context, coupon.least)),
+          if (until != null)
+            _condition(
+                look,
+                getTranslated('valid_till', context) ?? '',
+                '${until.day} '
+                '${DateFormat('MMM', Localizations.localeOf(context).languageCode).format(until)} '
+                '${until.year}'),
+        ],
+      ),
+    );
+  }
+
+  /// What is asked, and under it where the line is too short how much: a figure is never broken off
+  /// its currency.
+  Widget _condition(AuraLook look, String asked, String howMuch) {
+    final letters = textRegular.copyWith(fontSize: 13, height: 1.5);
+    return Wrap(spacing: 5, children: [
+      Text(asked, style: letters.copyWith(color: look.palette.mutedText)),
+      Text(howMuch,
+          style: letters.copyWith(
+              color: look.palette.text, fontWeight: FontWeight.w700)),
+    ]);
+  }
 }
 
 /// The merchant's own markup, drawn by the script-free native HTML builder the app already ships
@@ -987,31 +897,3 @@ class _MerchantHtml extends StatelessWidget {
 }
 
 
-/// The coupon silhouette every marketplace taught shoppers: rounded card with two half-circle
-/// notches where a paper ticket would tear. The notch line separates the badge from the offer.
-class _TicketClipper extends CustomClipper<Path> {
-  const _TicketClipper({required this.radius, required this.notchCenter});
-
-  final double radius;
-
-  /// Distance from the leading edge to the tear line.
-  final double notchCenter;
-
-  @override
-  Path getClip(Size size) {
-    const notch = 5.0;
-    final card = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-          Offset.zero & size, Radius.circular(radius)));
-
-    final holes = Path()
-      ..addOval(Rect.fromCircle(center: Offset(notchCenter, 0), radius: notch))
-      ..addOval(Rect.fromCircle(center: Offset(notchCenter, size.height), radius: notch));
-
-    return Path.combine(PathOperation.difference, card, holes);
-  }
-
-  @override
-  bool shouldReclip(_TicketClipper oldClipper) =>
-      oldClipper.radius != radius || oldClipper.notchCenter != notchCenter;
-}
