@@ -1,38 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
+import 'package:syriapharmacy/common/page/aura_name.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/features/product_details/controllers/product_details_controller.dart';
+import 'package:syriapharmacy/features/product_details/widgets/leaflet.dart';
+import 'package:syriapharmacy/features/product_details/widgets/product_specification_widget.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// All that the shop writes about a product, on the leaflet out of its box, with the product standing on the upper edge.
 class SpecificationScreen extends StatelessWidget {
-  final String specification;
   const SpecificationScreen({super.key, required this.specification});
+
+  final String specification;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.symmetric(
-            horizontal: Dimensions.paddingSizeDefault),
-        child: Column(children: [
-          CustomAppBar(title: getTranslated('specification', context)),
-          Expanded(
-              child: Padding(
-            padding: EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-            child: SingleChildScrollView(
-              child: HtmlWidget(specification,
-                  textStyle: TextStyle(
-                      color: Theme.of(context).textTheme.bodyLarge?.color),
-                  onTapUrl: (String url) {
-                return launchUrl(Uri.parse(url),
-                    mode: LaunchMode.externalApplication);
-              }),
-            ),
-          )),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-        ]),
-      ),
+    final open = context.watch<ProductDetailsController>().productDetailsModel;
+    final product = open?.details == specification ? open : null;
+    final name = product?.name;
+
+    return AuraPage(
+      title: getTranslated('product_specification', context) ?? '',
+      slivers: [
+        if (name != null)
+          SliverToBoxAdapter(
+            child: _Product(name, photo: product?.thumbnailFullUrl?.path),
+          ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+              AuraPage.gutter, 0, AuraPage.gutter, 40),
+          sliver: SliverToBoxAdapter(
+            child: Leaflet(child: SpecificationWords(specification)),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _Product extends StatelessWidget {
+  const _Product(this.name, {required this.photo});
+
+  final String name;
+  final String? photo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(28, 4, 28, 0),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          AuraNiche(
+            width: 76,
+            height: 92,
+            child: CustomImageWidget(image: photo ?? ''),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: AuraName(
+                name,
+                maxLines: 3,
+                style: textBold.copyWith(
+                    fontSize: 16,
+                    height: 1.45,
+                    color: AuraLook.of(context).palette.text),
+              ),
+            ),
+          ),
+        ]),
+      );
 }

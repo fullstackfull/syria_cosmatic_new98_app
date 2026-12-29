@@ -4,6 +4,7 @@ import 'package:syriapharmacy/data/datasource/remote/dio/dio_client.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'dart:io';
 import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler.dart';
+import 'package:syriapharmacy/data/datasource/remote/upload.dart';
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/review/domain/models/review_body.dart';
 import 'package:syriapharmacy/features/review/domain/repositories/review_repository_interface.dart';
@@ -11,7 +12,7 @@ import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
-import 'package:syriapharmacy/helper/safe_send_helper.dart';
+
 class ReviewRepository implements ReviewRepositoryInterface {
   final DioClient dioClient;
   ReviewRepository({required this.dioClient});
@@ -40,6 +41,7 @@ class ReviewRepository implements ReviewRepositoryInterface {
       'Authorization':
           'Bearer ${Provider.of<AuthController>(Get.context!, listen: false).getUserToken()}'
     });
+    request.headers.addAll(dioClient.uploadHeaders);
     for (int index = 0; index < files.length; index++) {
       if (files[index].path.isNotEmpty) {
         request.files.add(http.MultipartFile(
@@ -71,8 +73,7 @@ class ReviewRepository implements ReviewRepositoryInterface {
     }
 
     log("Here is Body==> ${request.fields.toString()}===>");
-    // http.StreamedResponse response = await request.send();
-    http.StreamedResponse response = await safeSend(request, showSnackBar: false);
+    http.StreamedResponse response = await Upload.send(request);
     log("Here is Body==> ${request.fields.toString()}===> ${response.statusCode}/${response.stream.asBroadcastStream()}");
     return response;
   }

@@ -33,7 +33,7 @@ class _NewsScreenState extends State<NewsScreen> {
       backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.grey[50],
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: const Color(0xFFE91E63),
+        backgroundColor: const Color(0xFF063523),
         title: Text(
           (getTranslated('news', context) ?? 'news'),
           style: TextStyle(
@@ -55,7 +55,7 @@ class _NewsScreenState extends State<NewsScreen> {
           if (provider.isLoading) {
             return const Center(
               child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE91E63)),
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF063523)),
               ),
             );
           }
@@ -159,13 +159,13 @@ class _NewsCard extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE91E63).withValues(alpha: 0.1),
+                          color: const Color(0xFF063523).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           post.categoryName,
                           style: TextStyle(
-                            color: const Color(0xFFE91E63),
+                            color: const Color(0xFF063523),
                             fontSize: 10.fz,
                             fontWeight: FontWeight.bold,
                           ),

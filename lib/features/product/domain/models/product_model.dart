@@ -101,6 +101,12 @@ class Product {
   int? _minimumOrderQty;
   int? wishList;
   Brand? brand;
+
+  /// The number of its brand, which a list of products carries without the brand's name.
+  int? brandId;
+
+  /// The name of its category, where the answer holds it and not only the category's number.
+  String? categoryName;
   ImageFullUrl? digitalFileReadyFullUrl;
   List<DigitalVariation>? digitalVariation;
   ImageFullUrl? previewFileFullUrl;
@@ -258,6 +264,22 @@ class Product {
   List<Reviews>? get reviews => _reviews;
   String? get reviewsAvgRating => _reviewsAvgRating;
 
+  /// What customers gave it on average, or null where the shop did not say. Some of its lists send
+  /// every review in place of the average.
+  double? get averageRating {
+    final sent = double.tryParse(
+        _rating?.firstOrNull?.average ?? _reviewsAvgRating ?? '');
+    if (sent != null) return sent > 0 ? sent : null;
+
+    final given = [
+      for (final review in _reviews ?? const <Reviews>[])
+        if (review.rating case final stars?) stars,
+    ];
+    return given.isEmpty || given.length != _reviewCount
+        ? null
+        : given.reduce((all, stars) => all + stars) / given.length;
+  }
+
   Product.fromJson(Map<String, dynamic> json) {
     _id = json['id'];
     _addedBy = json['added_by'];
@@ -320,6 +342,18 @@ class Product {
         });
       }
     }
+    for (final found in json['color_images_full_url'] is List
+        ? json['color_images_full_url'] as List
+        : const []) {
+      final picture = found is Map ? found['image_name'] : null;
+      final path = picture is Map ? picture['path'] : null;
+      for (final color in _colors ?? const <ProductColors>[]) {
+        if (path is String &&
+            color.code?.toLowerCase() == '#${found['color']}'.toLowerCase()) {
+          color.picture = path;
+        }
+      }
+    }
     if (json['attributes'] != null && json['attributes'] != "null") {
       try {
         _attributes = json['attributes'].cast<String>();
@@ -352,14 +386,14 @@ class Product {
       }
     }
     if (json['unit_price'] != null) {
-      _unitPrice = json['unit_price'].toDouble();
+      _unitPrice = double.parse('${json['unit_price']}');
     }
     if (json['purchase_price'] != null) {
-      _purchasePrice = json['purchase_price'].toDouble();
+      _purchasePrice = double.parse('${json['purchase_price']}');
     }
 
     if (json['tax'] != null) {
-      _tax = json['tax'].toDouble();
+      _tax = double.parse('${json['tax']}');
     }
 
     if (json['tax_model'] != null) {
@@ -370,7 +404,7 @@ class Product {
 
     _taxType = json['tax_type'];
     if (json['discount'] != null) {
-      _discount = json['discount'].toDouble();
+      _discount = double.parse('${json['discount']}');
     }
     _discountType = json['discount_type'];
     _currentStock = json['current_stock'] ?? 0;
@@ -410,6 +444,8 @@ class Product {
       }
     }
     brand = json['brand'] != null ? Brand.fromJson(json['brand']) : null;
+    brandId = int.tryParse('${json['brand_id'] ?? ''}');
+    if (json['category'] case {'name': final String name}) categoryName = name;
     _thumbnailFullUrl = json['thumbnail_full_url'] != null
         ? ImageFullUrl.fromJson(json['thumbnail_full_url'])
         : null;
@@ -433,7 +469,7 @@ class Product {
         _reviews!.add(Reviews.fromJson(v));
       });
     }
-    _reviewsAvgRating = json['reviews_avg_rating'];
+    _reviewsAvgRating = json['reviews_avg_rating']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -457,19 +493,15 @@ class Product {
       data['images_full_url'] = _imagesFullUrl!.map((v) => v.toJson()).toList();
     }
     data['thumbnail'] = _thumbnail;
-    if (_thumbnailFullUrl != null) {
+    if (_thumbnailFullUrl != null)
       data['thumbnail_full_url'] = _thumbnailFullUrl!.toJson();
-    }
-    if (_colors != null) {
+    if (_colors != null)
       data['colors_formatted'] = _colors!.map((v) => v.toJson()).toList();
-    }
     data['attributes'] = _attributes;
-    if (_choiceOptions != null) {
+    if (_choiceOptions != null)
       data['choice_options'] = _choiceOptions!.map((v) => v.toJson()).toList();
-    }
-    if (_variation != null) {
+    if (_variation != null)
       data['variation'] = _variation!.map((v) => v.toJson()).toList();
-    }
     data['unit_price'] = _unitPrice;
     data['purchase_price'] = _purchasePrice;
     data['tax'] = _tax;
@@ -481,9 +513,8 @@ class Product {
     data['details'] = _details;
     data['created_at'] = _createdAt;
     data['updated_at'] = _updatedAt;
-    if (_rating != null) {
+    if (_rating != null)
       data['rating'] = _rating!.map((v) => v.toJson()).toList();
-    }
     data['shipping_cost'] = _shippingCost;
     data['multiply_qty'] = _isMultiPly;
     data['reviews_count'] = _reviewCount;
@@ -491,17 +522,15 @@ class Product {
     data['minimum_order_qty'] = _minimumOrderQty;
     data['wish_list_count'] = wishList;
     if (brand != null) data['brand'] = brand!.toJson();
-    if (digitalFileReadyFullUrl != null) {
+    if (brandId != null) data['brand_id'] = brandId;
+    if (digitalFileReadyFullUrl != null)
       data['digital_file_ready_full_url'] = digitalFileReadyFullUrl!.toJson();
-    }
-    if (previewFileFullUrl != null) {
+    if (previewFileFullUrl != null)
       data['preview_file_full_url'] = previewFileFullUrl!.toJson();
-    }
     if (clearanceSale != null) data['clearance_sale'] = clearanceSale!.toJson();
     data['status'] = _status;
-    if (_reviews != null) {
+    if (_reviews != null)
       data['reviews'] = _reviews!.map((v) => v.toJson()).toList();
-    }
     data['reviews_avg_rating'] = _reviewsAvgRating;
     return data;
   }
@@ -510,7 +539,10 @@ class Product {
 class CategoryIds {
   int? _position;
 
-  CategoryIds({int? position}) {
+  /// The department itself. Older rows of the shop hold it as text.
+  int? id;
+
+  CategoryIds({int? position, this.id}) {
     _position = position;
   }
 
@@ -518,16 +550,20 @@ class CategoryIds {
 
   CategoryIds.fromJson(Map<String, dynamic> json) {
     _position = json['position'];
+    id = int.tryParse('${json['id'] ?? ''}');
   }
 
   Map<String, dynamic> toJson() {
-    return {'position': _position};
+    return {'position': _position, if (id != null) 'id': '$id'};
   }
 }
 
 class ProductColors {
   String? _name;
   String? _code;
+
+  /// The address of the product's own photo in this colour, where the shop has one.
+  String? picture;
 
   ProductColors({String? name, String? code}) {
     _name = name;
@@ -595,7 +631,7 @@ class Variation {
 
   Variation.fromJson(Map<String, dynamic> json) {
     _type = json['type'];
-    _price = json['price'].toDouble();
+    _price = double.parse('${json['price']}');
     _sku = json['sku'];
     _qty = json['qty'];
   }

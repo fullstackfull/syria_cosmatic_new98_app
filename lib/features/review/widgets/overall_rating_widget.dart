@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/localization/counted_words.dart';
+import 'package:syriapharmacy/theme/custom_theme_colors.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
 
+/// What all reviews together come to: the average written large, and beside it how many gave each
+/// number of stars.
 class OverallRatingWidget extends StatelessWidget {
-  final double averageRating;
-  final int totalReviews;
-  final int fiveStar;
-  final int fourStar;
-  final int threeStar;
-  final int twoStar;
-  final int oneStar;
-
   const OverallRatingWidget({
     super.key,
     required this.averageRating,
@@ -24,122 +19,86 @@ class OverallRatingWidget extends StatelessWidget {
     required this.oneStar,
   });
 
+  final double averageRating;
+  final int totalReviews;
+  final int fiveStar;
+  final int fourStar;
+  final int threeStar;
+  final int twoStar;
+  final int oneStar;
+
   @override
   Widget build(BuildContext context) {
-    final List<MapEntry<int, int>> starData = [
-      MapEntry(5, fiveStar),
-      MapEntry(4, fourStar),
-      MapEntry(3, threeStar),
-      MapEntry(2, twoStar),
-      MapEntry(1, oneStar),
-    ];
+    final look = AuraLook.of(context);
+    final given = [fiveStar, fourStar, threeStar, twoStar, oneStar];
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimensions.paddingSizeDefault,
-        vertical: Dimensions.paddingSizeLarge,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        border: Border.all(
-          color: Theme.of(context).hintColor.withValues(alpha: 0.12),
+    return Row(children: [
+      Column(children: [
+        Text(averageRating.toStringAsFixed(1),
+            style: look
+                .figure(58, color: look.palette.text)
+                .copyWith(height: 1.05)),
+        const SizedBox(height: 6),
+        RatingBarIndicator(
+          rating: averageRating,
+          itemBuilder: (_, __) =>
+              Icon(Icons.star_rounded, color: BrandColors.star),
+          unratedColor: look.garden.strongLine,
+          itemSize: 18,
         ),
+        const SizedBox(height: 6),
+        Text(countedWords(context, totalReviews, 'ratings'),
+            style: textMedium.copyWith(
+                fontSize: 14, color: look.palette.mutedText)),
+      ]),
+      const SizedBox(width: 26),
+      Expanded(
+        child: Column(children: [
+          for (final (index, count) in given.indexed)
+            _Given(stars: 5 - index, count: count, of: totalReviews),
+        ]),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Progress bars on the start side
-          Expanded(
-            flex: 3,
-            child: Column(
-              children: starData.map((entry) {
-                final percent =
-                    totalReviews > 0 ? entry.value / totalReviews : 0.0;
-                return _buildBar(context, star: entry.key, percent: percent);
-              }).toList(),
-            ),
-          ),
-
-          const SizedBox(width: Dimensions.paddingSizeDefault),
-
-          // Divider
-          Container(
-              width: 1,
-              height: 100,
-              color: Theme.of(context).hintColor.withValues(alpha: 0.15)),
-
-          const SizedBox(width: Dimensions.paddingSizeDefault),
-
-          // Score on the end side
-          SizedBox(
-            width: 90,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  averageRating.toStringAsFixed(1),
-                  style: textBold.copyWith(
-                    fontSize: 40,
-                    color: Colors.amber.shade700,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                RatingBarIndicator(
-                  rating: averageRating,
-                  itemBuilder: (context, _) =>
-                      const Icon(Icons.star_rounded, color: Colors.amber),
-                  unratedColor: Colors.amber.withValues(alpha: 0.25),
-                  itemCount: 5,
-                  itemSize: 14,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  "$totalReviews ${getTranslated('ratings', context) ?? 'ratings'}",
-                  style: titilliumRegular.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall,
-                    color: Theme.of(context).hintColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    ]);
   }
+}
 
-  Widget _buildBar(BuildContext context,
-      {required int star, required double percent}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Text(
-            '$star',
-            style: titilliumRegular.copyWith(
-              fontSize: Dimensions.fontSizeExtraSmall,
-              color: Theme.of(context).hintColor,
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(Icons.star_rounded, size: 10, color: Colors.amber),
-          const SizedBox(width: 6),
+class _Given extends StatelessWidget {
+  const _Given({required this.stars, required this.count, required this.of});
+
+  final int stars;
+  final int count;
+  final int of;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final style =
+        look.figure(14, color: look.palette.mutedText).copyWith(height: 1.2);
+
+    return Semantics(
+      label: '$stars: $count',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          SizedBox(width: 14, child: Text('$stars', style: style)),
+          const SizedBox(width: 8),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(3),
               child: LinearProgressIndicator(
-                value: percent,
-                minHeight: 5,
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
-                backgroundColor: Color(0xFFF0F0F0),
-              ),
+                  value: of > 0 ? count / of : 0,
+                  minHeight: 5,
+                  color: BrandColors.star,
+                  backgroundColor: look.garden.line),
             ),
           ),
-        ],
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 30,
+            child: Text('$count', textAlign: TextAlign.end, style: style),
+          ),
+        ]),
       ),
     );
   }

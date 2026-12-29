@@ -152,24 +152,20 @@ class HealthDatabaseHelper {
     double score = 0.0; // Starts at 0% when no metrics are tracked
 
     // Water: Goal 2500ml -> up to 25 pts
-    if (water >= 2500) {
-      score += 25;
-    } else if (water > 0) score += (water / 2500) * 25;
+    if (water >= 2500) score += 25;
+    else if (water > 0) score += (water / 2500) * 25;
 
     // Sleep: Goal 7-8 hrs -> up to 25 pts
-    if (sleep >= 7) {
-      score += 25;
-    } else if (sleep > 0) score += (sleep / 7) * 25;
+    if (sleep >= 7) score += 25;
+    else if (sleep > 0) score += (sleep / 7) * 25;
 
     // Mood: Goal 7-10 -> up to 25 pts
-    if (mood >= 7) {
-      score += 25;
-    } else if (mood > 0) score += (mood / 10) * 25;
+    if (mood >= 7) score += 25;
+    else if (mood > 0) score += (mood / 10) * 25;
 
     // Steps: Goal 8000 -> up to 25 pts
-    if (steps >= 8000) {
-      score += 25;
-    } else if (steps > 0) score += (steps / 8000) * 25;
+    if (steps >= 8000) score += 25;
+    else if (steps > 0) score += (steps / 8000) * 25;
 
     score = score.clamp(0, 100);
 
