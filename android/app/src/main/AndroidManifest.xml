@@ -187,14 +187,6 @@
                 <data android:pathPrefix="/sy/brand/" />
                 <data android:pathPrefix="/sy/products" />
                 <data android:pathPrefix="/sy/go/" />
-                <data android:pathPattern="/sy" />
-                <data android:pathPrefix="/sy/track-order" />
-                <data android:pathPrefix="/sy/referral-login" />
-                <data android:pathPrefix="/sy/product/" />
-                <data android:pathPrefix="/sy/vendor-shop/" />
-                <data android:pathPrefix="/sy/brand/" />
-                <data android:pathPrefix="/sy/products" />
-                <data android:pathPrefix="/sy/go/" />
             </intent-filter>
 
         </activity>
