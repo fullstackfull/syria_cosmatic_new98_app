@@ -61,11 +61,13 @@ jobs:
           php-version: '8.3'
           extensions: curl, dom, fileinfo, gd, intl, json, libxml, mbstring, mysqli, openssl, pdo_mysql, pdo_sqlite, sqlite3, zip, bcmath, exif
           coverage: none
-      - name: The server's packages (its example file carries a throwaway key; no secret is used)
+      - name: The server's packages (with a throwaway key made here; no secret is used)
         working-directory: ../aura
         run: |
           composer install --no-interaction --no-progress --prefer-dist --no-scripts
           cp .env.example .env
+          # The example file of this shop has an empty key, and a server without one answers 500 to most questions of the app.
+          sed -i "s|^APP_KEY=$|APP_KEY=base64:$(head -c 32 /dev/urandom | base64)|" .env
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.0'
