@@ -1,1741 +1,265 @@
-// import 'package:flutter/cupertino.dart';
-// import 'package:flutter/material.dart';
-// import 'package:flutter_animate/flutter_animate.dart';
-// import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
-// import 'package:syriapharmacy/features/address/controllers/address_controller.dart';
-// import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-// import 'package:syriapharmacy/features/checkout/controllers/checkout_controller.dart';
-// import 'package:syriapharmacy/features/checkout/widgets/create_account_widget.dart';
-// import 'package:syriapharmacy/helper/route_healper.dart';
-// import 'package:syriapharmacy/localization/language_constrants.dart';
-// import 'package:syriapharmacy/utill/custom_themes.dart';
-// import 'package:syriapharmacy/utill/dimensions.dart';
-// import 'package:syriapharmacy/utill/images.dart';
-// import 'package:provider/provider.dart';
-//
-// class ShippingDetailsWidget extends StatefulWidget {
-//   final bool hasPhysical;
-//   final bool billingAddress;
-//   final GlobalKey<FormState> passwordFormKey;
-//
-//   const ShippingDetailsWidget(
-//       {super.key,
-//       required this.hasPhysical,
-//       required this.billingAddress,
-//       required this.passwordFormKey});
-//
-//   @override
-//   State<ShippingDetailsWidget> createState() => _ShippingDetailsWidgetState();
-// }
-//
-// class _ShippingDetailsWidgetState extends State<ShippingDetailsWidget> {
-//   @override
-//   Widget build(BuildContext context) {
-//     bool isGuestMode =
-//         !Provider.of<AuthController>(context, listen: false).isLoggedIn();
-//     return Consumer<CheckoutController>(
-//         builder: (context, shippingProvider, _) {
-//       if (shippingProvider.sameAsBilling && !widget.hasPhysical) {
-//         shippingProvider.setSameAsBilling(isUpdate: false);
-//       }
-//
-//       return Consumer<AddressController>(
-//         builder: (context, locationProvider, _) {
-//           return Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 if (widget.hasPhysical)
-//                   Container(
-//                     margin: const EdgeInsets.symmetric(
-//                         horizontal: Dimensions.paddingSizeDefault,
-//                         vertical: Dimensions.paddingSizeExtraSmall),
-//                     decoration: BoxDecoration(
-//                       color: Theme.of(context).cardColor,
-//                       borderRadius: BorderRadius.circular(20),
-//                       border: Border.all(
-//                           color: Theme.of(context)
-//                               .primaryColor
-//                               .withValues(alpha: 0.08),
-//                           width: 1.2),
-//                       boxShadow: [
-//                         BoxShadow(
-//                           color: Colors.black.withValues(alpha: 0.03),
-//                           blurRadius: 15,
-//                           offset: const Offset(0, 5),
-//                         )
-//                       ],
-//                     ),
-//                     child: Column(
-//                         crossAxisAlignment: CrossAxisAlignment.start,
-//                         children: [
-//                           Padding(
-//                             padding: const EdgeInsets.all(
-//                                 Dimensions.paddingSizeDefault),
-//                             child: Row(
-//                                 mainAxisAlignment: MainAxisAlignment.start,
-//                                 crossAxisAlignment: CrossAxisAlignment.center,
-//                                 children: [
-//                                   Expanded(
-//                                     child: Row(
-//                                       children: [
-//                                         Container(
-//                                           padding: const EdgeInsets.all(8),
-//                                           decoration: BoxDecoration(
-//                                             color: Theme.of(context)
-//                                                 .primaryColor
-//                                                 .withValues(alpha: 0.08),
-//                                             shape: BoxShape.circle,
-//                                           ),
-//                                           child: CustomAssetImageWidget(
-//                                               Images.deliveryTo,
-//                                               height: 20,
-//                                               width: 20,
-//                                               color: Theme.of(context)
-//                                                   .primaryColor),
-//                                         ),
-//                                         const SizedBox(
-//                                             width: Dimensions.paddingSizeSmall),
-//                                         Text(
-//                                           '${getTranslated('delivery_to', context)}',
-//                                           style: textBold.copyWith(
-//                                             fontSize: Dimensions.fontSizeLarge,
-//                                             color: Theme.of(context)
-//                                                 .textTheme
-//                                                 .bodyLarge
-//                                                 ?.color,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                   ),
-//                                   InkWell(
-//                                     onTap: () {
-//                                       RouterHelper.getSavedAddressListRoute(
-//                                           fromGuest: isGuestMode);
-//                                     },
-//                                     borderRadius: BorderRadius.circular(30),
-//                                     child: Container(
-//                                       padding: const EdgeInsets.all(8),
-//                                       decoration: BoxDecoration(
-//                                         color: Theme.of(context)
-//                                             .primaryColor
-//                                             .withValues(alpha: 0.08),
-//                                         shape: BoxShape.circle,
-//                                       ),
-//                                       child: Image.asset(Images.edit,
-//                                           scale: 3,
-//                                           color:
-//                                               Theme.of(context).primaryColor),
-//                                     ),
-//                                   ),
-//                                 ]),
-//                           ),
-//                           const Divider(height: 1, thickness: 0.5),
-//                           if (shippingProvider.addressIndex != null &&
-//                               locationProvider.addressList != null &&
-//                               locationProvider.addressList!.isNotEmpty)
-//                             Container(
-//                               margin: const EdgeInsets.all(
-//                                   Dimensions.paddingSizeDefault),
-//                               padding: const EdgeInsets.all(
-//                                   Dimensions.paddingSizeDefault),
-//                               decoration: BoxDecoration(
-//                                 borderRadius: BorderRadius.circular(16),
-//                                 color: Theme.of(context)
-//                                     .primaryColor
-//                                     .withValues(alpha: 0.03),
-//                                 border: Border.all(
-//                                     color: Theme.of(context)
-//                                         .primaryColor
-//                                         .withValues(alpha: 0.05),
-//                                     width: 1.2),
-//                               ),
-//                               child: Column(
-//                                   crossAxisAlignment: CrossAxisAlignment.start,
-//                                   children: [
-//                                     Row(
-//                                       children: [
-//                                         Icon(Icons.person_outline_rounded,
-//                                             color:
-//                                                 Theme.of(context).primaryColor,
-//                                             size: 18),
-//                                         const SizedBox(
-//                                             width: Dimensions
-//                                                 .paddingSizeExtraSmall),
-//                                         Expanded(
-//                                           child: Text(
-//                                             locationProvider
-//                                                     .addressList![
-//                                                         shippingProvider
-//                                                             .addressIndex!]
-//                                                     .contactPersonName ??
-//                                                 '',
-//                                             style: textBold.copyWith(
-//                                                 fontSize:
-//                                                     Dimensions.fontSizeDefault,
-//                                                 color: Theme.of(context)
-//                                                     .textTheme
-//                                                     .bodyLarge
-//                                                     ?.color),
-//                                             maxLines: 1,
-//                                             overflow: TextOverflow.ellipsis,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                     const SizedBox(
-//                                         height: Dimensions.paddingSizeSmall),
-//                                     Row(
-//                                       children: [
-//                                         Icon(Icons.phone_outlined,
-//                                             color:
-//                                                 Theme.of(context).primaryColor,
-//                                             size: 18),
-//                                         const SizedBox(
-//                                             width: Dimensions
-//                                                 .paddingSizeExtraSmall),
-//                                         Expanded(
-//                                           child: Text(
-//                                             locationProvider
-//                                                     .addressList![
-//                                                         shippingProvider
-//                                                             .addressIndex!]
-//                                                     .phone ??
-//                                                 '',
-//                                             style: textMedium.copyWith(
-//                                                 fontSize:
-//                                                     Dimensions.fontSizeDefault,
-//                                                 color: Theme.of(context)
-//                                                     .textTheme
-//                                                     .bodyLarge
-//                                                     ?.color),
-//                                             maxLines: 1,
-//                                             overflow: TextOverflow.ellipsis,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                     const Divider(
-//                                         height: Dimensions.paddingSizeLarge,
-//                                         thickness: 0.5),
-//                                     Row(
-//                                       children: [
-//                                         Icon(Icons.location_on_outlined,
-//                                             color:
-//                                                 Theme.of(context).primaryColor,
-//                                             size: 18),
-//                                         const SizedBox(
-//                                             width: Dimensions
-//                                                 .paddingSizeExtraSmall),
-//                                         Container(
-//                                           padding: const EdgeInsets.symmetric(
-//                                               horizontal: 8, vertical: 2),
-//                                           decoration: BoxDecoration(
-//                                             color: Theme.of(context)
-//                                                 .primaryColor
-//                                                 .withValues(alpha: 0.1),
-//                                             borderRadius:
-//                                                 BorderRadius.circular(6),
-//                                           ),
-//                                           child: Text(
-//                                             locationProvider
-//                                                     .addressList![
-//                                                         shippingProvider
-//                                                             .addressIndex!]
-//                                                     .addressType ??
-//                                                 '',
-//                                             style: textBold.copyWith(
-//                                                 fontSize:
-//                                                     Dimensions.fontSizeSmall,
-//                                                 color: Theme.of(context)
-//                                                     .primaryColor),
-//                                           ),
-//                                         ),
-//                                         const SizedBox(
-//                                             width: Dimensions.paddingSizeSmall),
-//                                         Expanded(
-//                                           child: Text(
-//                                             locationProvider
-//                                                     .addressList![
-//                                                         shippingProvider
-//                                                             .addressIndex!]
-//                                                     .address ??
-//                                                 '',
-//                                             style: textRegular.copyWith(
-//                                                 fontSize:
-//                                                     Dimensions.fontSizeDefault,
-//                                                 color: Theme.of(context)
-//                                                     .textTheme
-//                                                     .bodyLarge
-//                                                     ?.color,
-//                                                 overflow:
-//                                                     TextOverflow.ellipsis),
-//                                             maxLines: 2,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                   ]),
-//                             )
-//                           else
-//                             Padding(
-//                               padding: const EdgeInsets.all(
-//                                   Dimensions.paddingSizeDefault),
-//                               child: InkWell(
-//                                 onTap: () {
-//                                   RouterHelper.getSavedAddressListRoute(
-//                                       fromGuest: isGuestMode);
-//                                 },
-//                                 borderRadius: BorderRadius.circular(16),
-//                                 child: Container(
-//                                   padding: const EdgeInsets.all(
-//                                       Dimensions.paddingSizeLarge),
-//                                   decoration: BoxDecoration(
-//                                     color: Theme.of(context)
-//                                         .primaryColor
-//                                         .withValues(alpha: 0.02),
-//                                     borderRadius: BorderRadius.circular(16),
-//                                     border: Border.all(
-//                                       color: Theme.of(context)
-//                                           .primaryColor
-//                                           .withValues(alpha: 0.25),
-//                                       width: 1.5,
-//                                       style: BorderStyle.solid,
-//                                     ),
-//                                   ),
-//                                   child: Row(
-//                                     mainAxisAlignment: MainAxisAlignment.center,
-//                                     children: [
-//                                       Icon(
-//                                         Icons.add_circle_outline_rounded,
-//                                         color: Theme.of(context).primaryColor,
-//                                         size: 24,
-//                                       ),
-//                                       const SizedBox(
-//                                         width: Dimensions.paddingSizeSmall,
-//                                       ),
-//                                       Flexible(
-//                                         child: FittedBox(
-//                                           fit: BoxFit.scaleDown,
-//                                           child: Text(
-//                                             getTranslated(
-//                                               'please_set_your_delivery_info',
-//                                               context,
-//                                             ) ??
-//                                                 '',
-//                                             style: textBold.copyWith(
-//                                               color: Theme.of(context).primaryColor,
-//                                               fontSize: Dimensions.fontSizeDefault,
-//                                             ),
-//                                             maxLines: 1,
-//                                             softWrap: false,
-//                                           ),
-//                                         ),
-//                                       ),
-//                                     ],
-//                                   )
-//                                 ),
-//                               ),
-//                             ),
-//                         ]),
-//                   )
-//                       .animate()
-//                       .fadeIn(duration: 350.ms)
-//                       .slideX(begin: -0.05, end: 0, curve: Curves.easeOutQuad),
-//                 SizedBox(
-//                     height:
-//                         widget.hasPhysical ? Dimensions.paddingSizeSmall : 0),
-//                 isGuestMode
-//                     ? (widget.hasPhysical
-//                         ? CreateAccountWidget(formKey: widget.passwordFormKey)
-//                         : const SizedBox())
-//                     : const SizedBox(),
-//                 isGuestMode
-//                     ? const SizedBox(height: Dimensions.paddingSizeSmall)
-//                     : const SizedBox(),
-//                 if (widget.billingAddress || shippingProvider.sameAsBilling)
-//                   Container(
-//                     margin: const EdgeInsets.symmetric(
-//                         horizontal: Dimensions.paddingSizeDefault,
-//                         vertical: Dimensions.paddingSizeExtraSmall),
-//                     decoration: BoxDecoration(
-//                       color: Theme.of(context).cardColor,
-//                       borderRadius: BorderRadius.circular(20),
-//                       border: Border.all(
-//                           color: Theme.of(context)
-//                               .primaryColor
-//                               .withValues(alpha: 0.08),
-//                           width: 1.2),
-//                       boxShadow: [
-//                         BoxShadow(
-//                           color: Colors.black.withValues(alpha: 0.03),
-//                           blurRadius: 15,
-//                           offset: const Offset(0, 5),
-//                         )
-//                       ],
-//                     ),
-//                     child: Column(
-//                         crossAxisAlignment: CrossAxisAlignment.start,
-//                         children: [
-//                           Padding(
-//                             padding: const EdgeInsets.all(
-//                                 Dimensions.paddingSizeDefault),
-//                             child: Row(
-//                                 mainAxisAlignment: MainAxisAlignment.start,
-//                                 crossAxisAlignment: CrossAxisAlignment.center,
-//                                 children: [
-//                                   Expanded(
-//                                     child: Row(
-//                                       children: [
-//                                         Container(
-//                                           padding: const EdgeInsets.all(8),
-//                                           decoration: BoxDecoration(
-//                                             color: Theme.of(context)
-//                                                 .primaryColor
-//                                                 .withValues(alpha: 0.08),
-//                                             shape: BoxShape.circle,
-//                                           ),
-//                                           child: CustomAssetImageWidget(
-//                                               Images.billingTo,
-//                                               height: 20,
-//                                               width: 20,
-//                                               color: Theme.of(context)
-//                                                   .primaryColor),
-//                                         ),
-//                                         const SizedBox(
-//                                             width: Dimensions.paddingSizeSmall),
-//                                         Text(
-//                                           '${getTranslated('billing_to', context)}',
-//                                           style: textBold.copyWith(
-//                                             fontSize: Dimensions.fontSizeLarge,
-//                                             color: Theme.of(context)
-//                                                 .textTheme
-//                                                 .bodyLarge
-//                                                 ?.color,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                   ),
-//                                   if (widget.hasPhysical &&
-//                                       widget.billingAddress)
-//                                     Container(
-//                                       padding: const EdgeInsets.symmetric(
-//                                           horizontal: 10, vertical: 6),
-//                                       decoration: BoxDecoration(
-//                                         borderRadius: BorderRadius.circular(12),
-//                                         color: Theme.of(context)
-//                                             .primaryColor
-//                                             .withValues(alpha: 0.05),
-//                                       ),
-//                                       child: InkWell(
-//                                         highlightColor: Colors.transparent,
-//                                         focusColor: Colors.transparent,
-//                                         splashColor: Colors.transparent,
-//                                         onTap: () =>
-//                                             shippingProvider.setSameAsBilling(),
-//                                         child: Row(
-//                                             mainAxisAlignment:
-//                                                 MainAxisAlignment.end,
-//                                             children: [
-//                                               AnimatedContainer(
-//                                                 duration: const Duration(
-//                                                     milliseconds: 200),
-//                                                 width: 18,
-//                                                 height: 18,
-//                                                 alignment: Alignment.center,
-//                                                 decoration: BoxDecoration(
-//                                                   border: Border.all(
-//                                                       color: Theme.of(context)
-//                                                           .primaryColor,
-//                                                       width: 1.5),
-//                                                   borderRadius:
-//                                                       BorderRadius.circular(4),
-//                                                   color: shippingProvider
-//                                                           .sameAsBilling
-//                                                       ? Theme.of(context)
-//                                                           .primaryColor
-//                                                       : Colors.transparent,
-//                                                 ),
-//                                                 child: Icon(
-//                                                   CupertinoIcons.checkmark_alt,
-//                                                   size: 14,
-//                                                   color: shippingProvider
-//                                                           .sameAsBilling
-//                                                       ? Colors.white
-//                                                       : Colors.transparent,
-//                                                 ),
-//                                               ),
-//                                               const SizedBox(
-//                                                   width: Dimensions
-//                                                       .paddingSizeExtraSmall),
-//                                               Text(
-//                                                 getTranslated(
-//                                                     'same_as_delivery',
-//                                                     context)!,
-//                                                 style: textMedium.copyWith(
-//                                                     fontSize: Dimensions
-//                                                         .fontSizeSmall,
-//                                                     color: Theme.of(context)
-//                                                         .textTheme
-//                                                         .bodyLarge
-//                                                         ?.color),
-//                                               )
-//                                             ]),
-//                                       ),
-//                                     ),
-//                                   if (!shippingProvider.sameAsBilling) ...[
-//                                     const SizedBox(
-//                                         width: Dimensions.paddingSizeSmall),
-//                                     InkWell(
-//                                       onTap: () => RouterHelper
-//                                           .getSavedBillingAddressListRoute(
-//                                               fromGuest: isGuestMode),
-//                                       borderRadius: BorderRadius.circular(30),
-//                                       child: Container(
-//                                         padding: const EdgeInsets.all(8),
-//                                         decoration: BoxDecoration(
-//                                           color: Theme.of(context)
-//                                               .primaryColor
-//                                               .withValues(alpha: 0.08),
-//                                           shape: BoxShape.circle,
-//                                         ),
-//                                         child: Image.asset(Images.edit,
-//                                             scale: 3,
-//                                             color:
-//                                                 Theme.of(context).primaryColor),
-//                                       ),
-//                                     ),
-//                                   ],
-//                                 ]),
-//                           ),
-//                           if (!shippingProvider.sameAsBilling) ...[
-//                             const Divider(height: 1, thickness: 0.5),
-//                             if (shippingProvider.billingAddressIndex != null &&
-//                                 (locationProvider.addressList?.isNotEmpty ??
-//                                     false))
-//                               Container(
-//                                 margin: const EdgeInsets.all(
-//                                     Dimensions.paddingSizeDefault),
-//                                 padding: const EdgeInsets.all(
-//                                     Dimensions.paddingSizeDefault),
-//                                 decoration: BoxDecoration(
-//                                   borderRadius: BorderRadius.circular(16),
-//                                   color: Theme.of(context)
-//                                       .primaryColor
-//                                       .withValues(alpha: 0.03),
-//                                   border: Border.all(
-//                                       color: Theme.of(context)
-//                                           .primaryColor
-//                                           .withValues(alpha: 0.05),
-//                                       width: 1.2),
-//                                 ),
-//                                 child: Column(
-//                                     crossAxisAlignment:
-//                                         CrossAxisAlignment.start,
-//                                     children: [
-//                                       Row(
-//                                         mainAxisAlignment:
-//                                             MainAxisAlignment.spaceBetween,
-//                                         children: [
-//                                           Expanded(
-//                                             child: Row(
-//                                               mainAxisSize: MainAxisSize.min,
-//                                               children: [
-//                                                 Text(
-//                                                   '${getTranslated('name', context)} : ',
-//                                                   style: textMedium.copyWith(
-//                                                       fontSize: Dimensions
-//                                                           .fontSizeDefault,
-//                                                       color: Theme.of(context)
-//                                                           .textTheme
-//                                                           .bodySmall
-//                                                           ?.color),
-//                                                 ),
-//                                                 Expanded(
-//                                                   child: Text(
-//                                                     locationProvider
-//                                                             .addressList![
-//                                                                 shippingProvider
-//                                                                     .billingAddressIndex!]
-//                                                             .contactPersonName ??
-//                                                         '',
-//                                                     style: textBold.copyWith(
-//                                                         fontSize: Dimensions
-//                                                             .fontSizeDefault,
-//                                                         color: Theme.of(context)
-//                                                             .textTheme
-//                                                             .bodyLarge
-//                                                             ?.color,
-//                                                         overflow: TextOverflow
-//                                                             .ellipsis),
-//                                                     maxLines: 1,
-//                                                   ),
-//                                                 ),
-//                                               ],
-//                                             ),
-//                                           ),
-//                                           Expanded(
-//                                             child: Row(
-//                                               mainAxisSize: MainAxisSize.min,
-//                                               children: [
-//                                                 Text(
-//                                                   '${getTranslated('phone', context)} : ',
-//                                                   style: textMedium.copyWith(
-//                                                       fontSize: Dimensions
-//                                                           .fontSizeDefault,
-//                                                       color: Theme.of(context)
-//                                                           .textTheme
-//                                                           .bodySmall
-//                                                           ?.color),
-//                                                 ),
-//                                                 Expanded(
-//                                                   child: Text(
-//                                                     locationProvider
-//                                                             .addressList![
-//                                                                 shippingProvider
-//                                                                     .billingAddressIndex!]
-//                                                             .phone ??
-//                                                         '',
-//                                                     style: textBold.copyWith(
-//                                                         fontSize: Dimensions
-//                                                             .fontSizeDefault,
-//                                                         color: Theme.of(context)
-//                                                             .textTheme
-//                                                             .bodyLarge
-//                                                             ?.color,
-//                                                         overflow: TextOverflow
-//                                                             .ellipsis),
-//                                                     maxLines: 1,
-//                                                   ),
-//                                                 ),
-//                                               ],
-//                                             ),
-//                                           ),
-//                                         ],
-//                                       ),
-//                                       const Divider(
-//                                           height: Dimensions.paddingSizeLarge,
-//                                           thickness: 0.5),
-//                                       Row(
-//                                         children: [
-//                                           Icon(Icons.location_on_outlined,
-//                                               color: Theme.of(context)
-//                                                   .primaryColor,
-//                                               size: 18),
-//                                           const SizedBox(
-//                                               width: Dimensions
-//                                                   .paddingSizeExtraSmall),
-//                                           Container(
-//                                             padding: const EdgeInsets.symmetric(
-//                                                 horizontal: 8, vertical: 2),
-//                                             decoration: BoxDecoration(
-//                                               color: Theme.of(context)
-//                                                   .primaryColor
-//                                                   .withValues(alpha: 0.1),
-//                                               borderRadius:
-//                                                   BorderRadius.circular(6),
-//                                             ),
-//                                             child: Text(
-//                                               locationProvider
-//                                                       .addressList![shippingProvider
-//                                                           .billingAddressIndex!]
-//                                                       .addressType ??
-//                                                   '',
-//                                               style: textBold.copyWith(
-//                                                   fontSize:
-//                                                       Dimensions.fontSizeSmall,
-//                                                   color: Theme.of(context)
-//                                                       .primaryColor),
-//                                             ),
-//                                           ),
-//                                           const SizedBox(
-//                                               width:
-//                                                   Dimensions.paddingSizeSmall),
-//                                           Expanded(
-//                                             child: Text(
-//                                               locationProvider
-//                                                       .addressList![shippingProvider
-//                                                           .billingAddressIndex!]
-//                                                       .address ??
-//                                                   '',
-//                                               style: textRegular.copyWith(
-//                                                   fontSize: Dimensions
-//                                                       .fontSizeDefault,
-//                                                   color: Theme.of(context)
-//                                                       .textTheme
-//                                                       .bodyLarge
-//                                                       ?.color,
-//                                                   overflow:
-//                                                       TextOverflow.ellipsis),
-//                                               maxLines: 2,
-//                                             ),
-//                                           ),
-//                                         ],
-//                                       ),
-//                                     ]),
-//                               )
-//                             else
-//                               Padding(
-//                                 padding: const EdgeInsets.all(
-//                                     Dimensions.paddingSizeDefault),
-//                                 child: InkWell(
-//                                   onTap: () => RouterHelper
-//                                       .getSavedBillingAddressListRoute(
-//                                           fromGuest: isGuestMode),
-//                                   borderRadius: BorderRadius.circular(16),
-//                                   child: Container(
-//                                     padding: const EdgeInsets.all(
-//                                         Dimensions.paddingSizeLarge),
-//                                     decoration: BoxDecoration(
-//                                       color: Theme.of(context)
-//                                           .primaryColor
-//                                           .withValues(alpha: 0.02),
-//                                       borderRadius: BorderRadius.circular(16),
-//                                       border: Border.all(
-//                                         color: Theme.of(context)
-//                                             .primaryColor
-//                                             .withValues(alpha: 0.25),
-//                                         width: 1.5,
-//                                         style: BorderStyle.solid,
-//                                       ),
-//                                     ),
-//                                     child: Row(
-//                                       mainAxisAlignment:
-//                                           MainAxisAlignment.center,
-//                                       children: [
-//                                         Icon(Icons.add_circle_outline_rounded,
-//                                             color:
-//                                                 Theme.of(context).primaryColor,
-//                                             size: 24),
-//                                         const SizedBox(
-//                                             width: Dimensions.paddingSizeSmall),
-//                                         Text(
-//                                           getTranslated(
-//                                                   'please_set_your_billing_info',
-//                                                   context) ??
-//                                               '',
-//                                           style: textBold.copyWith(
-//                                             color:
-//                                                 Theme.of(context).primaryColor,
-//                                             fontSize:
-//                                                 Dimensions.fontSizeDefault,
-//                                           ),
-//                                         ),
-//                                       ],
-//                                     ),
-//                                   ),
-//                                 ),
-//                               ),
-//                           ],
-//                         ]),
-//                   )
-//                       .animate()
-//                       .fadeIn(duration: 350.ms)
-//                       .slideX(begin: 0.05, end: 0, curve: Curves.easeOutQuad),
-//                 isGuestMode
-//                     ? (!widget.hasPhysical
-//                         ? CreateAccountWidget(formKey: widget.passwordFormKey)
-//                         : const SizedBox())
-//                     : const SizedBox(),
-//               ]);
-//         },
-//       );
-//     });
-//   }
-// }
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
 import 'package:syriapharmacy/features/address/controllers/address_controller.dart';
+import 'package:syriapharmacy/features/address/domain/models/address_model.dart';
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
+import 'package:syriapharmacy/features/cart/domain/models/cart_model.dart';
 import 'package:syriapharmacy/features/checkout/controllers/checkout_controller.dart';
 import 'package:syriapharmacy/features/checkout/widgets/create_account_widget.dart';
+import 'package:syriapharmacy/features/order/order_stage.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:provider/provider.dart';
 
-class ShippingDetailsWidget extends StatefulWidget {
+/// Where the order goes, and an account for a guest who wants one with it. The bill goes where the parcel goes; the customer is not
+/// asked for a second address.
+class ShippingDetailsWidget extends StatelessWidget {
   final bool hasPhysical;
   final bool billingAddress;
   final GlobalKey<FormState> passwordFormKey;
+
+  /// What goes there.
+  final List<CartModel> products;
 
   const ShippingDetailsWidget({
     super.key,
     required this.hasPhysical,
     required this.billingAddress,
     required this.passwordFormKey,
+    this.products = const [],
   });
 
   @override
-  State<ShippingDetailsWidget> createState() =>
-      _ShippingDetailsWidgetState();
+  Widget build(BuildContext context) {
+    final bool isGuest =
+        !Provider.of<AuthController>(context, listen: false).isLoggedIn();
+
+    return Consumer2<CheckoutController, AddressController>(
+        builder: (context, checkout, addresses, _) {
+      final isForTheBill = !hasPhysical && billingAddress;
+      final at =
+          isForTheBill ? checkout.addressOfTheBill : checkout.addressIndex;
+      final list = addresses.addressList ?? const <AddressModel>[];
+
+      return Column(children: [
+        if (hasPhysical || isForTheBill)
+          _Door(
+            isForTheBill: isForTheBill,
+            address:
+                at != null && at >= 0 && at < list.length ? list[at] : null,
+            hasSaved: list.isNotEmpty,
+            refusal: isForTheBill ? null : checkout.deliveryAddressRefusal,
+            products: products,
+            onChoose: () => isForTheBill
+                ? RouterHelper.getSavedBillingAddressListRoute(
+                    fromGuest: isGuest)
+                : RouterHelper.getSavedAddressListRoute(fromGuest: isGuest),
+          ),
+        if (isGuest) CreateAccountWidget(formKey: passwordFormKey),
+      ]);
+    });
+  }
 }
 
-class _ShippingDetailsWidgetState extends State<ShippingDetailsWidget> {
+/// The door the parcel is brought to: who opens it, in which street, and what is brought.
+class _Door extends StatelessWidget {
+  const _Door({
+    required this.isForTheBill,
+    required this.address,
+    required this.hasSaved,
+    required this.refusal,
+    required this.products,
+    required this.onChoose,
+  });
+
+  final bool isForTheBill;
+  final AddressModel? address;
+
+  /// Whether there is an address to choose from.
+  final bool hasSaved;
+
+  /// Why nothing can be sent there.
+  final String? refusal;
+  final List<CartModel> products;
+  final VoidCallback onChoose;
+
+  static const double _doorHeight = 128;
+
   @override
   Widget build(BuildContext context) {
-    final bool isGuestMode =
-    !Provider.of<AuthController>(
-      context,
-      listen: false,
-    ).isLoggedIn();
+    final look = AuraLook.of(context);
 
-    return Consumer<CheckoutController>(
-      builder: (context, shippingProvider, _) {
-        return Consumer<AddressController>(
-          builder: (context, locationProvider, _) {
-            // ============================================================
-            // DELIVERY ADDRESS
-            // ============================================================
-
-            final int? deliveryIndex =
-                shippingProvider.addressIndex;
-
-            final bool hasDeliveryAddress =
-                deliveryIndex != null &&
-                    locationProvider.addressList != null &&
-                    locationProvider.addressList!.isNotEmpty &&
-                    deliveryIndex >= 0 &&
-                    deliveryIndex <
-                        locationProvider.addressList!.length;
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return AuraStage(
+      margin: const EdgeInsets.fromLTRB(
+          AuraPage.gutter, 2, AuraPage.gutter, 18),
+      padding: EdgeInsets.zero,
+      light: const StageLight(at: .8, floor: .7, spread: .5, strength: .8),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onChoose,
+          customBorder: RoundedRectangleBorder(borderRadius: look.stageCorners),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 12, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // ========================================================
-                // DELIVERY ADDRESS
-                // ========================================================
-
-                if (widget.hasPhysical)
-                  Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeDefault,
-                      vertical: Dimensions.paddingSizeExtraSmall,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.08),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 15,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // ==================================================
-                        // DELIVERY HEADER
-                        // ==================================================
-
-                        Padding(
-                          padding: const EdgeInsets.all(
-                            Dimensions.paddingSizeDefault,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context)
-                                            .primaryColor
-                                            .withValues(alpha: 0.08),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: CustomAssetImageWidget(
-                                        Images.deliveryTo,
-                                        height: 20,
-                                        width: 20,
-                                        color: Theme.of(context)
-                                            .primaryColor,
-                                      ),
-                                    ),
-
-                                    const SizedBox(
-                                      width:
-                                      Dimensions.paddingSizeSmall,
-                                    ),
-
-                                    Text(
-                                      getTranslated(
-                                        'delivery_to',
-                                        context,
-                                      ) ??
-                                          '',
-                                      style: textBold.copyWith(
-                                        fontSize:
-                                        Dimensions.fontSizeLarge,
-                                        color: Theme.of(context)
-                                            .textTheme
-                                            .bodyLarge
-                                            ?.color,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // ==================================================
-                              // EDIT DELIVERY ADDRESS
-                              // ==================================================
-
-                              InkWell(
-                                onTap: () {
-                                  RouterHelper
-                                      .getSavedAddressListRoute(
-                                    fromGuest: isGuestMode,
-                                  );
-                                },
-                                borderRadius:
-                                BorderRadius.circular(30),
-                                child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .primaryColor
-                                        .withValues(alpha: 0.08),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Image.asset(
-                                    Images.edit,
-                                    scale: 3,
-                                    color: Theme.of(context)
-                                        .primaryColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const Divider(
-                          height: 1,
-                          thickness: 0.5,
-                        ),
-
-                        // ==================================================
-                        // DELIVERY ADDRESS EXISTS
-                        // ==================================================
-
-                        if (hasDeliveryAddress)
-                          Container(
-                            margin: const EdgeInsets.all(
-                              Dimensions.paddingSizeDefault,
-                            ),
-                            padding: const EdgeInsets.all(
-                              Dimensions.paddingSizeDefault,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius:
-                              BorderRadius.circular(16),
-                              color: Theme.of(context)
-                                  .primaryColor
-                                  .withValues(alpha: 0.03),
-                              border: Border.all(
-                                color: Theme.of(context)
-                                    .primaryColor
-                                    .withValues(alpha: 0.05),
-                                width: 1.2,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-                              children: [
-                                // ==========================================
-                                // NAME
-                                // ==========================================
-
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.person_outline_rounded,
-                                      color: Theme.of(context)
-                                          .primaryColor,
-                                      size: 18,
-                                    ),
-
-                                    const SizedBox(
-                                      width: Dimensions
-                                          .paddingSizeExtraSmall,
-                                    ),
-
-                                    Expanded(
-                                      child: Text(
-                                        locationProvider
-                                            .addressList![
-                                        deliveryIndex]
-                                            .contactPersonName ??
-                                            '',
-                                        style: textBold.copyWith(
-                                          fontSize: Dimensions
-                                              .fontSizeDefault,
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color,
-                                        ),
-                                        maxLines: 1,
-                                        overflow:
-                                        TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(
-                                  height:
-                                  Dimensions.paddingSizeSmall,
-                                ),
-
-                                // ==========================================
-                                // PHONE
-                                // ==========================================
-
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.phone_outlined,
-                                      color: Theme.of(context)
-                                          .primaryColor,
-                                      size: 18,
-                                    ),
-
-                                    const SizedBox(
-                                      width: Dimensions
-                                          .paddingSizeExtraSmall,
-                                    ),
-
-                                    Expanded(
-                                      child: Text(
-                                        locationProvider
-                                            .addressList![
-                                        deliveryIndex]
-                                            .phone ??
-                                            '',
-                                        style: textMedium.copyWith(
-                                          fontSize: Dimensions
-                                              .fontSizeDefault,
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color,
-                                        ),
-                                        maxLines: 1,
-                                        overflow:
-                                        TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                const Divider(
-                                  height:
-                                  Dimensions.paddingSizeLarge,
-                                  thickness: 0.5,
-                                ),
-
-                                // ==========================================
-                                // ADDRESS
-                                // ==========================================
-
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.location_on_outlined,
-                                      color: Theme.of(context)
-                                          .primaryColor,
-                                      size: 18,
-                                    ),
-
-                                    const SizedBox(
-                                      width: Dimensions
-                                          .paddingSizeExtraSmall,
-                                    ),
-
-                                    Container(
-                                      padding:
-                                      const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context)
-                                            .primaryColor
-                                            .withValues(alpha: 0.1),
-                                        borderRadius:
-                                        BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        locationProvider
-                                            .addressList![
-                                        deliveryIndex]
-                                            .addressType ??
-                                            '',
-                                        style: textBold.copyWith(
-                                          fontSize: Dimensions
-                                              .fontSizeSmall,
-                                          color: Theme.of(context)
-                                              .primaryColor,
-                                        ),
-                                      ),
-                                    ),
-
-                                    const SizedBox(
-                                      width: Dimensions
-                                          .paddingSizeSmall,
-                                    ),
-
-                                    Expanded(
-                                      child: Text(
-                                        locationProvider
-                                            .addressList![
-                                        deliveryIndex]
-                                            .address ??
-                                            '',
-                                        style: textRegular.copyWith(
-                                          fontSize: Dimensions
-                                              .fontSizeDefault,
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color,
-                                          overflow:
-                                          TextOverflow.ellipsis,
-                                        ),
-                                        maxLines: 2,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          )
-
-                        // ==================================================
-                        // NO DELIVERY ADDRESS
-                        // ==================================================
-
-                        else
-                          Padding(
-                            padding: const EdgeInsets.all(
-                              Dimensions.paddingSizeDefault,
-                            ),
-                            child: InkWell(
-                              onTap: () {
-                                RouterHelper
-                                    .getSavedAddressListRoute(
-                                  fromGuest: isGuestMode,
-                                );
-                              },
-                              borderRadius:
-                              BorderRadius.circular(16),
-                              child: Container(
-                                padding: const EdgeInsets.all(
-                                  Dimensions.paddingSizeLarge,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .primaryColor
-                                      .withValues(alpha: 0.02),
-                                  borderRadius:
-                                  BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Theme.of(context)
-                                        .primaryColor
-                                        .withValues(alpha: 0.25),
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                  MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons
-                                          .add_circle_outline_rounded,
-                                      color: Theme.of(context)
-                                          .primaryColor,
-                                      size: 24,
-                                    ),
-
-                                    const SizedBox(
-                                      width: Dimensions
-                                          .paddingSizeSmall,
-                                    ),
-
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          getTranslated(
-                                            'please_set_your_delivery_info',
-                                            context,
-                                          ) ??
-                                              '',
-                                          style: textBold.copyWith(
-                                            color: Theme.of(context)
-                                                .primaryColor,
-                                            fontSize: Dimensions
-                                                .fontSizeDefault,
-                                          ),
-                                          maxLines: 1,
-                                          softWrap: false,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  )
-                      .animate()
-                      .fadeIn(duration: 350.ms)
-                      .slideX(
-                    begin: -0.05,
-                    end: 0,
-                    curve: Curves.easeOutQuad,
-                  ),
-
-                // ========================================================
-                // SPACE
-                // ========================================================
-
-                // SizedBox(
-                //   height: widget.hasPhysical
-                //       ? Dimensions.paddingSizeSmall
-                //       : 0,
-                // ),
-
-                // ========================================================
-                // GUEST ACCOUNT
-                // ========================================================
-
-                isGuestMode
-                    ? (widget.hasPhysical
-                    ? CreateAccountWidget(
-                  formKey: widget.passwordFormKey,
-                )
-                    : const SizedBox())
-                    : const SizedBox(),
-
-                isGuestMode
-                    ? const SizedBox(
-                  height: Dimensions.paddingSizeSmall,
-                )
-                    : const SizedBox(),
-
-                // ========================================================
-                // BILLING ADDRESS
-                //
-                // IMPORTANT:
-                // Billing is now ALWAYS the same as Delivery.
-                // There is NO independent billing address.
-                // ========================================================
-
-                // if (widget.billingAddress ||
-                //     shippingProvider.sameAsBilling)
-                //   Container(
-                //     margin: const EdgeInsets.symmetric(
-                //       horizontal: Dimensions.paddingSizeDefault,
-                //       vertical: Dimensions.paddingSizeExtraSmall,
-                //     ),
-                //     decoration: BoxDecoration(
-                //       color: Theme.of(context).cardColor,
-                //       borderRadius: BorderRadius.circular(20),
-                //       border: Border.all(
-                //         color: Theme.of(context)
-                //             .primaryColor
-                //             .withValues(alpha: 0.08),
-                //         width: 1.2,
-                //       ),
-                //       boxShadow: [
-                //         BoxShadow(
-                //           color:
-                //           Colors.black.withValues(alpha: 0.03),
-                //           blurRadius: 15,
-                //           offset: const Offset(0, 5),
-                //         ),
-                //       ],
-                //     ),
-                //     child: Column(
-                //       crossAxisAlignment:
-                //       CrossAxisAlignment.start,
-                //       children: [
-                //         // ==================================================
-                //         // BILLING HEADER
-                //         // ==================================================
-                //
-                //         Padding(
-                //           padding: const EdgeInsets.all(
-                //             Dimensions.paddingSizeDefault,
-                //           ),
-                //           child: Row(
-                //             mainAxisAlignment:
-                //             MainAxisAlignment.start,
-                //             crossAxisAlignment:
-                //             CrossAxisAlignment.center,
-                //             children: [
-                //               Expanded(
-                //                 child: Row(
-                //                   children: [
-                //                     Container(
-                //                       padding:
-                //                       const EdgeInsets.all(8),
-                //                       decoration: BoxDecoration(
-                //                         color: Theme.of(context)
-                //                             .primaryColor
-                //                             .withValues(alpha: 0.08),
-                //                         shape: BoxShape.circle,
-                //                       ),
-                //                       child:
-                //                       CustomAssetImageWidget(
-                //                         Images.billingTo,
-                //                         height: 20,
-                //                         width: 20,
-                //                         color: Theme.of(context)
-                //                             .primaryColor,
-                //                       ),
-                //                     ),
-                //
-                //                     const SizedBox(
-                //                       width: Dimensions
-                //                           .paddingSizeSmall,
-                //                     ),
-                //
-                //                     Text(
-                //                       getTranslated(
-                //                         'billing_to',
-                //                         context,
-                //                       ) ??
-                //                           '',
-                //                       style: textBold.copyWith(
-                //                         fontSize: Dimensions
-                //                             .fontSizeLarge,
-                //                         color: Theme.of(context)
-                //                             .textTheme
-                //                             .bodyLarge
-                //                             ?.color,
-                //                       ),
-                //                     ),
-                //                   ],
-                //                 ),
-                //               ),
-                //
-                //               // ==================================================
-                //               // SAME AS DELIVERY CHECKBOX
-                //               //
-                //               // ALWAYS ENABLED
-                //               // NO onTap
-                //               // ==================================================
-                //
-                //               Container(
-                //                 padding:
-                //                 const EdgeInsets.symmetric(
-                //                   horizontal: 10,
-                //                   vertical: 6,
-                //                 ),
-                //                 decoration: BoxDecoration(
-                //                   borderRadius:
-                //                   BorderRadius.circular(12),
-                //                   color: Theme.of(context)
-                //                       .primaryColor
-                //                       .withValues(alpha: 0.05),
-                //                 ),
-                //                 child: Row(
-                //                   mainAxisAlignment:
-                //                   MainAxisAlignment.end,
-                //                   children: [
-                //                     // ==========================================
-                //                     // ALWAYS CHECKED
-                //                     // ==========================================
-                //
-                //                     Container(
-                //                       width: 18,
-                //                       height: 18,
-                //                       alignment:
-                //                       Alignment.center,
-                //                       decoration: BoxDecoration(
-                //                         border: Border.all(
-                //                           color: Theme.of(context)
-                //                               .primaryColor,
-                //                           width: 1.5,
-                //                         ),
-                //                         borderRadius:
-                //                         BorderRadius.circular(4),
-                //                         color: Theme.of(context)
-                //                             .primaryColor,
-                //                       ),
-                //                       child: const Icon(
-                //                         CupertinoIcons
-                //                             .checkmark_alt,
-                //                         size: 14,
-                //                         color: Colors.white,
-                //                       ),
-                //                     ),
-                //
-                //                     const SizedBox(
-                //                       width: Dimensions
-                //                           .paddingSizeExtraSmall,
-                //                     ),
-                //
-                //                     Text(
-                //                       getTranslated(
-                //                         'same_as_delivery',
-                //                         context,
-                //                       ) ??
-                //                           '',
-                //                       style: textMedium.copyWith(
-                //                         fontSize: Dimensions
-                //                             .fontSizeSmall,
-                //                         color: Theme.of(context)
-                //                             .textTheme
-                //                             .bodyLarge
-                //                             ?.color,
-                //                       ),
-                //                     ),
-                //                   ],
-                //                 ),
-                //               ),
-                //             ],
-                //           ),
-                //         ),
-                //
-                //         const Divider(
-                //           height: 1,
-                //           thickness: 0.5,
-                //         ),
-                //
-                //         // ==================================================
-                //         // BILLING ADDRESS
-                //         //
-                //         // VERY IMPORTANT:
-                //         // We use deliveryIndex here.
-                //         //
-                //         // So Billing = Delivery.
-                //         // ==================================================
-                //
-                //         if (hasDeliveryAddress)
-                //           Container(
-                //             margin: const EdgeInsets.all(
-                //               Dimensions.paddingSizeDefault,
-                //             ),
-                //             padding: const EdgeInsets.all(
-                //               Dimensions.paddingSizeDefault,
-                //             ),
-                //             decoration: BoxDecoration(
-                //               borderRadius:
-                //               BorderRadius.circular(16),
-                //               color: Theme.of(context)
-                //                   .primaryColor
-                //                   .withValues(alpha: 0.03),
-                //               border: Border.all(
-                //                 color: Theme.of(context)
-                //                     .primaryColor
-                //                     .withValues(alpha: 0.05),
-                //                 width: 1.2,
-                //               ),
-                //             ),
-                //             child: Column(
-                //               crossAxisAlignment:
-                //               CrossAxisAlignment.start,
-                //               children: [
-                //                 // ==========================================
-                //                 // NAME + PHONE
-                //                 // ==========================================
-                //
-                //                 Row(
-                //                   children: [
-                //                     // NAME
-                //                     Expanded(
-                //                       child: Row(
-                //                         mainAxisSize:
-                //                         MainAxisSize.min,
-                //                         children: [
-                //                           Text(
-                //                             '${getTranslated('name', context)} : ',
-                //                             style:
-                //                             textMedium.copyWith(
-                //                               fontSize: Dimensions
-                //                                   .fontSizeDefault,
-                //                               color: Theme.of(context)
-                //                                   .textTheme
-                //                                   .bodySmall
-                //                                   ?.color,
-                //                             ),
-                //                           ),
-                //
-                //                           Expanded(
-                //                             child: Text(
-                //                               locationProvider
-                //                                   .addressList![
-                //                               deliveryIndex!]
-                //                                   .contactPersonName ??
-                //                                   '',
-                //                               style:
-                //                               textBold.copyWith(
-                //                                 fontSize: Dimensions
-                //                                     .fontSizeDefault,
-                //                                 color: Theme.of(context)
-                //                                     .textTheme
-                //                                     .bodyLarge
-                //                                     ?.color,
-                //                                 overflow: TextOverflow
-                //                                     .ellipsis,
-                //                               ),
-                //                               maxLines: 1,
-                //                             ),
-                //                           ),
-                //                         ],
-                //                       ),
-                //                     ),
-                //
-                //                     const SizedBox(
-                //                       width:
-                //                       Dimensions.paddingSizeSmall,
-                //                     ),
-                //
-                //                     // PHONE
-                //                     Expanded(
-                //                       child: Row(
-                //                         mainAxisSize:
-                //                         MainAxisSize.min,
-                //                         children: [
-                //                           Text(
-                //                             '${getTranslated('phone', context)} : ',
-                //                             style:
-                //                             textMedium.copyWith(
-                //                               fontSize: Dimensions
-                //                                   .fontSizeDefault,
-                //                               color: Theme.of(context)
-                //                                   .textTheme
-                //                                   .bodySmall
-                //                                   ?.color,
-                //                             ),
-                //                           ),
-                //
-                //                           Expanded(
-                //                             child: Text(
-                //                               locationProvider
-                //                                   .addressList![
-                //                               deliveryIndex]
-                //                                   .phone ??
-                //                                   '',
-                //                               style:
-                //                               textBold.copyWith(
-                //                                 fontSize: Dimensions
-                //                                     .fontSizeDefault,
-                //                                 color: Theme.of(context)
-                //                                     .textTheme
-                //                                     .bodyLarge
-                //                                     ?.color,
-                //                                 overflow: TextOverflow
-                //                                     .ellipsis,
-                //                               ),
-                //                               maxLines: 1,
-                //                             ),
-                //                           ),
-                //                         ],
-                //                       ),
-                //                     ),
-                //                   ],
-                //                 ),
-                //
-                //                 const Divider(
-                //                   height:
-                //                   Dimensions.paddingSizeLarge,
-                //                   thickness: 0.5,
-                //                 ),
-                //
-                //                 // ==========================================
-                //                 // BILLING ADDRESS
-                //                 // SAME DELIVERY ADDRESS
-                //                 // ==========================================
-                //
-                //                 Row(
-                //                   children: [
-                //                     Icon(
-                //                       Icons.location_on_outlined,
-                //                       color: Theme.of(context)
-                //                           .primaryColor,
-                //                       size: 18,
-                //                     ),
-                //
-                //                     const SizedBox(
-                //                       width: Dimensions
-                //                           .paddingSizeExtraSmall,
-                //                     ),
-                //
-                //                     Container(
-                //                       padding:
-                //                       const EdgeInsets.symmetric(
-                //                         horizontal: 8,
-                //                         vertical: 2,
-                //                       ),
-                //                       decoration: BoxDecoration(
-                //                         color: Theme.of(context)
-                //                             .primaryColor
-                //                             .withValues(alpha: 0.1),
-                //                         borderRadius:
-                //                         BorderRadius.circular(6),
-                //                       ),
-                //                       child: Text(
-                //                         locationProvider
-                //                             .addressList![
-                //                         deliveryIndex]
-                //                             .addressType ??
-                //                             '',
-                //                         style: textBold.copyWith(
-                //                           fontSize: Dimensions
-                //                               .fontSizeSmall,
-                //                           color: Theme.of(context)
-                //                               .primaryColor,
-                //                         ),
-                //                       ),
-                //                     ),
-                //
-                //                     const SizedBox(
-                //                       width: Dimensions
-                //                           .paddingSizeSmall,
-                //                     ),
-                //
-                //                     Expanded(
-                //                       child: Text(
-                //                         locationProvider
-                //                             .addressList![
-                //                         deliveryIndex]
-                //                             .address ??
-                //                             '',
-                //                         style: textRegular.copyWith(
-                //                           fontSize: Dimensions
-                //                               .fontSizeDefault,
-                //                           color: Theme.of(context)
-                //                               .textTheme
-                //                               .bodyLarge
-                //                               ?.color,
-                //                           overflow:
-                //                           TextOverflow.ellipsis,
-                //                         ),
-                //                         maxLines: 2,
-                //                       ),
-                //                     ),
-                //                   ],
-                //                 ),
-                //               ],
-                //             ),
-                //           )
-                //
-                //         // ==================================================
-                //         // NO DELIVERY ADDRESS
-                //         // ==================================================
-                //
-                //         else
-                //           Padding(
-                //             padding: const EdgeInsets.all(
-                //               Dimensions.paddingSizeDefault,
-                //             ),
-                //             child: Container(
-                //               padding: const EdgeInsets.all(
-                //                 Dimensions.paddingSizeLarge,
-                //               ),
-                //               decoration: BoxDecoration(
-                //                 color: Theme.of(context)
-                //                     .primaryColor
-                //                     .withValues(alpha: 0.02),
-                //                 borderRadius:
-                //                 BorderRadius.circular(16),
-                //                 border: Border.all(
-                //                   color: Theme.of(context)
-                //                       .primaryColor
-                //                       .withValues(alpha: 0.15),
-                //                   width: 1.2,
-                //                 ),
-                //               ),
-                //               child: Row(
-                //                 mainAxisAlignment:
-                //                 MainAxisAlignment.center,
-                //                 children: [
-                //                   Icon(
-                //                     Icons
-                //                         .info_outline_rounded,
-                //                     color: Theme.of(context)
-                //                         .primaryColor,
-                //                     size: 22,
-                //                   ),
-                //
-                //                   const SizedBox(
-                //                     width: Dimensions
-                //                         .paddingSizeSmall,
-                //                   ),
-                //
-                //                   Flexible(
-                //                     child: Text(
-                //                       getTranslated(
-                //                         'please_set_your_delivery_info',
-                //                         context,
-                //                       ) ??
-                //                           '',
-                //                       style: textMedium.copyWith(
-                //                         color: Theme.of(context)
-                //                             .primaryColor,
-                //                         fontSize: Dimensions
-                //                             .fontSizeDefault,
-                //                       ),
-                //                       textAlign: TextAlign.center,
-                //                     ),
-                //                   ),
-                //                 ],
-                //               ),
-                //             ),
-                //           ),
-                //       ],
-                //     ),
-                //   )
-                //       .animate()
-                //       .fadeIn(duration: 350.ms)
-                //       .slideX(
-                //     begin: 0.05,
-                //     end: 0,
-                //     curve: Curves.easeOutQuad,
-                //   ),
-
-                // ========================================================
-                // GUEST ACCOUNT - DIGITAL
-                // ========================================================
-
-                isGuestMode
-                    ? (!widget.hasPhysical
-                    ? CreateAccountWidget(
-                  formKey: widget.passwordFormKey,
-                )
-                    : const SizedBox())
-                    : const SizedBox(),
+                Row(children: [
+                  Expanded(child: _Words(isForTheBill, address, hasSaved)),
+                  const AuraStill(AuraScene.door, size: _doorHeight),
+                ]),
+                if (refusal case final refusal?) _Refusal(refusal),
+                if (products.isNotEmpty) _Brought(products),
               ],
-            );
-          },
-        );
-      },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Words extends StatelessWidget {
+  const _Words(this.isForTheBill, this.address, this.hasSaved);
+
+  final bool isForTheBill;
+  final AddressModel? address;
+  final bool hasSaved;
+
+  @override
+  Widget build(BuildContext context) {
+    final night = AuraLook.of(context).night;
+    final quiet = textRegular.copyWith(
+        fontSize: 14, height: 1.6, color: night.palette.mutedText);
+    final heading = isForTheBill ? 'billing_address' : 'delivery_to';
+    final asked = isForTheBill
+        ? 'select_a_billing_address'
+        : hasSaved
+            ? 'select_a_shipping_address'
+            : 'please_set_your_delivery_info';
+    final act = this.address != null
+        ? 'change'
+        : hasSaved
+            ? 'select'
+            : 'add_new_address';
+    final address = this.address;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(getTranslated(heading, context)!,
+            style: textMedium.copyWith(
+                fontSize: 13.5, height: 1.4, color: night.garden.sandBright)),
+        const SizedBox(height: 4),
+        Text(
+          address == null
+              ? getTranslated(asked, context)!
+              : address.contactPersonName ?? '',
+          style: tajawalHeavy.copyWith(
+              fontSize: 20, height: 1.35, color: night.palette.text),
+        ),
+        if (address != null) ...[
+          const SizedBox(height: 4),
+          Text(address.address ?? '',
+              maxLines: 3, overflow: TextOverflow.ellipsis, style: quiet),
+          Text(address.phone ?? '',
+              textDirection: TextDirection.ltr, style: quiet),
+        ],
+        const SizedBox(height: 10),
+        _Pill(getTranslated(act, context)!),
+      ],
+    );
+  }
+}
+
+/// Says what a touch of the stage does.
+class _Pill extends StatelessWidget {
+  const _Pill(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final night = AuraLook.of(context).night;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: night.garden.sandBright),
+      ),
+      child: Text(label,
+          style: textBold.copyWith(
+              fontSize: 14, height: 1.3, color: night.garden.sandBright)),
+    );
+  }
+}
+
+class _Refusal extends StatelessWidget {
+  const _Refusal(this.words);
+
+  final String words;
+
+  @override
+  Widget build(BuildContext context) {
+    final night = AuraLook.of(context).night;
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 12, end: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.wrong_location_outlined,
+            size: 20, color: night.palette.warning),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(words,
+              style: textMedium.copyWith(
+                  fontSize: 14, height: 1.5, color: night.palette.text)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The products at the door, as many as stand beside each other, and how many there are.
+class _Brought extends StatelessWidget {
+  const _Brought(this.products);
+
+  final List<CartModel> products;
+
+  static const int _most = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final night = AuraLook.of(context).night;
+    final pieces = products.fold(0, (sum, line) => sum + (line.quantity ?? 0));
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 16, end: 8),
+      child: Row(children: [
+        for (final line in products.take(_most))
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: AuraNiche(
+              width: 42,
+              height: 52,
+              child: CustomImageWidget(
+                  image: '${line.productInfo?.thumbnailFullUrl?.path}',
+                  drawnWidth: 42),
+            ),
+          ),
+        Expanded(
+          child: Text(countOfPieces(context, pieces),
+              textAlign: TextAlign.end,
+              style: textMedium.copyWith(
+                  fontSize: 14, color: night.palette.mutedText)),
+        ),
+      ]),
     );
   }
 }

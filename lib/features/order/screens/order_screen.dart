@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/basewidget/no_internet_screen_widget.dart';
+import 'package:syriapharmacy/common/basewidget/not_loggedin_widget.dart';
+import 'package:syriapharmacy/common/page/aura_ask_again.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_products.dart';
+import 'package:syriapharmacy/common/page/aura_tabs.dart';
 import 'package:syriapharmacy/core/animations/app_animations.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/order/controllers/order_controller.dart';
+import 'package:syriapharmacy/features/order/domain/models/order_model.dart';
+import 'package:syriapharmacy/features/order/widgets/order_market_filter_widget.dart';
+import 'package:syriapharmacy/features/order/widgets/order_on_its_way.dart';
 import 'package:syriapharmacy/features/order/widgets/order_shimmer_widget.dart';
-import 'package:syriapharmacy/features/order/widgets/order_type_button_widget.dart';
 import 'package:syriapharmacy/features/order/widgets/order_widget.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:syriapharmacy/main.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/no_internet_screen_widget.dart';
-import 'package:syriapharmacy/common/basewidget/not_loggedin_widget.dart';
-import 'package:syriapharmacy/common/basewidget/paginated_list_view_widget.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 
+/// The orders of the customer: the one that is nearest to their door on its road, and the others each on a shelf.
 class OrderScreen extends StatefulWidget {
   final bool isBacButtonExist;
   final bool fromDashboard;
@@ -31,131 +36,139 @@ class OrderScreen extends StatefulWidget {
 }
 
 class _OrderScreenState extends State<OrderScreen> {
-  ScrollController scrollController = ScrollController();
-  bool isGuestMode =
+  final ScrollController _scroll = ScrollController();
+  final bool _isGuest =
       !Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn();
+
+  static const List<String> _kinds = ['RUNNING', 'DELIVERED', 'CANCELED'];
+
   @override
   void initState() {
-    if (!isGuestMode) {
+    super.initState();
+    if (!_isGuest) {
       Provider.of<OrderController>(context, listen: false)
           .setIndex(0, notify: false);
-      Provider.of<OrderController>(context, listen: false)
-          .getOrderList(1, 'ongoing');
     }
-    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _leave() {
+    if (widget.fromPlaceOrder) {
+      RouterHelper.getDashboardRoute(
+          action: RouteAction.pushReplacement, page: 'home');
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final orders = context.watch<OrderController>();
+
     return PopScope(
       canPop: Navigator.canPop(context),
-      onPopInvokedWithResult: (didPop, result) async {
-        if (widget.fromPlaceOrder) {
-          RouterHelper.getDashboardRoute(
-              action: RouteAction.pushReplacement, page: 'home');
-        } else {
-          return;
-        }
+      onPopInvokedWithResult: (didPop, result) {
+        if (widget.fromPlaceOrder) _leave();
       },
-      child: RefreshIndicator(
-        onRefresh: () async {
-          return await Provider.of<OrderController>(context, listen: false)
-              .getOrderList(
-                  1,
-                  Provider.of<OrderController>(context, listen: false)
-                      .selectedType,
-                  refresh: true);
-        },
-        child: Scaffold(
-          appBar: CustomAppBar(
-            title: getTranslated('order', context),
-            isBackButtonExist: widget.isBacButtonExist,
-            onBackPressed: () {
-              if (widget.fromPlaceOrder) {
-                RouterHelper.getDashboardRoute(
-                    action: RouteAction.pushReplacement, page: 'home');
-              } else {
-                Navigator.of(context).pop();
-              }
-            },
-          ),
-          body: isGuestMode
-              ? NotLoggedInWidget(
-                  message: getTranslated('to_view_the_order_history', context),
-                  fromPage: widget.fromDashboard
-                      ? '${RouterHelper.dashboardScreen}?page=orders'
-                      : RouterHelper.orderScreen,
-                )
-              : Consumer<OrderController>(
-                  builder: (context, orderController, child) {
-                  return Column(
-                    children: [
-                      Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: Dimensions.paddingSizeLarge,
-                              vertical: Dimensions.paddingSizeSmall),
-                          child: Row(children: [
-                            OrderTypeButton(
-                                text: getTranslated('RUNNING', context),
-                                index: 0),
-                            const SizedBox(width: Dimensions.paddingSizeSmall),
-                            OrderTypeButton(
-                                text: getTranslated('DELIVERED', context),
-                                index: 1),
-                            const SizedBox(width: Dimensions.paddingSizeSmall),
-                            OrderTypeButton(
-                                text: getTranslated('CANCELED', context),
-                                index: 2)
-                          ])),
-                      Expanded(
-                          child: orderController.orderModel != null
-                              ? (orderController.orderModel!.orders != null &&
-                                      orderController
-                                          .orderModel!.orders!.isNotEmpty)
-                                  ? SingleChildScrollView(
-                                      controller: scrollController,
-                                      child: PaginatedListView(
-                                        scrollController: scrollController,
-                                        onPaginate: (int? offset) async {
-                                          await orderController.getOrderList(
-                                              offset!,
-                                              orderController.selectedType);
-                                        },
-                                        totalSize: orderController
-                                            .orderModel?.totalSize,
-                                        offset: orderController
-                                                    .orderModel?.offset !=
-                                                null
-                                            ? int.parse(orderController
-                                                .orderModel!.offset!)
-                                            : 1,
-                                        itemView: ListView.builder(
-                                          shrinkWrap: true,
-                                          physics:
-                                              const NeverScrollableScrollPhysics(),
-                                          itemCount: orderController
-                                              .orderModel?.orders!.length,
-                                          padding: const EdgeInsets.all(0),
-                                          itemBuilder: (context, index) =>
-                                              OrderWidget(
-                                                      orderModel:
-                                                          orderController
-                                                              .orderModel
-                                                              ?.orders![index])
-                                                  .animateListEntrance(index),
-                                        ),
-                                      ),
-                                    )
-                                  : const NoInternetOrDataScreenWidget(
-                                      isNoInternet: false,
-                                      icon: Images.noOrder,
-                                      message: 'no_order_found')
-                              : const OrderShimmerWidget())
-                    ],
-                  );
-                }),
-        ),
-      ).animateScreenEntrance(),
+      child: AuraPage(
+        screen: 'shop-orders',
+        title: getTranslated('orders', context)!,
+        controller: _scroll,
+        hasBack: widget.isBacButtonExist,
+        onBack: _leave,
+        onRefresh: _isGuest
+            ? null
+            : () => orders.getOrderList(1, orders.selectedType, refresh: true),
+        slivers: _isGuest ? [_signIn()] : _history(orders),
+      ),
     );
   }
+
+  Widget _signIn() => SliverFillRemaining(
+        hasScrollBody: false,
+        child: NotLoggedInWidget(
+          message: getTranslated('to_view_the_order_history', context),
+          fromPage: widget.fromDashboard
+              ? '${RouterHelper.dashboardScreen}?page=orders'
+              : RouterHelper.orderScreen,
+        ),
+      );
+
+  List<Widget> _history(OrderController orders) {
+    final model = orders.orderModel;
+
+    return [
+      SliverToBoxAdapter(
+        child: AuraTabs(
+          labels: [for (final kind in _kinds) getTranslated(kind, context)!],
+          index: orders.orderTypeIndex,
+          onSelect: orders.setIndex,
+        ),
+      ),
+      // Renders nothing unless this customer has orders in more than one market, which is every
+      // customer while storefronts are off: the screen is unchanged until there is something to choose.
+      const SliverToBoxAdapter(child: OrderMarketFilterWidget()),
+      const SliverToBoxAdapter(child: SizedBox(height: 10)),
+      if (orders.isHistoryMissing)
+        SliverFillRemaining(
+            hasScrollBody: false,
+            child: AuraAskAgain(
+                onAsk: () =>
+                    orders.getOrderList(1, orders.selectedType, refresh: true)))
+      else if (model == null)
+        const SliverToBoxAdapter(child: OrderShimmerWidget())
+      else if (model.orders?.isEmpty ?? true)
+        SliverFillRemaining(
+            hasScrollBody: false, child: _nothing(orders.orderTypeIndex))
+      else
+        AuraPager(
+          controller: _scroll,
+          onPaginate: (offset) =>
+              orders.getOrderList(offset, orders.selectedType),
+          totalSize: model.totalSize,
+          offset: int.tryParse(model.offset ?? '') ?? 1,
+          sliver: SliverToBoxAdapter(
+              child: _shelves(orders.orderTypeIndex, model.orders!)),
+        ),
+    ];
+  }
+
+  Widget _shelves(int kind, List<Orders> all) {
+    // Chosen among the first page alone, so that reading on never puts another one in its place.
+    final nearest = kind == 0 ? OrderOnItsWay.of(all.take(10)) : null;
+    final others = all.where((order) => order != nearest);
+
+    return Column(children: [
+      if (nearest != null) OrderOnItsWay(nearest, key: ValueKey(nearest.id)),
+      for (final (index, order) in others.indexed)
+        OrderWidget(key: ValueKey(order.id), orderModel: order)
+            .animateListEntrance(index),
+    ]);
+  }
+
+  /// Each kind of order is missed in its own words; only where one would order more does the way to the shop stand.
+  Widget _nothing(int kind) => NoInternetOrDataScreenWidget(
+        scene: const [
+          AuraScene.van,
+          AuraScene.parcelOpen,
+          AuraScene.rings
+        ][kind],
+        message: const [
+          'no_order_on_its_way',
+          'no_order_delivered_yet',
+          'no_order_cancelled'
+        ][kind],
+        note: kind == 0 ? 'no_order_on_its_way_note' : null,
+        action: kind == 2
+            ? null
+            : CustomButton(
+                buttonText: getTranslated('explore_more_items', context),
+                onTap: () => RouterHelper.getDashboardRoute(
+                    action: RouteAction.pushReplacement, page: 'home')),
+      );
 }

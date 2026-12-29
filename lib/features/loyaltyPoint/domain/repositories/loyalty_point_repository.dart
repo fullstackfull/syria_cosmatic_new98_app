@@ -1,7 +1,5 @@
 import 'dart:convert';
-
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:syriapharmacy/data/datasource/remote/dio/dio_client.dart';
 import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
@@ -16,10 +14,10 @@ class LoyaltyPointRepository implements LoyaltyPointRepositoryInterface {
   @override
   Future getList(
       {int? offset = 1,
-      String? filterBy,
-      DateTime? startDate,
-      DateTime? endDate,
-      List<String>? transactionTypes}) async {
+        String? filterBy,
+        DateTime? startDate,
+        DateTime? endDate,
+        List<String>? transactionTypes}) async {
     final Map<String, dynamic> queryParams = {
       'offset': offset,
       'limit': 10,
@@ -30,8 +28,6 @@ class LoyaltyPointRepository implements LoyaltyPointRepositoryInterface {
       if (transactionTypes != null && transactionTypes.isNotEmpty)
         'transaction_types': jsonEncode(transactionTypes),
     };
-
-    debugPrint('--------(loyalty_query)----$queryParams');
 
     try {
       Response response = await dioClient!

@@ -1,33 +1,29 @@
 import 'package:country_code_picker/country_code_picker.dart';
-import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/basewidget/custom_textfield_widget.dart';
+import 'package:syriapharmacy/common/page/aura_chosen_field.dart';
+import 'package:syriapharmacy/common/page/aura_field_group.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/features/address/controllers/address_controller.dart';
 import 'package:syriapharmacy/features/address/domain/models/address_model.dart';
+import 'package:syriapharmacy/features/address/widgets/address_catalog_fields_widget.dart';
+import 'package:syriapharmacy/features/address/widgets/address_label.dart';
+import 'package:syriapharmacy/features/address/widgets/address_type_widget.dart';
+import 'package:syriapharmacy/features/address/widgets/delivery_postcode_widget.dart';
+import 'package:syriapharmacy/features/address/widgets/where_i_am.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/auth/widgets/code_picker_widget.dart';
 import 'package:syriapharmacy/features/checkout/controllers/checkout_controller.dart';
 import 'package:syriapharmacy/features/location/controllers/location_controller.dart';
 import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
-import 'package:syriapharmacy/features/splash/domain/models/config_model.dart'
-    as config;
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
 import 'package:syriapharmacy/helper/country_code_helper.dart';
+import 'package:syriapharmacy/helper/phone_verification_helper.dart';
 import 'package:syriapharmacy/helper/velidate_check.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/main.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/features/address/controllers/address_controller.dart';
-import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/success_dialog_widget.dart';
-import 'package:syriapharmacy/common/basewidget/custom_textfield_widget.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 class AddNewAddressScreen extends StatefulWidget {
   final bool isEnableUpdate;
@@ -60,778 +56,351 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
   final FocusNode _emailNode = FocusNode();
   final FocusNode _numberNode = FocusNode();
   final FocusNode _cityNode = FocusNode();
-  final FocusNode _zipNode = FocusNode();
-  GoogleMapController? _controller;
-  CameraPosition? _cameraPosition;
-  bool _updateAddress = true;
-  Address? _address;
-  String zip = '', country = 'IN';
-  late LatLng _defaut;
 
   final GlobalKey<FormState> _addressFormKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    final addresses = context.read<AddressController>();
+    final country = CountryCode.fromCountryCode(
+        context.read<SplashController>().configModel!.countryCode!);
 
-    config.DefaultLocation? dLocation =
-        Provider.of<SplashController>(context, listen: false)
-            .configModel
-            ?.defaultLocation;
-    _defaut = LatLng(double.parse(dLocation?.lat ?? '0'),
-        double.parse(dLocation?.lng ?? '0'));
+    CountryCodeHelper.readNames();
+    context
+        .read<AuthController>()
+        .setCountryCode(country.dialCode!, notify: false);
+    _countryCodeController.text = country.name ?? '';
+    addresses.getAddressType();
+    addresses.getRestrictedDeliveryCountryList();
+    addresses.getRestrictedDeliveryZipList();
 
-    if (widget.isBilling!) {
-      _address = Address.billing;
-    } else {
-      _address = Address.shipping;
-    }
-
-    Provider.of<AuthController>(context, listen: false).setCountryCode(
-        CountryCode.fromCountryCode(
-                Provider.of<SplashController>(context, listen: false)
-                    .configModel!
-                    .countryCode!)
-            .dialCode!,
-        notify: false);
-    _countryCodeController.text = CountryCode.fromCountryCode(
-                Provider.of<SplashController>(context, listen: false)
-                    .configModel!
-                    .countryCode!)
-            .name ??
-        'Bangladesh';
-    Provider.of<AddressController>(context, listen: false).getAddressType();
-    Provider.of<AddressController>(context, listen: false)
-        .getRestrictedDeliveryCountryList();
-    Provider.of<AddressController>(context, listen: false)
-        .getRestrictedDeliveryZipList();
-
-    _checkPermission(
-        () => Provider.of<LocationController>(context, listen: false)
-            .getCurrentLocation(context, true, mapController: _controller),
-        context);
     if (widget.isEnableUpdate && widget.address != null) {
-      _updateAddress = false;
-
-      Provider.of<LocationController>(context, listen: false).updateMapPosition(
-          CameraPosition(
-              target: LatLng(
-            (widget.address!.latitude != null &&
-                    widget.address!.latitude != '0' &&
-                    widget.address!.latitude != '')
-                ? double.parse(widget.address!.latitude!)
-                : _defaut.latitude,
-            (widget.address!.longitude != null &&
-                    widget.address!.longitude != '0' &&
-                    widget.address!.longitude != '')
-                ? double.parse(widget.address!.longitude!)
-                : _defaut.longitude,
-          )),
-          true,
-          widget.address!.address,
-          context);
-      _contactPersonNameController.text =
-          '${widget.address?.contactPersonName}';
-      _countryCodeController.text = '${widget.address?.country}';
-      _contactPersonEmailController.text = '${widget.address?.email}';
-      // _contactPersonNumberController.text = '${widget.address?.phone}';
-      _cityController.text = '${widget.address?.city}';
-      _zipCodeController.text = '${widget.address?.zip}';
-      if (widget.address!.addressType == 'Home') {
-        Provider.of<AddressController>(context, listen: false)
-            .updateAddressIndex(0, false);
-      } else if (widget.address!.addressType == 'Workplace') {
-        Provider.of<AddressController>(context, listen: false)
-            .updateAddressIndex(1, false);
-      } else {
-        Provider.of<AddressController>(context, listen: false)
-            .updateAddressIndex(2, false);
-      }
-      String countryCode =
-          CountryCodeHelper.getCountryCode(widget.address?.phone ?? '')!;
-      Provider.of<AuthController>(context, listen: false)
-          .setCountryCode(countryCode, notify: false);
-      String phoneNumberOnly = CountryCodeHelper.extractPhoneNumber(
-          countryCode, widget.address?.phone ?? '');
-      _contactPersonNumberController.text = phoneNumberOnly;
+      _fillFrom(widget.address!);
     } else {
-      if (Provider.of<ProfileController>(context, listen: false)
-              .userInfoModel !=
-          null) {
-        _contactPersonNameController.text =
-            '${Provider.of<ProfileController>(context, listen: false).userInfoModel!.fName ?? ''}'
-            ' ${Provider.of<ProfileController>(context, listen: false).userInfoModel!.lName ?? ''}';
-
-        String countryCode = CountryCodeHelper.getCountryCode(
-            Provider.of<ProfileController>(context, listen: false)
-                    .userInfoModel!
-                    .phone ??
-                '')!;
-        Provider.of<AuthController>(context, listen: false)
-            .setCountryCode(countryCode);
-        String phoneNumberOnly = CountryCodeHelper.extractPhoneNumber(
-            countryCode,
-            Provider.of<ProfileController>(context, listen: false)
-                    .userInfoModel!
-                    .phone ??
-                '');
-        _contactPersonNumberController.text = phoneNumberOnly;
-      }
+      // The street belongs to the page that was open before this one.
+      context.read<LocationController>().setLocationController('');
+      _fillWithTheCustomer();
     }
   }
 
   @override
+  void dispose() {
+    for (final field in [
+      _contactPersonNameController,
+      _contactPersonEmailController,
+      _contactPersonNumberController,
+      _cityController,
+      _zipCodeController,
+      _countryCodeController,
+    ]) {
+      field.dispose();
+    }
+    for (final node in [
+      _addressNode,
+      _nameNode,
+      _emailNode,
+      _numberNode,
+      _cityNode,
+    ]) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _fillFrom(AddressModel address) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final fallback =
+          context.read<SplashController>().configModel?.defaultLocation;
+      context.read<LocationController>().updateMapPosition(
+          CameraPosition(
+              target: LatLng(_degrees(address.latitude, fallback?.lat),
+                  _degrees(address.longitude, fallback?.lng))),
+          true,
+          address.address,
+          context);
+    });
+    _contactPersonNameController.text = address.contactPersonName ?? '';
+    _contactPersonEmailController.text = address.email ?? '';
+    _countryCodeController.text = address.country ?? '';
+    _cityController.text = address.city ?? '';
+    _zipCodeController.text = address.zip ?? '';
+    context.read<AddressController>().updateAddressIndex(
+        switch (address.addressType?.toLowerCase()) {
+          'home' => 0,
+          'office' || 'workplace' => 1,
+          _ => 2,
+        },
+        false);
+    _fillNumber(address.phone);
+  }
+
+  static double _degrees(String? kept, String? fallback) {
+    final isKept = kept != null && kept.isNotEmpty && kept != '0';
+    return double.tryParse((isKept ? kept : fallback) ?? '') ?? 0;
+  }
+
+  void _fillWithTheCustomer() {
+    final customer = context.read<ProfileController>().userInfoModel;
+    if (customer == null) return;
+    _contactPersonNameController.text =
+        '${customer.fName ?? ''} ${customer.lName ?? ''}'.trim();
+    _fillNumber(customer.phone);
+  }
+
+  void _fillNumber(String? number) {
+    if (number == null || number.isEmpty) return;
+    final code = CountryCodeHelper.getCountryCode(number);
+    if (code != null && code.isNotEmpty) {
+      context.read<AuthController>().setCountryCode(code, notify: false);
+    }
+    _contactPersonNumberController.text =
+        CountryCodeHelper.extractPhoneNumber(code ?? '', number);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBar(
-          title: widget.isEnableUpdate
-              ? getTranslated('update_address', context)
-              : getTranslated('add_new_address', context)),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Consumer<AddressController>(
-              builder: (context, addressController, child) {
-                if (Provider.of<SplashController>(context, listen: false)
-                            .configModel!
-                            .deliveryCountryRestriction ==
-                        1 &&
-                    addressController.restrictedCountryList.isNotEmpty) {
-                  _countryCodeController.text =
-                      addressController.restrictedCountryList[0];
-                }
-                return Consumer<LocationController>(
-                    builder: (context, locationController, _) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeDefault),
-                    child: Form(
-                      key: _addressFormKey,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                                padding: const EdgeInsets.only(
-                                    top: Dimensions.paddingSizeLarge),
-                                child: CustomTextFieldWidget(
-                                  required: true,
-                                  prefixIcon: Images.user,
-                                  labelText: getTranslated(
-                                      'enter_contact_person_name', context),
-                                  hintText: getTranslated(
-                                      'enter_contact_person_name', context),
-                                  inputType: TextInputType.name,
-                                  controller: _contactPersonNameController,
-                                  focusNode: _nameNode,
-                                  nextFocus: _numberNode,
-                                  inputAction: TextInputAction.next,
-                                  capitalization: TextCapitalization.words,
-                                  validator: (value) =>
-                                      ValidateCheck.validateEmptyText(value,
-                                          'contact_person_name_is_required'),
-                                )),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            Consumer<AuthController>(
-                                builder: (context, authProvider, _) {
-                              return CustomTextFieldWidget(
-                                required: true,
-                                labelText: getTranslated('phone', context),
-                                hintText: getTranslated(
-                                    'enter_mobile_number', context),
-                                controller: _contactPersonNumberController,
-                                focusNode: _numberNode,
-                                nextFocus: _emailNode,
-                                showCodePicker: true,
-                                countryDialCode: authProvider.countryDialCode,
-                                onCountryChanged: (CountryCode countryCode) {
-                                  authProvider.countryDialCode =
-                                      countryCode.dialCode!;
-                                  authProvider
-                                      .setCountryCode(countryCode.dialCode!);
-                                },
-                                isAmount: true,
-                                validator: (value) =>
-                                    ValidateCheck.validateEmptyText(
-                                        value, "phone_must_be_required"),
-                                inputAction: TextInputAction.next,
-                                inputType: TextInputType.phone,
-                              );
-                            }),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            if (!Provider.of<AuthController>(context,
-                                    listen: false)
-                                .isLoggedIn())
-                              CustomTextFieldWidget(
-                                required: true,
-                                prefixIcon: Images.email,
-                                labelText: getTranslated('email', context),
-                                hintText: getTranslated(
-                                    'enter_contact_person_email', context),
-                                inputType: TextInputType.emailAddress,
-                                controller: _contactPersonEmailController,
-                                focusNode: _emailNode,
-                                nextFocus: _addressNode,
-                                inputAction: TextInputAction.next,
-                                capitalization: TextCapitalization.words,
-                                validator: (value) =>
-                                    ValidateCheck.validateEmail(value),
-                              ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            const SizedBox(),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: Dimensions.paddingSizeExtraSmall),
-                              child: Text(getTranslated('label_us', context)!,
-                                  style: textRegular.copyWith(
-                                    color: Theme.of(context).hintColor,
-                                    fontSize: Dimensions.fontSizeLarge,
-                                  )),
-                            ),
-                            SizedBox(
-                                height: 50,
-                                child: RepaintBoundary(
-                                  child: ListView.builder(
-                                      shrinkWrap: true,
-                                      scrollDirection: Axis.horizontal,
-                                      physics: const BouncingScrollPhysics(),
-                                      itemCount: addressController
-                                          .addressTypeList.length,
-                                      itemBuilder: (context, index) => InkWell(
-                                          onTap: () => addressController
-                                              .updateAddressIndex(index, true),
-                                          child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: Dimensions
-                                                          .paddingSizeDefault,
-                                                      horizontal: Dimensions
-                                                          .paddingSizeLarge),
-                                              margin: const EdgeInsets.only(
-                                                  right: 17),
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        Dimensions
-                                                            .paddingSizeLarge),
-                                                color: addressController
-                                                            .selectAddressIndex ==
-                                                        index
-                                                    ? Theme.of(context)
-                                                        .primaryColor
-                                                    : Theme.of(context)
-                                                        .cardColor,
-                                                border: Border.all(
-                                                    color: addressController
-                                                                .selectAddressIndex ==
-                                                            index
-                                                        ? Theme.of(context)
-                                                            .primaryColor
-                                                        : Theme.of(context)
-                                                            .hintColor
-                                                            .withValues(
-                                                                alpha: .2)),
-                                                boxShadow: addressController
-                                                            .selectAddressIndex ==
-                                                        index
-                                                    ? [
-                                                        BoxShadow(
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .primaryColor
-                                                                .withValues(
-                                                                    alpha: 0.2),
-                                                            blurRadius: 8,
-                                                            offset:
-                                                                const Offset(
-                                                                    0, 3))
-                                                      ]
-                                                    : null,
-                                              ),
-                                              child: Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  children: [
-                                                    SizedBox(
-                                                        width: 20,
-                                                        child: Image.asset(
-                                                            addressController
-                                                                .addressTypeList[
-                                                                    index]
-                                                                .icon,
-                                                            color: addressController
-                                                                        .selectAddressIndex ==
-                                                                    index
-                                                                ? Colors.white
-                                                                : Theme.of(
-                                                                        context)
-                                                                    .hintColor)),
-                                                    const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeSmall,
-                                                    ),
-                                                    Text(
-                                                        getTranslated(
-                                                            addressController
-                                                                .addressTypeList[
-                                                                    index]
-                                                                .title,
-                                                            context)!,
-                                                        style: textRegular.copyWith(
-                                                            color: addressController
-                                                                        .selectAddressIndex ==
-                                                                    index
-                                                                ? Colors.white
-                                                                : Theme.of(
-                                                                        context)
-                                                                    .textTheme
-                                                                    .bodyLarge
-                                                                    ?.color,
-                                                            fontWeight:
-                                                                addressController
-                                                                            .selectAddressIndex ==
-                                                                        index
-                                                                    ? FontWeight
-                                                                        .bold
-                                                                    : FontWeight
-                                                                        .normal))
-                                                  ])))),
-                                )),
-                            // Padding(
-                            //   padding: const EdgeInsets.symmetric(
-                            //       vertical: Dimensions.paddingSizeSmall),
-                            //   child: SizedBox(
-                            //     height: 50,
-                            //     child: RadioGroup<Address>(
-                            //       groupValue: _address,
-                            //       onChanged: (value) {
-                            //         if (value != null) {
-                            //           setState(() {
-                            //             _address = value;
-                            //           });
-                            //         }
-                            //       },
-                            //       child: Row(children: [
-                            //         Row(children: [
-                            //           Radio<Address>(value: Address.shipping),
-                            //           Text(
-                            //               getTranslated('shipping_address',
-                            //                       context) ??
-                            //                   '',
-                            //               style: textRegular.copyWith(
-                            //                 fontSize: Dimensions.fontSizeLarge,
-                            //                 color: Theme.of(context)
-                            //                     .textTheme
-                            //                     .bodyLarge
-                            //                     ?.color,
-                            //               )),
-                            //         ]),
-                            //         const SizedBox(
-                            //             width: Dimensions.paddingSizeSmall),
-                            //         Row(children: [
-                            //           Radio<Address>(value: Address.billing),
-                            //           Text(
-                            //               getTranslated(
-                            //                       'billing_address', context) ??
-                            //                   '',
-                            //               style: textRegular.copyWith(
-                            //                 fontSize: Dimensions.fontSizeLarge,
-                            //                 color: Theme.of(context)
-                            //                     .textTheme
-                            //                     .bodyLarge
-                            //                     ?.color,
-                            //               )),
-                            //         ]),
-                            //       ]),
-                            //     ),
-                            //   ),
-                            // ),
-                            const SizedBox(height: Dimensions.paddingSizeDefault),
-                            CustomTextFieldWidget(
+    final addressController = context.watch<AddressController>();
+    final locationController = context.watch<LocationController>();
+    final dialCode = context.watch<AuthController>().countryDialCode;
+    final isGuest = !context.read<AuthController>().isLoggedIn();
+
+    if (_hasFixedCountries &&
+        addressController.restrictedCountryList.isNotEmpty &&
+        !addressController.restrictedCountryList
+            .contains(_countryCodeController.text)) {
+      _countryCodeController.text = addressController.restrictedCountryList[0];
+    }
+
+    return AuraPage(
+      screen: 'shop-account',
+      title: getTranslated(
+          widget.isEnableUpdate ? 'update_address' : 'add_new_address',
+          context)!,
+      bottom: AuraActionBar(
+        child: CustomButton(
+          isLoading: addressController.isLoading,
+          buttonText: getTranslated(
+              widget.isEnableUpdate ? 'update_address' : 'save_location',
+              context),
+          onTap: locationController.loading
+              ? null
+              : () => _save(addressController, locationController),
+        ),
+      ),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Form(
+            key: _addressFormKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _label(addressController, locationController, dialCode),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(children: [
+                    AuraFieldGroup(getTranslated('where_it_goes', context)!,
+                        children: [
+                          const WhereIAm(),
+                          CustomTextFieldWidget(
                               labelText:
                                   getTranslated('delivery_address', context),
-                              hintText: getTranslated('usa', context),
+                              hintText: getTranslated(
+                                  'delivery_address_hint', context),
                               inputType: TextInputType.streetAddress,
-                              inputAction: TextInputAction.next,
                               focusNode: _addressNode,
-                              prefixIcon: Images.address,
                               required: true,
                               nextFocus: _cityNode,
                               controller: locationController.locationController,
                               validator: (value) =>
                                   ValidateCheck.validateEmptyText(
-                                      value, "address_is_required"),
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            ...[
-                              Text(getTranslated('country', context)!,
-                                  style: textRegular.copyWith(
-                                    color: Theme.of(context).hintColor,
-                                    fontSize: Dimensions.fontSizeSmall,
-                                  )),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeExtraSmall),
-                              SizedBox(
-                                  height: 60,
-                                  child: Consumer<AddressController>(
-                                      builder: (context, addressController, _) {
-                                    return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Provider.of<SplashController>(context,
-                                                          listen: false)
-                                                      .configModel!
-                                                      .deliveryCountryRestriction ==
-                                                  1
-                                              ? Container(
-                                                  width: MediaQuery.of(context)
-                                                      .size
-                                                      .width,
-                                                  decoration: BoxDecoration(
-                                                      color: Theme.of(context)
-                                                          .cardColor,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              5),
-                                                      border: Border.all(
-                                                          width: .1,
-                                                          color: Theme.of(
-                                                                  context)
-                                                              .hintColor
-                                                              .withValues(
-                                                                  alpha: 0.1))),
-                                                  child:
-                                                      DropdownButtonFormField2<
-                                                          String>(
-                                                    isExpanded: true,
-                                                    isDense: true,
-                                                    decoration: InputDecoration(
-                                                        contentPadding:
-                                                            const EdgeInsets
-                                                                .symmetric(
-                                                                vertical: 0),
-                                                        border: OutlineInputBorder(
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        5))),
-                                                    hint: Row(
-                                                      children: [
-                                                        Image.asset(
-                                                            Images.country),
-                                                        const SizedBox(
-                                                            width: Dimensions
-                                                                .paddingSizeSmall),
-                                                        Text(
-                                                            _countryCodeController
-                                                                .text,
-                                                            style: textRegular.copyWith(
-                                                                fontSize: Dimensions
-                                                                    .fontSizeDefault,
-                                                                color: Theme.of(
-                                                                        context)
-                                                                    .textTheme
-                                                                    .bodyLarge!
-                                                                    .color)),
-                                                      ],
-                                                    ),
-                                                    items: addressController
-                                                        .restrictedCountryList
-                                                        .map((item) => DropdownMenuItem<
-                                                                String>(
-                                                            value: item,
-                                                            child: Text(item,
-                                                                style: textRegular.copyWith(
-                                                                    fontSize:
-                                                                        Dimensions
-                                                                            .fontSizeSmall,
-                                                                    color: Theme.of(
-                                                                            context)
-                                                                        .textTheme
-                                                                        .bodyLarge
-                                                                        ?.color))))
-                                                        .toList(),
-                                                    onChanged: (value) {
-                                                      _countryCodeController
-                                                          .text = value!;
-                                                    },
-                                                    buttonStyleData:
-                                                        const ButtonStyleData(
-                                                      padding: EdgeInsets.only(
-                                                          right: 8),
-                                                    ),
-                                                    iconStyleData: IconStyleData(
-                                                        icon: Icon(
-                                                            Icons
-                                                                .arrow_drop_down,
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .hintColor),
-                                                        iconSize: 24),
-                                                    dropdownStyleData:
-                                                        DropdownStyleData(
-                                                      decoration: BoxDecoration(
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(5),
-                                                      ),
-                                                    ),
-                                                    menuItemStyleData:
-                                                        const MenuItemStyleData(
-                                                            padding: EdgeInsets
-                                                                .symmetric(
-                                                                    horizontal:
-                                                                        16)),
-                                                  ),
-                                                )
-                                              : Container(
-                                                  width: MediaQuery.of(context)
-                                                      .size
-                                                      .width,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      vertical: Dimensions
-                                                          .paddingSizeSmall),
-                                                  decoration: BoxDecoration(
-                                                      borderRadius: BorderRadius
-                                                          .circular(Dimensions
-                                                              .paddingSizeSmall),
-                                                      color: Theme.of(context)
-                                                          .cardColor,
-                                                      border: Border.all(
-                                                          color:
-                                                              Theme.of(context)
-                                                                  .hintColor
-                                                                  .withValues(
-                                                                      alpha:
-                                                                          .5))),
-                                                  child: CodePickerWidget(
-                                                    fromCountryList: true,
-                                                    padding: const EdgeInsets
-                                                        .only(
-                                                        left: Dimensions
-                                                            .paddingSizeSmall),
-                                                    flagWidth: 25,
-                                                    onChanged: (val) {
-                                                      _countryCodeController
-                                                          .text = val.name!;
-                                                    },
-                                                    initialSelection:
-                                                        _countryCodeController
-                                                            .text,
-                                                    showDropDownButton: true,
-                                                    showCountryOnly: true,
-                                                    showOnlyCountryWhenClosed:
-                                                        true,
-                                                    showFlagDialog: true,
-                                                    hideMainText: false,
-                                                    showFlagMain: false,
-                                                    dialogBackgroundColor:
-                                                        Theme.of(context)
-                                                            .cardColor,
-                                                    barrierColor:
-                                                        Provider.of<ThemeController>(
-                                                                    context)
-                                                                .darkTheme
-                                                            ? Colors.black
-                                                                .withValues(
-                                                                    alpha: 0.4)
-                                                            : null,
-                                                    textStyle:
-                                                        textRegular.copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeLarge,
-                                                      color: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyLarge!
-                                                          .color,
-                                                    ),
-                                                    dialogTextStyle:
-                                                        textRegular.copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeDefault,
-                                                      color: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyLarge!
-                                                          .color,
-                                                    ),
-                                                  ),
-                                                ),
-                                        ]);
-                                  })),
-                            ],
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            CustomTextFieldWidget(
+                                      value, 'address_is_required')),
+                          CustomTextFieldWidget(
                               labelText: getTranslated('city', context),
-                              hintText: getTranslated('city', context),
                               inputType: TextInputType.streetAddress,
-                              inputAction: TextInputAction.next,
                               focusNode: _cityNode,
                               required: true,
-                              nextFocus: _zipNode,
-                              prefixIcon: Images.city,
+                              nextFocus: _nameNode,
                               controller: _cityController,
                               validator: (value) =>
                                   ValidateCheck.validateEmptyText(
-                                      value, 'city_is_required'),
-                            ),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            const SizedBox(),
-                            const SizedBox(
-                                height: Dimensions.paddingSizeDefaultAddress),
-                            Container(
-                              height: 50.0,
-                              margin: const EdgeInsets.all(
-                                  Dimensions.paddingSizeSmall),
-                              child: CustomButton(
-                                isLoading: addressController.isLoading,
-                                buttonText: widget.isEnableUpdate
-                                    ? getTranslated('update_address', context)
-                                    : getTranslated('save_location', context),
-                                onTap: locationController.loading
-                                    ? null
-                                    : () {
-                                        if (_addressFormKey.currentState
-                                                ?.validate() ??
-                                            false) {
-                                          AddressModel addressModel =
-                                              AddressModel(
-                                            addressType: addressController
-                                                .addressTypeList[
-                                                    addressController
-                                                        .selectAddressIndex]
-                                                .title,
-                                            contactPersonName:
-                                                _contactPersonNameController
-                                                    .text,
-                                            phone:
-                                                '${Provider.of<AuthController>(context, listen: false).countryDialCode}${_contactPersonNumberController.text.trim()}',
-                                            email: _contactPersonEmailController
-                                                .text
-                                                .trim(),
-                                            city: _cityController.text,
-                                            zip: _zipCodeController.text.trim(),
-                                            country:
-                                                _countryCodeController.text,
-                                            guestId:
-                                                Provider.of<AuthController>(
-                                                        context,
-                                                        listen: false)
-                                                    .getGuestToken(),
-                                            isBilling:
-                                                _address == Address.billing,
-                                            address: locationController
-                                                .locationController.text,
-                                            latitude: widget.isEnableUpdate
-                                                ? locationController
-                                                    .position.latitude
-                                                    .toString()
-                                                : locationController
-                                                    .position.latitude
-                                                    .toString(),
-                                            longitude: widget.isEnableUpdate
-                                                ? locationController
-                                                    .position.longitude
-                                                    .toString()
-                                                : locationController
-                                                    .position.longitude
-                                                    .toString(),
-                                          );
-
-                                          if (widget.isEnableUpdate) {
-                                            addressModel.id =
-                                                widget.address!.id;
-                                            addressController.updateAddress(
-                                                context,
-                                                addressModel: addressModel,
-                                                addressId: addressModel.id);
-                                          } else if (_countryCodeController.text
-                                              .trim()
-                                              .isEmpty) {
-                                            showCustomSnackBarWidget(
-                                                getTranslated(
-                                                    'country_is_required',
-                                                    context),
-                                                Get.context!,
-                                                snackBarType:
-                                                    SnackBarType.warning);
-                                          } else {
-                                            addressController
-                                                .addAddress(addressModel)
-                                                .then((value) {
-                                              if (value.response?.statusCode ==
-                                                  200) {
-                                                if (context.mounted) {
-                                                  Navigator.pop(context);
-                                                }
-                                                if (widget.fromCheckout) {
-                                                  if (context.mounted) {
-                                                    Provider.of<CheckoutController>(
-                                                            context,
-                                                            listen: false)
-                                                        .setAddressIndex(0);
-                                                  }
-                                                }
-                                              }
-                                            });
-                                          }
-                                        }
-                                      },
-                              ),
-                            ),
-                          ]
-                              .animate(interval: 50.ms)
-                              .fade(duration: 400.ms)
-                              .slideY(begin: 0.1, end: 0)),
-                    ),
-                  );
-                });
-              },
+                                      value, 'city_is_required')),
+                          _country(addressController),
+                          if (_hasFixedPostcodes) ...[
+                            DeliveryPostcodeWidget(
+                                postcode: _zipCodeController),
+                          ],
+                          // The central catalogue's region, city, district and National Address (J-14). Draws nothing at all unless this
+                          // build asks for the catalogue and the store has rows in it.
+                          AddressCatalogFieldsWidget(existing: widget.address),
+                        ]),
+                    AuraFieldGroup(getTranslated('who_receives_it', context)!,
+                        padding: EdgeInsets.zero,
+                        children: [
+                          CustomTextFieldWidget(
+                              required: true,
+                              labelText: getTranslated(
+                                  'enter_contact_person_name', context),
+                              inputType: TextInputType.name,
+                              controller: _contactPersonNameController,
+                              focusNode: _nameNode,
+                              nextFocus: _numberNode,
+                              capitalization: TextCapitalization.words,
+                              validator: (value) =>
+                                  ValidateCheck.validateEmptyText(value,
+                                      'contact_person_name_is_required')),
+                          CustomTextFieldWidget(
+                              required: true,
+                              labelText: getTranslated('phone', context),
+                              hintText:
+                                  getTranslated('enter_mobile_number', context),
+                              controller: _contactPersonNumberController,
+                              focusNode: _numberNode,
+                              nextFocus: isGuest ? _emailNode : null,
+                              showCodePicker: true,
+                              countryDialCode: dialCode,
+                              onCountryChanged: (country) => context
+                                  .read<AuthController>()
+                                  .setCountryCode(country.dialCode!),
+                              validator: (value) =>
+                                  ValidateCheck.validatePhoneNoText(value,
+                                      dialCode, 'phone_must_be_required'),
+                              inputAction: isGuest
+                                  ? TextInputAction.next
+                                  : TextInputAction.done,
+                              inputType: TextInputType.phone),
+                          if (isGuest)
+                            CustomTextFieldWidget(
+                                required: true,
+                                labelText: getTranslated('email', context),
+                                inputType: TextInputType.emailAddress,
+                                controller: _contactPersonEmailController,
+                                focusNode: _emailNode,
+                                inputAction: TextInputAction.done,
+                                validator: ValidateCheck.validateEmail),
+                        ]),
+                  ]),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
-  void _checkPermission(Function callback, BuildContext context) async {
-    LocationPermission permission = await Geolocator.requestPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.whileInUse) {
-      InkWell(
-          onTap: () async {
-            Navigator.pop(context);
-            await Geolocator.requestPermission();
-            _checkPermission(callback, Get.context!);
-          },
-          child: AlertDialog(
-              content: SuccessDialog(
-                  icon: Icons.location_on_outlined,
-                  title: '',
-                  description: getTranslated('you_denied', Get.context!))));
-    } else if (permission == LocationPermission.deniedForever) {
-      InkWell(
-          onTap: () async {
-            if (context.mounted) {}
-            Navigator.pop(context);
-            await Geolocator.openAppSettings();
-            _checkPermission(callback, Get.context!);
-          },
-          child: AlertDialog(
-              content: SuccessDialog(
-                  icon: Icons.location_on_outlined,
-                  title: '',
-                  description: getTranslated('you_denied', Get.context!))));
-    } else {
-      callback();
+  Widget _label(AddressController addresses, LocationController location,
+          String? dialCode) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([
+          location.locationController,
+          _contactPersonNameController,
+          _contactPersonNumberController,
+          _cityController,
+          _countryCodeController,
+          _zipCodeController,
+        ]),
+        builder: (context, _) => AddressLabel(
+          name: _contactPersonNameController.text,
+          street: location.locationController.text,
+          area: AddressModel(
+                  city: _cityController.text.trim(),
+                  country: _countryCodeController.text,
+                  zip: _zipCodeController.text)
+              .area(context),
+          phone: _contactPersonNumberController.text.isEmpty
+              ? ''
+              : '$dialCode ${_contactPersonNumberController.text}',
+          places: [
+            for (final type in addresses.addressTypeList)
+              (
+                icon: AddressModel(addressType: type.title).icon,
+                name: AddressModel(addressType: type.title).name(context)
+              ),
+          ],
+          place: addresses.selectAddressIndex,
+          onPlace: (index) => addresses.updateAddressIndex(index, true),
+        ),
+      );
+
+  /// Whether the shop delivers to a list of countries of its own.
+  bool get _hasFixedCountries =>
+      context
+          .read<SplashController>()
+          .configModel!
+          .deliveryCountryRestriction ==
+      1;
+
+  bool get _hasFixedPostcodes =>
+      context
+          .read<SplashController>()
+          .configModel!
+          .deliveryZipCodeAreaRestriction ==
+      1;
+
+  Widget _country(AddressController addressController) {
+    final label = getTranslated('country', context)!;
+    if (!_hasFixedCountries) {
+      return CodePickerWidget.named(
+        label: label,
+        onChanged: (country) => _countryCodeController.text = country.name!,
+        initialSelection: _countryCodeController.text,
+      );
     }
+    final countries = {...addressController.restrictedCountryList}.toList();
+
+    return AuraChosenField<String>(
+      label: label,
+      isRequired: true,
+      choices: countries,
+      chosen: countries.contains(_countryCodeController.text)
+          ? _countryCodeController.text
+          : null,
+      nameOf: (country) => CountryCodeHelper.nameOf(context, country),
+      whenMissing: getTranslated('country_is_required', context),
+      onChoose: (country) =>
+          setState(() => _countryCodeController.text = country),
+    );
+  }
+
+  Future<void> _save(
+      AddressController addresses, LocationController location) async {
+    if (!(_addressFormKey.currentState?.validate() ?? false)) return;
+    final auth = context.read<AuthController>();
+    final address = AddressModel(
+      addressType:
+          addresses.addressTypeList[addresses.selectAddressIndex].title,
+      contactPersonName: _contactPersonNameController.text,
+      phone: PhoneVerificationHelper.numberToCall(
+          auth.countryDialCode, _contactPersonNumberController.text),
+      email: _contactPersonEmailController.text.trim(),
+      city: _cityController.text,
+      zip: _zipCodeController.text.trim(),
+      country: CountryCodeHelper.shopNameOf(_countryCodeController.text),
+      guestId: auth.getGuestToken(),
+      isBilling: widget.isBilling ?? false,
+      address: location.locationController.text,
+      latitude: location.position.latitude.toString(),
+      longitude: location.position.longitude.toString(),
+      // All four are null unless the catalogue was offered and used, and a null is left out of the body rather than sent as one.
+      regionId: addresses.chosenRegion?.id,
+      cityId: addresses.chosenCity?.id,
+      district: addresses.addressDistrict,
+      nationalAddress: addresses.nationalAddress,
+    );
+
+    if (widget.isEnableUpdate) {
+      address.id = widget.address!.id;
+      await addresses.updateAddress(context,
+          addressModel: address, addressId: address.id);
+      return;
+    }
+    final answer = await addresses.addAddress(address);
+    if (answer.response?.statusCode != 200 || !mounted) return;
+    if (widget.fromCheckout) {
+      context.read<CheckoutController>().setAddressIndex(0);
+    }
+    Navigator.pop(context);
   }
 }
-
-enum Address { shipping, billing }

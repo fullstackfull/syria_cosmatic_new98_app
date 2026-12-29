@@ -1,503 +1,25 @@
-// import 'package:flutter/material.dart';
-// import 'package:flutter_animate/flutter_animate.dart';
-// import 'package:html/parser.dart' as htmlparser;
-// import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
-// import 'package:syriapharmacy/utill/app_constants.dart';
-// import 'package:provider/provider.dart';
-// import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-// import 'package:url_launcher/url_launcher.dart';
-//
-// class HtmlAboutUsWidget extends StatelessWidget {
-//   final String htmlString;
-//   final String title;
-//
-//   const HtmlAboutUsWidget({
-//     super.key,
-//     required this.htmlString,
-//     required this.title,
-//   });
-//
-//   String _extractPlainText(String html) {
-//     var document = htmlparser.parse(html);
-//     return document.body?.text ?? html;
-//   }
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     final theme = Theme.of(context);
-//     final splashController =
-//         Provider.of<SplashController>(context, listen: false);
-//     final companyName =
-//         splashController.configModel?.companyName ?? AppConstants.appName;
-//     final companyPhone = splashController.configModel?.companyPhone ?? '';
-//     final companyEmail = splashController.configModel?.companyEmail ?? '';
-//     final websiteUrl = AppConstants.baseUrl;
-//
-//     final descriptionText = _extractPlainText(htmlString);
-//
-//     return Padding(
-//       padding: const EdgeInsets.symmetric(horizontal: 16),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.stretch,
-//         children: [
-//           const SizedBox(height: 10),
-//           // Giant Hero Icon
-//           Center(
-//             child: Container(
-//               padding: const EdgeInsets.all(20),
-//               decoration: BoxDecoration(
-//                 shape: BoxShape.circle,
-//                 color: theme.primaryColor.withValues(alpha: 0.1),
-//               ),
-//               child: Icon(
-//                 Icons.info_rounded,
-//                 color: theme.primaryColor,
-//                 size: 60,
-//               ),
-//             ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
-//           ),
-//           const SizedBox(height: 16),
-//           // Company Title
-//           Center(
-//             child: Text(
-//               companyName.toUpperCase(),
-//               textAlign: TextAlign.center,
-//               style: theme.textTheme.headlineSmall?.copyWith(
-//                 fontWeight: FontWeight.w900,
-//                 letterSpacing: 1.5,
-//                 color: theme.primaryColor,
-//               ),
-//             ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
-//           ),
-//           const SizedBox(height: 8),
-//           Center(
-//             child: Container(
-//               width: 40,
-//               height: 4,
-//               decoration: BoxDecoration(
-//                 color: theme.primaryColor.withValues(alpha: 0.5),
-//                 borderRadius: BorderRadius.circular(2),
-//               ),
-//             ).animate().fadeIn(delay: 400.ms).scaleX(),
-//           ),
-//           const SizedBox(height: 30),
-//
-//           // Introduction Box
-//           if (descriptionText.trim().isNotEmpty)
-//             _buildSection(
-//               context,
-//               title: "من نحن",
-//               content: htmlString,
-//               icon: Icons.auto_awesome_rounded,
-//               delay: 400,
-//             ),
-//
-//           // Mission & Vision Section
-//           Padding(
-//             padding: const EdgeInsets.symmetric(vertical: 8.0),
-//             child: Row(
-//               children: [
-//                 Expanded(
-//                   child: _buildInfoCard(
-//                     context,
-//                     title: "الرسالة",
-//                     content:
-//                         "تقديم تجربة تسوق فريدة وآمنة لعملائنا من خلال توفير منتجات عالية الجودة وخدمات متميزه.",
-//                     icon: Icons.track_changes_rounded,
-//                     color: Colors.blue,
-//                   ),
-//                 ),
-//                 const SizedBox(width: 16),
-//                 Expanded(
-//                   child: _buildInfoCard(
-//                     context,
-//                     title: "الرؤية",
-//                     content:
-//                         "أن نكون المنصة الأكثر ثقة واختياراً للتسوق الإلكتروني في المنطقة.",
-//                     icon: Icons.visibility_rounded,
-//                     color: Colors.purple,
-//                   ),
-//                 ),
-//               ],
-//             ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1),
-//           ),
-//
-//           // Values Section
-//           Padding(
-//             padding: const EdgeInsets.symmetric(vertical: 16.0),
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 _buildHeader(context, "قيمنا"),
-//                 const SizedBox(height: 16),
-//                 Wrap(
-//                   spacing: 12,
-//                   runSpacing: 12,
-//                   children: [
-//                     _buildValueTag(context, "الجودة", Icons.verified_rounded,
-//                         Colors.green),
-//                     _buildValueTag(context, "الثقة", Icons.handshake_rounded,
-//                         Colors.orange),
-//                     _buildValueTag(
-//                         context, "الخصوصية", Icons.shield_rounded, Colors.blue),
-//                     _buildValueTag(
-//                         context, "السرعة", Icons.bolt_rounded, Colors.amber),
-//                     _buildValueTag(context, "العميل أولاً",
-//                         Icons.favorite_rounded, Colors.red),
-//                   ],
-//                 ).animate().fadeIn(delay: 800.ms),
-//               ],
-//             ),
-//           ),
-//
-//           // Why Us Table
-//           Padding(
-//             padding: const EdgeInsets.symmetric(vertical: 16.0),
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 _buildHeader(context, "لماذا نحن؟"),
-//                 const SizedBox(height: 16),
-//                 Container(
-//                   clipBehavior: Clip.antiAlias,
-//                   decoration: BoxDecoration(
-//                     color: Colors.white,
-//                     borderRadius: BorderRadius.circular(20),
-//                     border: Border.all(
-//                       color: theme.primaryColor.withValues(alpha: 0.1),
-//                     ),
-//                     boxShadow: [
-//                       BoxShadow(
-//                         color: Colors.black.withValues(alpha: 0.04),
-//                         blurRadius: 15,
-//                         offset: const Offset(0, 5),
-//                       ),
-//                     ],
-//                   ),
-//                   child: Table(
-//                     columnWidths: const {
-//                       0: FlexColumnWidth(1),
-//                       1: FlexColumnWidth(1),
-//                     },
-//                     children: [
-//                       TableRow(
-//                         decoration: BoxDecoration(
-//                           color: theme.primaryColor.withValues(alpha: 0.08),
-//                         ),
-//                         children: [
-//                           _buildTableCell("منصتنا",
-//                               isHeader: true, theme: theme),
-//                           _buildTableCell("المنصات الأخرى",
-//                               isHeader: true, theme: theme),
-//                         ],
-//                       ),
-//                       _buildTableRow("منتجات أصلية ومضمونة 100%",
-//                           "احتمالية وجود منتجات مقلدة", theme),
-//                       _buildTableRow("دعم فني سريع ومتميز ومتواصل",
-//                           "بائعون غير متخصصين أو متأخرين", theme),
-//                       _buildTableRow("واجهة متكاملة وسهلة الاستخدام",
-//                           "منصات متفرقة وغير منظمة", theme),
-//                       _buildTableRow("توصيل سريع وموثوق لكافة المناطق",
-//                           "توصيل محدود وبطيء", theme),
-//                     ],
-//                   ),
-//                 ),
-//               ],
-//             ).animate().fadeIn(delay: 1000.ms),
-//           ),
-//
-//           // Contact Us Section
-//           Padding(
-//             padding: const EdgeInsets.symmetric(vertical: 16.0),
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 _buildHeader(context, "اتصل بنا"),
-//                 const SizedBox(height: 16),
-//                 if (companyPhone.isNotEmpty)
-//                   _buildContactItem(
-//                     context,
-//                     icon: Icons.phone_android_rounded,
-//                     label: "الهاتف",
-//                     value: companyPhone,
-//                     onTap: () => launchUrl(Uri.parse('tel:$companyPhone')),
-//                   ),
-//                 if (companyEmail.isNotEmpty)
-//                   _buildContactItem(
-//                     context,
-//                     icon: Icons.email_rounded,
-//                     label: "البريد الإلكتروني",
-//                     value: companyEmail,
-//                     onTap: () => launchUrl(Uri.parse('mailto:$companyEmail')),
-//                   ),
-//                 _buildContactItem(
-//                   context,
-//                   icon: Icons.language_rounded,
-//                   label: "الموقع الإلكتروني",
-//                   value: websiteUrl
-//                       .replaceAll('https://', '')
-//                       .replaceAll('http://', ''),
-//                   onTap: () => launchUrl(Uri.parse(websiteUrl)),
-//                 ),
-//               ],
-//             ).animate().fadeIn(delay: 1200.ms),
-//           ),
-//           const SizedBox(height: 40),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   Widget _buildHeader(BuildContext context, String title) {
-//     return Text(
-//       title,
-//       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-//             fontWeight: FontWeight.bold,
-//             color: Theme.of(context).colorScheme.onSurface,
-//           ),
-//     );
-//   }
-//
-//   Widget _buildSection(
-//     BuildContext context, {
-//     required String title,
-//     required String content,
-//     required IconData icon,
-//     required int delay,
-//   }) {
-//     final theme = Theme.of(context);
-//     return Padding(
-//       padding: const EdgeInsets.only(bottom: 20.0),
-//       child: Container(
-//         padding: const EdgeInsets.all(20),
-//         decoration: BoxDecoration(
-//           color: Colors.white,
-//           borderRadius: BorderRadius.circular(24),
-//           border: Border.all(color: theme.primaryColor.withValues(alpha: 0.1)),
-//           boxShadow: [
-//             BoxShadow(
-//               color: Colors.black.withValues(alpha: 0.04),
-//               blurRadius: 20,
-//               offset: const Offset(0, 10),
-//             ),
-//           ],
-//         ),
-//         child: Column(
-//           crossAxisAlignment: CrossAxisAlignment.start,
-//           children: [
-//             Row(
-//               children: [
-//                 Icon(icon, color: theme.primaryColor, size: 24),
-//                 const SizedBox(width: 12),
-//                 Text(
-//                   title,
-//                   style: theme.textTheme.titleMedium?.copyWith(
-//                     fontWeight: FontWeight.bold,
-//                   ),
-//                 ),
-//               ],
-//             ),
-//             const SizedBox(height: 12),
-//             HtmlWidget(
-//               content,
-//               onTapUrl: (String url) {
-//                 return launchUrl(Uri.parse(url),
-//                     mode: LaunchMode.externalApplication);
-//               },
-//               textStyle: theme.textTheme.bodyMedium?.copyWith(
-//                 height: 1.6,
-//                 color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-//               ),
-//             ),
-//           ],
-//         ),
-//       ).animate().fadeIn(delay: delay.ms).slideX(begin: -0.1),
-//     );
-//   }
-//
-//   Widget _buildInfoCard(
-//     BuildContext context, {
-//     required String title,
-//     required String content,
-//     required IconData icon,
-//     required Color color,
-//   }) {
-//     final theme = Theme.of(context);
-//     return Container(
-//       height: 180,
-//       padding: const EdgeInsets.all(16),
-//       decoration: BoxDecoration(
-//         color: color.withValues(alpha: 0.05),
-//         borderRadius: BorderRadius.circular(24),
-//         border: Border.all(color: color.withValues(alpha: 0.1)),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Icon(icon, color: color, size: 28),
-//           const SizedBox(height: 12),
-//           Text(
-//             title,
-//             style: theme.textTheme.titleSmall?.copyWith(
-//               fontWeight: FontWeight.bold,
-//             ),
-//           ),
-//           const SizedBox(height: 8),
-//           Expanded(
-//             child: Text(
-//               content,
-//               maxLines: 4,
-//               overflow: TextOverflow.ellipsis,
-//               style: theme.textTheme.bodySmall?.copyWith(
-//                 height: 1.4,
-//                 color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-//               ),
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   Widget _buildValueTag(
-//     BuildContext context,
-//     String label,
-//     IconData icon,
-//     Color color,
-//   ) {
-//     return Container(
-//       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-//       decoration: BoxDecoration(
-//         color: Colors.white,
-//         borderRadius: BorderRadius.circular(30),
-//         border: Border.all(color: color.withValues(alpha: 0.2)),
-//         boxShadow: [
-//           BoxShadow(
-//             color: color.withValues(alpha: 0.05),
-//             blurRadius: 10,
-//             offset: const Offset(0, 4),
-//           ),
-//         ],
-//       ),
-//       child: Row(
-//         mainAxisSize: MainAxisSize.min,
-//         children: [
-//           Icon(icon, color: color, size: 16),
-//           const SizedBox(width: 8),
-//           Text(
-//             label,
-//             style: Theme.of(context)
-//                 .textTheme
-//                 .bodySmall
-//                 ?.copyWith(fontWeight: FontWeight.w600),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-//
-//   Widget _buildTableCell(String text,
-//       {bool isHeader = false, required ThemeData theme}) {
-//     return Padding(
-//       padding: const EdgeInsets.all(16.0),
-//       child: Text(
-//         text,
-//         textAlign: TextAlign.center,
-//         style: TextStyle(
-//           fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
-//           fontSize: isHeader ? 14 : 13,
-//           color: isHeader ? theme.primaryColor : theme.colorScheme.onSurface,
-//         ),
-//       ),
-//     );
-//   }
-//
-//   TableRow _buildTableRow(String col1, String col2, ThemeData theme) {
-//     return TableRow(
-//       children: [
-//         _buildTableCell(col1, theme: theme),
-//         _buildTableCell(col2, theme: theme),
-//       ],
-//     );
-//   }
-//
-//   Widget _buildContactItem(
-//     BuildContext context, {
-//     required IconData icon,
-//     required String label,
-//     required String value,
-//     required VoidCallback onTap,
-//   }) {
-//     final theme = Theme.of(context);
-//     return InkWell(
-//       onTap: onTap,
-//       borderRadius: BorderRadius.circular(16),
-//       child: Container(
-//         padding: const EdgeInsets.all(16),
-//         margin: const EdgeInsets.only(bottom: 12),
-//         decoration: BoxDecoration(
-//           color: Colors.white,
-//           borderRadius: BorderRadius.circular(16),
-//           border: Border.all(color: theme.primaryColor.withValues(alpha: 0.05)),
-//           boxShadow: [
-//             BoxShadow(
-//               color: Colors.black.withValues(alpha: 0.02),
-//               blurRadius: 10,
-//               offset: const Offset(0, 5),
-//             ),
-//           ],
-//         ),
-//         child: Row(
-//           children: [
-//             Container(
-//               padding: const EdgeInsets.all(10),
-//               decoration: BoxDecoration(
-//                 color: theme.primaryColor.withValues(alpha: 0.1),
-//                 shape: BoxShape.circle,
-//               ),
-//               child: Icon(icon, color: theme.primaryColor, size: 20),
-//             ),
-//             const SizedBox(width: 16),
-//             Expanded(
-//               child: Column(
-//                 crossAxisAlignment: CrossAxisAlignment.start,
-//                 children: [
-//                   Text(
-//                     label,
-//                     style: theme.textTheme.bodySmall?.copyWith(
-//                       color: Colors.grey,
-//                     ),
-//                   ),
-//                   Text(
-//                     value,
-//                     style: theme.textTheme.bodyMedium?.copyWith(
-//                       fontWeight: FontWeight.bold,
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//             ),
-//             Icon(
-//               Icons.open_in_new_rounded,
-//               size: 16,
-//               color: Colors.grey.withValues(alpha: 0.5),
-//             ),
-//           ],
-//         ),
-//       ),
-//     );
-//   }
-// }
-
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:html/parser.dart' as htmlparser;
-import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
-import 'package:syriapharmacy/utill/app_constants.dart';
-import 'package:provider/provider.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:html/parser.dart' as htmlparser;
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:syriapharmacy/common/page/aura_call_or_write.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/garden_gate.dart';
+import 'package:syriapharmacy/theme/experience/aura_brand.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
+import 'package:syriapharmacy/utill/app_constants.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// Who the shop is: its gate stands open, and behind it follow its own words, what it wants, what it holds to, how it differs, and where it
+/// is found.
 class HtmlAboutUsWidget extends StatelessWidget {
   final String htmlString;
   final String title;
@@ -508,475 +30,228 @@ class HtmlAboutUsWidget extends StatelessWidget {
     required this.title,
   });
 
-  String _extractPlainText(String html) {
-    var document = htmlparser.parse(html);
-    return document.body?.text ?? html;
-  }
+  static const double _edge = 20;
+
+  bool get _saysSomething =>
+      (htmlparser.parse(htmlString).body?.text ?? htmlString).trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final splashController =
-    Provider.of<SplashController>(context, listen: false);
-    final companyName =
-        splashController.configModel?.companyName ?? AppConstants.appName;
-    final companyPhone = splashController.configModel?.companyPhone ?? '';
-    final companyEmail = splashController.configModel?.companyEmail ?? '';
-    final websiteUrl = AppConstants.baseUrl;
+    final shop =
+        Provider.of<SplashController>(context, listen: false).configModel;
+    final palette = AuraLook.of(context).palette;
 
-    final descriptionText = _extractPlainText(htmlString);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AuraStage(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.only(top: 26),
+        label: shop?.companyName ?? AppConstants.appName,
+        child: const Column(children: [
+          AuraBrand(height: 52, onDark: true),
+          SizedBox(height: 10),
+          GardenGate(opening: 1),
+        ]),
+      ),
+      if (_saysSomething)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(_edge, 24, _edge, 0),
+          child: HtmlWidget(
+            htmlString,
+            onTapUrl: (url) =>
+                launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+            textStyle: textRegular.copyWith(
+                fontSize: 16.5, height: 1.8, color: palette.text),
+          ),
+        ),
+      const _Said(title: 'about_mission', words: 'about_mission_words'),
+      const _Said(title: 'about_vision', words: 'about_vision_words'),
+      const _Values(),
+      const _Beside(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 34, 16, 24),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _Name(getTranslated('contact_us', context)!),
+          const SizedBox(height: 14),
+          AuraCallOrWrite(
+              telephone: shop?.companyPhone, email: shop?.companyEmail),
+          const SizedBox(height: 6),
+          AuraRow(
+              icon: Icons.language_rounded,
+              title: getTranslated('about_website', context)!,
+              subtitle: Uri.parse(AppConstants.baseUrl).host,
+              onTap: () => launchUrl(Uri.parse(AppConstants.baseUrl))),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// The name of a part of the page.
+class _Name extends StatelessWidget {
+  const _Name(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Text(name,
+            style: textBold.copyWith(
+                fontSize: 16, color: AuraLook.of(context).garden.sandText)),
+      );
+}
+
+/// What the shop wants, in letters as large as it means it.
+class _Said extends StatelessWidget {
+  const _Said({required this.title, required this.words});
+
+  final String title;
+  final String words;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+            HtmlAboutUsWidget._edge, 32, HtmlAboutUsWidget._edge, 0),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _Name(getTranslated(title, context)!),
+          const SizedBox(height: 6),
+          Text(getTranslated(words, context)!,
+              style: tajawalHeavy.copyWith(
+                  fontSize: 21,
+                  height: 1.6,
+                  color: AuraLook.of(context).palette.text)),
+        ]),
+      );
+}
+
+/// What the shop holds to, each on an object of its own.
+class _Values extends StatelessWidget {
+  const _Values();
+
+  static const List<(AuraScene, String)> _held = [
+    (AuraScene.star, 'about_value_quality'),
+    (AuraScene.rings, 'about_value_trust'),
+    (AuraScene.lock, 'about_value_privacy'),
+    (AuraScene.van, 'about_value_speed'),
+    (AuraScene.heart, 'about_value_customer'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 38),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: HtmlAboutUsWidget._edge),
+            child: _Name(getTranslated('about_values', context)!),
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (object, name) in _held)
+                SizedBox(
+                  width: 108,
+                  child: Column(children: [
+                    AuraMedal(
+                        size: 88,
+                        child: Center(
+                            child:
+                                AuraStill(object, size: 60, hasHalo: false))),
+                    const SizedBox(height: 10),
+                    Text(getTranslated(name, context)!,
+                        textAlign: TextAlign.center,
+                        style: tajawalHeavy.copyWith(
+                            fontSize: 15,
+                            height: 1.35,
+                            color: AuraLook.of(context).palette.text)),
+                  ]),
+                ),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// The shop beside others: its own column stands forward with a light on it.
+class _Beside extends StatelessWidget {
+  const _Beside();
+
+  static const List<String> _measured = [
+    'genuine',
+    'support',
+    'ease',
+    'delivery',
+  ];
+
+  static const double _ours = .56;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 10),
-          // Giant Hero Icon
-          Center(
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.primaryColor.withValues(alpha: 0.1),
-              ),
-              child: Icon(
-                Icons.info_rounded,
-                color: theme.primaryColor,
-                size: 60,
-              ),
-            ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
-          ),
-          const SizedBox(height: 16),
-          // Company Title
-          Center(
-            child: Text(
-              companyName.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
-                color: theme.primaryColor,
-              ),
-            ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.primaryColor.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ).animate().fadeIn(delay: 400.ms).scaleX(),
-          ),
-          const SizedBox(height: 30),
-
-          // Introduction Box
-          if (descriptionText.trim().isNotEmpty)
-            _buildSection(
-              context,
-              title: "من نحن",
-              content: htmlString,
-              icon: Icons.auto_awesome_rounded,
-              delay: 400,
+      padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _Name(getTranslated('about_why_us', context)!),
+        const SizedBox(height: 14),
+        Stack(children: [
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: (MediaQuery.sizeOf(context).width - 32) * _ours,
+            child: DecoratedBox(
+              decoration: PaneDecoration.of(look,
+                  kind: PaneKind.solid,
+                  isUnderLamp: true,
+                  outline: RoundOutline(look.cardCorners)),
             ),
-
-          // Mission & Vision Section
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _buildInfoCard(
-                    context,
-                    title: "الرسالة",
-                    content:
-                    "تقديم تجربة تسوق فريدة وآمنة لعملائنا من خلال توفير منتجات عالية الجودة وخدمات متميزه.",
-                    icon: Icons.track_changes_rounded,
-                    color: Colors.blue,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildInfoCard(
-                    context,
-                    title: "الرؤية",
-                    content:
-                    "أن نكون المنصة الأكثر ثقة واختياراً للتسوق الإلكتروني في المنطقة.",
-                    icon: Icons.visibility_rounded,
-                    color: Colors.purple,
-                  ),
-                ),
-              ],
-            ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(children: [
+              _pair(context, 'about_ours', 'about_others', isHead: true),
+              for (final what in _measured)
+                _pair(context, 'about_ours_$what', 'about_others_$what'),
+            ]),
           ),
-
-          // Values Section
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context, "قيمنا"),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    _buildValueTag(context, "الجودة", Icons.verified_rounded,
-                        Colors.green),
-                    _buildValueTag(context, "الثقة", Icons.handshake_rounded,
-                        Colors.orange),
-                    _buildValueTag(
-                        context, "الخصوصية", Icons.shield_rounded, Colors.blue),
-                    _buildValueTag(
-                        context, "السرعة", Icons.bolt_rounded, Colors.amber),
-                    _buildValueTag(context, "العميل أولاً",
-                        Icons.favorite_rounded, Colors.red),
-                  ],
-                ).animate().fadeIn(delay: 800.ms),
-              ],
-            ),
-          ),
-
-          // Why Us Table
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context, "لماذا نحن؟"),
-                const SizedBox(height: 16),
-                Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: theme.primaryColor.withValues(alpha: 0.1),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Table(
-                    columnWidths: const {
-                      0: FlexColumnWidth(1),
-                      1: FlexColumnWidth(1),
-                    },
-                    children: [
-                      TableRow(
-                        decoration: BoxDecoration(
-                          color: theme.primaryColor.withValues(alpha: 0.08),
-                        ),
-                        children: [
-                          _buildTableCell("منصتنا",
-                              isHeader: true, theme: theme),
-                          _buildTableCell("المنصات الأخرى",
-                              isHeader: true, theme: theme),
-                        ],
-                      ),
-                      _buildTableRow("منتجات أصلية ومضمونة 100%",
-                          "احتمالية وجود منتجات مقلدة", theme),
-                      _buildTableRow("دعم فني سريع ومتميز ومتواصل",
-                          "بائعون غير متخصصين أو متأخرين", theme),
-                      _buildTableRow("واجهة متكاملة وسهلة الاستخدام",
-                          "منصات متفرقة وغير منظمة", theme),
-                      _buildTableRow("توصيل سريع وموثوق لكافة المناطق",
-                          "توصيل محدود وبطيء", theme),
-                    ],
-                  ),
-                ),
-              ],
-            ).animate().fadeIn(delay: 1000.ms),
-          ),
-
-          // Contact Us Section
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(context, "اتصل بنا"),
-                const SizedBox(height: 16),
-                if (companyPhone.isNotEmpty)
-                  _buildContactItem(
-                    context,
-                    icon: Icons.phone_android_rounded,
-                    label: "الهاتف",
-                    value: companyPhone,
-                    onTap: () => launchUrl(Uri.parse('tel:$companyPhone')),
-                  ),
-                if (companyEmail.isNotEmpty)
-                  _buildContactItem(
-                    context,
-                    icon: Icons.email_rounded,
-                    label: "البريد الإلكتروني",
-                    value: companyEmail,
-                    onTap: () => launchUrl(Uri.parse('mailto:$companyEmail')),
-                  ),
-                _buildContactItem(
-                  context,
-                  icon: Icons.language_rounded,
-                  label: "الموقع الإلكتروني",
-                  value: websiteUrl
-                      .replaceAll('https://', '')
-                      .replaceAll('http://', ''),
-                  onTap: () => launchUrl(Uri.parse(websiteUrl)),
-                ),
-              ],
-            ).animate().fadeIn(delay: 1200.ms),
-          ),
-          const SizedBox(height: 40),
-        ],
-      ),
+        ]),
+      ]),
     );
   }
 
-  Widget _buildHeader(BuildContext context, String title) {
-    return Text(
-      title,
-      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: Theme.of(context).colorScheme.onSurface,
-      ),
-    );
-  }
+  Widget _pair(BuildContext context, String ours, String theirs,
+      {bool isHead = false}) {
+    final palette = AuraLook.of(context).palette;
 
-  Widget _buildSection(
-      BuildContext context, {
-        required String title,
-        required String content,
-        required IconData icon,
-        required int delay,
-      }) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20.0),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: theme.primaryColor.withValues(alpha: 0.1)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: theme.primaryColor, size: 24),
-                const SizedBox(width: 12),
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            HtmlWidget(
-              content,
-              onTapUrl: (String url) {
-                return launchUrl(Uri.parse(url),
-                    mode: LaunchMode.externalApplication);
-              },
-              textStyle: theme.textTheme.bodyMedium?.copyWith(
-                height: 1.6,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
-        ),
-      ).animate().fadeIn(delay: delay.ms).slideX(begin: -0.1),
-    );
-  }
-
-  Widget _buildInfoCard(
-      BuildContext context, {
-        required String title,
-        required String content,
-        required IconData icon,
-        required Color color,
-      }) {
-    final theme = Theme.of(context);
-    return Container(
-      height: 180,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: color.withValues(alpha: 0.1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: Text(
-              content,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                height: 1.4,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildValueTag(
-      BuildContext context,
-      String label,
-      IconData icon,
-      Color color,
-      ) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 16),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTableCell(String text,
-      {bool isHeader = false, required ThemeData theme}) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
-          fontSize: isHeader ? 14 : 13,
-          color: isHeader ? theme.primaryColor : theme.colorScheme.onSurface,
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(
+        flex: (_ours * 100).round(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+          child: Text(getTranslated(ours, context)!,
+              style: (isHead ? tajawalBlack : textBold).copyWith(
+                  fontSize: isHead ? 18 : 15,
+                  height: 1.5,
+                  color: palette.text)),
         ),
       ),
-    );
-  }
-
-  TableRow _buildTableRow(String col1, String col2, ThemeData theme) {
-    return TableRow(
-      children: [
-        _buildTableCell(col1, theme: theme),
-        _buildTableCell(col2, theme: theme),
-      ],
-    );
-  }
-
-  Widget _buildContactItem(
-      BuildContext context, {
-        required IconData icon,
-        required String label,
-        required String value,
-        required VoidCallback onTap,
-      }) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.primaryColor.withValues(alpha: 0.05)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: theme.primaryColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: theme.primaryColor, size: 20),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey,
-                    ),
-                  ),
-                  Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.open_in_new_rounded,
-              size: 16,
-              color: Colors.grey.withValues(alpha: 0.5),
-            ),
-          ],
+      Expanded(
+        flex: ((1 - _ours) * 100).round(),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 11, 8, 11),
+          child: Text(getTranslated(theirs, context)!,
+              style: (isHead ? textBold : textRegular).copyWith(
+                  fontSize: isHead ? 16 : 14.5,
+                  height: 1.55,
+                  color: palette.mutedText)),
         ),
       ),
-    );
+    ]);
   }
 }

@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/features/order/controllers/order_controller.dart';
+import 'package:syriapharmacy/features/storefront/order_country_name.dart';
+import 'package:syriapharmacy/features/storefront/widgets/market_flag.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+
+/// The market a customer narrows their own order history to (A2-08, the app's half).
+///
+/// The website's history page has had this filter and the app had only the market LABEL on each row, so a customer with
+/// orders in two markets could see which market each order was sold in and could not ask for one market's orders. The
+/// server has taken the filter the whole time: `?storefront=` on the order list, narrowed by
+/// `OrderMarketReading::narrowToPickedMarket`.
+///
+/// **It is offered only to a customer who has bought in more than one market**, which is the rule the website applies
+/// through `marketsOfCustomer()`: a filter that offers one market is a control that can only answer what the screen
+/// already shows. `OrderController.marketsToOffer` is empty for such a customer and empty while storefronts are off --
+/// the orders then name no market at all -- so this widget renders NOTHING on today's platform and the history screen
+/// is exactly what it is now.
+///
+/// "Every market" is the first choice and the one a history starts on, deliberately: a history narrowed by default to
+/// the storefront the app happens to be serving would hide a customer's own past the moment they switched markets.
+class OrderMarketFilterWidget extends StatelessWidget {
+  const OrderMarketFilterWidget({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = context.watch<OrderController>();
+    final markets = orders.marketsToOffer;
+    if (markets.isEmpty) return const SizedBox.shrink();
+
+    return SingleChildScrollView(
+      key: const Key('order-history-market-filter'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Semantics(
+        container: true,
+        label: getTranslated('market', context),
+        child: Row(children: [
+          AuraChip(getTranslated('all', context) ?? 'All',
+              isOn: orders.pickedMarket == null,
+              onTap: () => orders.pickMarket(null)),
+          for (final market in markets) ...[
+            const SizedBox(width: 8),
+            AuraChip(OrderCountryName.ofCode(context, market),
+                leading: MarketFlag(market),
+                isOn: orders.pickedMarket == market,
+                onTap: () => orders.pickMarket(market)),
+          ],
+        ]),
+      ),
+    );
+  }
+}

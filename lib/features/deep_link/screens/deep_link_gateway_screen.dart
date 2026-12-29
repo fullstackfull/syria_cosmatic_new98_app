@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/data/services/deep_link_resolver.dart';
 import 'package:syriapharmacy/di_container.dart' as di;
+import 'package:syriapharmacy/features/deep_link/deep_link_storefront_rule.dart';
+import 'package:syriapharmacy/features/deep_link/widgets/link_to_another_market.dart';
 import 'package:syriapharmacy/features/product/enums/product_type.dart';
+import 'package:syriapharmacy/features/splash/widgets/aura_launch.dart';
+import 'package:syriapharmacy/features/storefront/domain/models/storefront_country.dart';
+import 'package:syriapharmacy/features/storefront/storefront_switcher.dart';
+import 'package:syriapharmacy/features/storefront/controllers/storefront_controller.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/garden_gate.dart';
+import 'package:syriapharmacy/theme/experience/aura_ground.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
+import 'package:syriapharmacy/theme/experience/aura_rings.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The screen a shop link lands on before it knows which screen it is.
@@ -32,6 +48,13 @@ class _DeepLinkGatewayScreenState extends State<DeepLinkGatewayScreen> {
   Future<void> _open() async {
     final resolved =
         await di.sl<DeepLinkResolver>().resolve(Uri.parse(widget.link));
+
+    if (!mounted) return;
+
+    // The market the link named, and what this build does about it: stay where the customer is, ask
+    // them, or follow the link's market (J-10). The move is made BEFORE the screen opens, so the
+    // screen is built under the market the link was for and not under the one it replaced.
+    await _enterTheLinksMarket(resolved);
 
     if (!mounted) return;
 
@@ -74,6 +97,51 @@ class _DeepLinkGatewayScreenState extends State<DeepLinkGatewayScreen> {
     }
   }
 
+  /// Applies the owner's rule for a link that names another market.
+  ///
+  /// Nothing happens for a link that names no market, for one that names the market the customer is
+  /// on, for one that names a market the server does not list, while storefronts are off, or when the
+  /// providers that would make the move are not in this tree — all of which is the app as it was.
+  Future<void> _enterTheLinksMarket(ResolvedDeepLink resolved) async {
+    final decision = DeepLinkStorefrontTarget.decide(
+        named: resolved.storefront, context: context);
+    final StorefrontCountry? target = decision.target;
+
+    if (target == null || decision.step == DeepLinkStorefrontStep.openHere) {
+      return;
+    }
+
+    if (decision.step == DeepLinkStorefrontStep.askFirst &&
+        !await _askWhetherToFollow(target)) {
+      return;
+    }
+
+    if (!mounted) return;
+
+    final StorefrontSwitcher? switcher =
+        DeepLinkStorefrontTarget.read<StorefrontSwitcher>(context);
+    if (switcher != null) {
+      await DeepLinkStorefrontTarget.move(switcher, target);
+    }
+  }
+
+  /// Shows both markets and lets the customer decide. A sheet put away any other way is "stay",
+  /// because moving a customer between markets is never the default answer to a question they did
+  /// not answer.
+  Future<bool> _askWhetherToFollow(StorefrontCountry target) async {
+    final bool? follow = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => LinkToAnotherMarket(
+          there: target,
+          here: DeepLinkStorefrontTarget.read<StorefrontController>(context)
+              ?.current),
+    );
+
+    return follow ?? false;
+  }
+
   /// The brand screen opens on an id and a link carries a slug. The shop resolves one to the other;
   /// when it could not — an old link, an unpublished brand, no network — the brand list is a closer
   /// answer than the home screen.
@@ -99,6 +167,12 @@ class _DeepLinkGatewayScreenState extends State<DeepLinkGatewayScreen> {
       return;
     }
 
+    // Whoever is not signed in tells the telephone of the order first.
+    if (!context.read<AuthController>().isLoggedIn()) {
+      RouterHelper.getGuestTrackOrderRoute(action: action, orderId: orderId);
+      return;
+    }
+
     RouterHelper.getTrackingResultRoute(orderID: orderId, action: action);
   }
 
@@ -114,11 +188,85 @@ class _DeepLinkGatewayScreenState extends State<DeepLinkGatewayScreen> {
     }
   }
 
+  /// A link that opened the app goes on with its opening until the page is there. One that was touched inside the shop waits in the shop.
+  @override
+  Widget build(BuildContext context) =>
+      GoRouter.of(context).canPop() ? const _AtTheGate() : const AuraLaunch();
+}
+
+/// The gate of the garden opens while the shop says which page the link leads to. What is waited for is told only where it takes a moment,
+/// and there is a way back all the time.
+class _AtTheGate extends StatefulWidget {
+  const _AtTheGate();
+
+  @override
+  State<_AtTheGate> createState() => _AtTheGateState();
+}
+
+class _AtTheGateState extends State<_AtTheGate> {
+  static const double _high = 260;
+  static const double _open = .62;
+  static const Duration _moment = Duration(milliseconds: 1400);
+
+  double _opening = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _opening = _open);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final palette = AuraLook.of(context).palette;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: const Center(child: CircularProgressIndicator()),
+      backgroundColor: Colors.transparent,
+      body: AuraGround(
+        child: SafeArea(
+          child: Stack(children: [
+            Center(
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  GardenGate(opening: _opening, high: _high),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: AuraMotion.of(context).isReduced
+                        ? Duration.zero
+                        : _moment,
+                    curve: const Interval(.6, 1),
+                    builder: (context, seen, child) =>
+                        Opacity(opacity: seen, child: child),
+                    child: Column(children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Text(getTranslated('link_is_opened', context)!,
+                            textAlign: TextAlign.center,
+                            style: tajawalBlack.copyWith(
+                                fontSize: 21,
+                                height: 1.4,
+                                color: palette.text)),
+                      ),
+                      const SizedBox(height: 18),
+                      const AuraRings(width: 56),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+            PositionedDirectional(
+              top: 8,
+              start: AuraPage.gutter,
+              child: AuraRoundButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  label: MaterialLocalizations.of(context).backButtonTooltip,
+                  onTap: () => Navigator.of(context).pop()),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }

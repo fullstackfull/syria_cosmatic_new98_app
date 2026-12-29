@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:syriapharmacy/data/datasource/remote/dio/dio_client.dart';
 import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'package:syriapharmacy/features/order_details/domain/repositories/order_details_repository_interface.dart';
+import 'package:syriapharmacy/helper/digital_file_address.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
@@ -52,7 +54,7 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
     try {
       final response = await dioClient!.post(
           AppConstants.otpVResendForDigitalProduct,
-          data: {'order_details_id': orderId});
+          data: {'order_details_id': orderId, 'guest_id': _guestId()});
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -141,16 +143,52 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
     }
   }
 
+  /// Fetches a digital file the buyer has paid for.
+  ///
+  /// It carried NOTHING, which was unnoticed only because the platform answered a public storage address. While
+  /// `DIGITAL_FILES_PRIVATE` is on the address is this app's own authenticated route behind `apiGuestCheck`, so a buyer who had paid
+  /// got a 401 instead of their file. [DigitalFileAddress] decides what goes with the fetch and, just as importantly, what does not:
+  /// a public address, a bucket, a CDN or another host is fetched with no identity of ours, exactly as before.
   @override
   Future<HttpClientResponse> productDownload(String? url) async {
+    final String? address = DigitalFileAddress.addressFor(
+      url,
+      baseUrl: AppConstants.baseUrl,
+      token: _ownToken(),
+      guestId: _guestId(),
+    );
+    final Map<String, String> headers = DigitalFileAddress.headersFor(
+      url,
+      baseUrl: AppConstants.baseUrl,
+      token: _ownToken(),
+    );
+
     HttpClient client = HttpClient();
-    final response = await client.getUrl(Uri.parse(url!)).then(
+    final response = await client.getUrl(Uri.parse(address ?? '$url')).then(
       (HttpClientRequest request) {
+        headers.forEach(request.headers.set);
         return request.close();
       },
     );
     return response;
   }
+
+  /// The customer's own session token, or null when nobody is signed in. Trimmed to null rather than passed as an empty string, because
+  /// `Bearer ` with nothing after it is a header that says there is a credential.
+  String? _ownToken() {
+    final String token =
+        Provider.of<AuthController>(Get.context!, listen: false).getUserToken();
+
+    return token.trim().isEmpty ? null : token;
+  }
+
+  /// The basket identity of a guest, which is the only identity a guest buyer of a digital product has.
+  String? _guestId() =>
+      Provider.of<AuthController>(Get.context!, listen: false).getGuestToken();
+
+  /// A guest is asked for the number their order was placed under.
+  String? get _guest =>
+      Provider.of<AuthController>(Get.context!, listen: false).getGuestToken();
 
   @override
   Future<ApiResponseModel> duePaymentByCod(
@@ -160,7 +198,8 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
           await dioClient!.post(AppConstants.duePaymentByCodUri, data: {
         'order_id': orderId,
         'payment_method': paymentMethod,
-        'bring_change_amount': bringChangeAmount
+        'bring_change_amount': bringChangeAmount,
+        'guest_id': _guest,
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -193,8 +232,9 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   }
 
   @override
-  Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId,
-      String paymentMethod, String? orderDueNote, String? methodId) async {
+  Future<ApiResponseModel> duePaymentByOfflinePayment(
+      int orderId, String paymentMethod, String? orderDueNote, String? methodId,
+      {Map<String, String> written = const {}}) async {
     try {
       final response =
           await dioClient!.post(AppConstants.duePaymentByOfflinePayment, data: {
@@ -202,6 +242,8 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
         'payment_method': paymentMethod,
         'order_due_payment_note': orderDueNote,
         'method_id': methodId,
+        'method_informations': base64.encode(utf8.encode(jsonEncode(written))),
+        'guest_id': _guest,
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

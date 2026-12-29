@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'package:syriapharmacy/features/order/order_stage.dart';
+
 class TrackOrderDetailsModel {
   TrackingHistory? history;
   bool? isDigitalOrder;
@@ -8,6 +12,36 @@ class TrackOrderDetailsModel {
     history =
     json['history'] != null ? TrackingHistory.fromJson(json['history']) : null;
     isDigitalOrder = json['is_digital_order'];
+  }
+
+  /// How far an order has come, read from the word that stands on it. The hours it came there are known to its own customer alone.
+  factory TrackOrderDetailsModel.ofStatus(String status,
+      {bool isDigital = false}) {
+    const way = [
+      'pending',
+      'confirmed',
+      'processing',
+      'out_for_delivery',
+      'delivered'
+    ];
+    final reached = way.indexOf(status);
+    OrderPlaced passed(int station) => OrderPlaced(status: reached >= station);
+    OrderPlaced? ended(String key, String word) =>
+        status == word ? OrderPlaced(status: true, key: key) : null;
+
+    return TrackOrderDetailsModel(
+      isDigitalOrder: isDigital,
+      history: TrackingHistory(
+        orderPlaced: OrderPlaced(status: true),
+        orderConfirmed: passed(1),
+        preparingForShipment: passed(2),
+        orderIsOnTheWay: passed(3),
+        orderDelivered: OrderDelivered(status: reached >= 4),
+        orderCanceled: ended('order_canceled', 'canceled'),
+        orderReturned: ended('order_returned', 'returned'),
+        orderFailed: ended('order_failed', 'failed'),
+      ),
+    );
   }
 
   Map<String, dynamic> toJson() {
@@ -40,6 +74,24 @@ class TrackingHistory {
         this.orderReturned,
         this.orderFailed
       });
+
+  /// What stopped the order, if anything did.
+  OrderPlaced? get ended => [orderFailed, orderReturned, orderCanceled]
+      .where((one) => one?.status ?? false)
+      .firstOrNull;
+
+  /// The last station the order has behind it, counted from where it was placed. A station the shop jumped over is missing from the
+  /// history, and the [status] on the order itself may know more than it.
+  int reached(String? status) {
+    final told = [
+      true,
+      orderConfirmed?.status,
+      preparingForShipment?.status,
+      orderIsOnTheWay?.status,
+      orderDelivered?.status,
+    ].lastIndexOf(true);
+    return max(told, OrderStage.way.indexOf(status ?? ''));
+  }
 
   TrackingHistory.fromJson(Map<String, dynamic> json) {
     orderPlaced = json['order_placed'] != null

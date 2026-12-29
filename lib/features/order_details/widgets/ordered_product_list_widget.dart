@@ -19,29 +19,22 @@ class OrderProductListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<OrderDetailsController>(
-        builder: (context, orderDetailsController, _) {
-      return ListView.builder(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(0),
-        itemCount: orderDetailsController.orderDetails?.length ?? 0,
-        physics: const NeverScrollableScrollPhysics(),
-        itemBuilder: (context, i) => OrderDetailsWidget(
-          orderDetailsModel: orderDetailsController.orderDetails![i],
-          isGuest: isGuest,
-          fromTrack: fromTrack,
-          callback: () {
-            showCustomSnackBarWidget(
+    final orders = context.watch<OrderDetailsController>();
+
+    return Column(children: [
+      for (final (index, line) in (orders.orderDetails ?? []).indexed)
+        OrderDetailsWidget(
+            orderDetailsModel: line,
+            isGuest: isGuest,
+            fromTrack: fromTrack,
+            callback: () => showCustomSnackBarWidget(
                 getTranslated('review_submitted_successfully', context),
                 context,
-                snackBarType: SnackBarType.success);
-          },
-          orderType: orderType!,
-          paymentStatus: orderDetailsController.orders!.paymentStatus!,
-          orderId: orderId!,
-          index: i,
-        ),
-      );
-    });
+                snackBarType: SnackBarType.success),
+            orderType: orderType!,
+            paymentStatus: orders.orders!.paymentStatus!,
+            orderId: orderId!,
+            index: index),
+    ]);
   }
 }

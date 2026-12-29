@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
 import 'package:syriapharmacy/features/more/widgets/faq_expansion_tile_widget.dart';
 import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/no_internet_screen_widget.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// The questions customers ask, one answered at a time, and a way to the shop for whoever has another one.
 class FaqScreen extends StatefulWidget {
   final String? title;
   const FaqScreen({super.key, required this.title});
@@ -15,50 +20,54 @@ class FaqScreen extends StatefulWidget {
 }
 
 class FaqScreenState extends State<FaqScreen> {
+  int? _open;
+
   @override
   Widget build(BuildContext context) {
-    var splashController =
-        Provider.of<SplashController>(context, listen: false);
-    return Scaffold(
-      body: Column(
-        children: [
-          CustomAppBar(title: widget.title),
-          const SizedBox(
-            height: Dimensions.paddingSizeDefault,
+    final asked =
+        context.watch<SplashController>().configModel?.faq ?? const [];
+
+    return AuraPage(
+      screen: 'shop-content',
+      title: widget.title ?? getTranslated('faq', context)!,
+      slivers: [
+        if (asked.isNotEmpty)
+          SliverList.builder(
+            itemCount: asked.length,
+            itemBuilder: (context, index) => FaqExpansionTileWidget(
+                question: asked[index].question ?? '',
+                answer: asked[index].answer ?? '',
+                isOpen: _open == index,
+                onTap: () =>
+                    setState(() => _open = _open == index ? null : index)),
           ),
-          splashController.configModel!.faq != null &&
-                  splashController.configModel!.faq!.isNotEmpty
-              ? Expanded(
-                  child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount:
-                          Provider.of<SplashController>(context, listen: false)
-                              .configModel!
-                              .faq!
-                              .length,
-                      itemBuilder: (ctx, index) {
-                        return Consumer<SplashController>(
-                          builder: (ctx, faq, child) {
-                            return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.homePagePadding),
-                                child: Card(
-                                  elevation: Dimensions.paddingSizeExtraSmall,
-                                  shadowColor: Theme.of(context).highlightColor,
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(
-                                          Dimensions.radiusDefault)),
-                                  color: Theme.of(context).cardColor,
-                                  child: FaqExpansionTileWidget(
-                                      index: index, faq: faq),
-                                ));
-                          },
-                        );
-                      }),
-                )
-              : const NoInternetOrDataScreenWidget(isNoInternet: false)
-        ],
-      ),
+        const SliverToBoxAdapter(child: _AnotherQuestion()),
+      ],
     );
   }
+}
+
+class _AnotherQuestion extends StatelessWidget {
+  const _AnotherQuestion();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 36, 16, 24),
+        child: Column(children: [
+          const AuraStill(AuraScene.chat, size: 148),
+          const SizedBox(height: 6),
+          Text(getTranslated('no_answer_here', context)!,
+              textAlign: TextAlign.center,
+              style: tajawalBlack.copyWith(
+                  fontSize: 21,
+                  height: 1.4,
+                  color: AuraLook.of(context).palette.text)),
+          const SizedBox(height: 16),
+          CustomButton(
+              isBorder: true,
+              buttonText: getTranslated('contact_us', context),
+              onTap: () => RouterHelper.getContactUsScreenRoute(
+                  action: RouteAction.push)),
+        ]),
+      );
 }

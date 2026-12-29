@@ -1,222 +1,207 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_entries.dart';
+import 'package:syriapharmacy/common/page/aura_fills.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
 import 'package:syriapharmacy/features/support/controllers/support_ticket_controller.dart';
+import 'package:syriapharmacy/features/support/domain/models/request_kind.dart';
 import 'package:syriapharmacy/features/support/domain/models/support_ticket_model.dart';
+import 'package:syriapharmacy/features/support/widgets/request_road.dart';
 import 'package:syriapharmacy/helper/date_converter.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_press.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/words_direction.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:provider/provider.dart';
 
+/// The name of what a request is about, in the reader's words where the shop's own are known.
+String aboutOf(BuildContext context, SupportTicketModel request) =>
+    switch (RequestKind.of(request.type)) {
+      final kind? => getTranslated(kind.words, context)!,
+      null => request.type ?? '',
+    };
+
+AuraScene sceneOf(SupportTicketModel request) =>
+    RequestKind.of(request.type)?.scene ?? AuraScene.chat;
+
+String _momentOf(BuildContext context, SupportTicketModel request) {
+  final at = DateTime.tryParse(request.createdAt ?? '')?.toLocal();
+  return at == null
+      ? ''
+      : '${dayInWords(context, at)} ${DateConverter.timeOf(at)}';
+}
+
+void _talkAbout(SupportTicketModel request) =>
+    RouterHelper.getSupportConversationRoute(
+        action: RouteAction.push, supportTicketModel: request);
+
+/// A request the shop still looks after: what it is about, what was written, and how far it has come.
 class SupportTicketWidget extends StatelessWidget {
   final SupportTicketModel supportTicketModel;
-  final int index;
-  const SupportTicketWidget({super.key, required this.supportTicketModel, required this.index});
+  const SupportTicketWidget({super.key, required this.supportTicketModel});
 
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<SupportTicketController>(
-      builder: (context, supportTicketController, _) {
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  void _askToClose(BuildContext context) {
+    final support = context.read<SupportTicketController>();
 
-          if(_willShowDate(index, supportTicketController.supportTicketList))...[
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-            Padding(
-              padding: const EdgeInsets.only(
-                left: Dimensions.paddingSizeDefault,
-              ),
-              child: Text(
-                DateConverter.getRelativeDateStatus(supportTicketController.supportTicketList?[index].createdAt ?? '', context),
-                style: textRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  fontWeight: FontWeight.w400,
-                  color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha:0.70),
-                ),
-                textDirection: TextDirection.ltr,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-          ],
-
-          Slidable(
-            key: const ValueKey(0),
-            endActionPane: ActionPane(extentRatio:supportTicketModel.status == 'close'? 0.01 : .25,
-              motion: const ScrollMotion(),
-              children: [
-                if(supportTicketModel.status != 'close')
-                  SlidableAction(
-                    onPressed: (value){
-                      Provider.of<SupportTicketController>(context, listen: false).closeSupportTicket(supportTicketModel.id);
-                    },
-                    backgroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.05),
-                    foregroundColor: Theme.of(context).colorScheme.error.withValues(alpha:.75),
-                    icon: CupertinoIcons.clear,
-                    label: getTranslated('close', context),
-                  ),
-              ],
-            ),
-            child: InkWell(
-              onTap: () =>   RouterHelper.getSupportConversationRoute(
-                action: RouteAction.push,
-                supportTicketModel: supportTicketModel,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha:0.05),
-                      spreadRadius: 0,
-                      blurRadius: 7,
-                      offset: const Offset(0, 1)
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      SizedBox(width: 15, child: CustomAssetImageWidget(supportTicketModel.type?.toLowerCase() == 'website problem'? Images.websiteProblem :
-                      supportTicketModel.type == 'Complaint'? Images.complaint : supportTicketModel.type == 'Partner request'?
-                      Images.partnerRequest : Images.infoQuery)),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      Expanded(child: Text(getTranslated(_toSnakeCase(supportTicketModel.type ?? ''), context) ?? supportTicketModel.type!, style: textBold.copyWith(
-                          color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha:.70)))),
-
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeSmall,
-                          vertical: Dimensions.paddingSizeExtraExtraSmall,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                          color: supportTicketModel.status == 'open'
-                              ? Theme.of(context).colorScheme.onTertiaryContainer.withValues(alpha:.125)
-                              : supportTicketModel.status == 'pending'
-                              ? Theme.of(context).colorScheme.outline.withValues(alpha:.125)
-                              : Theme.of(context).colorScheme.error.withValues(alpha:.125),
-                        ),
-                        child: Text(
-                          supportTicketModel.status == 'pending'
-                              ? getTranslated('pending', context)!
-                              : supportTicketModel.status == 'open'
-                              ? getTranslated('open', context)!
-                              : getTranslated('closed', context)!,
-                          style: textMedium.copyWith(
-                            color: supportTicketModel.status == 'open'
-                                ? Theme.of(context).colorScheme.onTertiaryContainer
-                                : supportTicketModel.status == 'pending'
-                                ? Theme.of(context).colorScheme.outline
-                                : Theme.of(context).colorScheme.error,
-                            fontSize: Dimensions.fontSizeSmall,
-                          ),
-                        ),
-                      ),
-                    ]),
-
-                    Padding(padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeEight),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                        _ContentLabel(labelText: '${getTranslated('sub', context)}'),
-                        const SizedBox(width: Dimensions.paddingSizeEight),
-
-                        Expanded(child: Text(supportTicketModel.subject!, style: textRegular, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                        const SizedBox(width: Dimensions.imageSizeExtraSeventy)
-
-                      ]),
-                    ),
-
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      _ContentLabel(labelText: '${getTranslated('priority', context)}'),
-                      const SizedBox(width: Dimensions.paddingSizeEight),
-
-                      Expanded(child: Text(
-                        getTranslated(_toSnakeCase(supportTicketModel.priority ?? ''), context) ?? supportTicketModel.priority!.capitalize(),
-
-                        style: textBold.copyWith(
-                        color: supportTicketModel.priority == 'High'
-                            ? Colors.amber : supportTicketModel.priority == 'Urgent'
-                            ? Theme.of(context).colorScheme.error
-                            : (supportTicketModel.priority == 'Low' || supportTicketModel.priority == 'low')
-                            ? Theme.of(context).primaryColor : Colors.greenAccent,
-                      ))),
-
-                      Text(
-                        DateConverter.getLocalTimeWithAMPM(supportTicketModel.createdAt ?? ''),
-                        style: textRegular.copyWith(
-                          fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.70)
-                        ),
-                      ),
-
-                    ]),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ]);
-      }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheet) => AuraConfirm(
+        scene: AuraScene.door,
+        title: getTranslated('close_request_title', sheet)!,
+        note: getTranslated('close_request_note', sheet),
+        confirm: getTranslated('close_request', sheet)!,
+        onConfirm: () {
+          Navigator.of(sheet).pop();
+          support.closeSupportTicket(supportTicketModel.id);
+        },
+      ),
     );
   }
 
-  String _toSnakeCase(String input) {
-    return input.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final palette = look.palette;
+    final request = supportTicketModel;
+    final subject = request.subject ?? '';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Slidable(
+        key: ValueKey(request.id),
+        endActionPane: ActionPane(
+            extentRatio: .28,
+            motion: const ScrollMotion(),
+            children: [
+              CustomSlidableAction(
+                  onPressed: (_) => _askToClose(context),
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: palette.text,
+                  child: Text(getTranslated('close', context)!,
+                      style: tajawalHeavy.copyWith(
+                          fontSize: 15, color: palette.text))),
+            ]),
+        child: AuraPane(
+          kind: PaneKind.solid,
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 8),
+          onTap: () => _talkAbout(request),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              AuraStill(sceneOf(request), size: 66),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(aboutOf(context, request),
+                          style: tajawalHeavy.copyWith(
+                              fontSize: 15, color: look.garden.sandText)),
+                      const SizedBox(height: 2),
+                      Text(_momentOf(context, request),
+                          style: textRegular.copyWith(
+                              fontSize: 13.5, color: palette.mutedText)),
+                    ]),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            Text(subject,
+                textDirection: directionOf(subject),
+                textAlign: beginningOf(context),
+                style: tajawalHeavy.copyWith(
+                    fontSize: 17, height: 1.5, color: palette.text)),
+            const SizedBox(height: 18),
+            RequestRoad(status: request.status),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: Text.rich(TextSpan(
+                    text: '${getTranslated('priority', context)}: ',
+                    style: textRegular.copyWith(
+                        fontSize: 14, color: palette.mutedText),
+                    children: [
+                      TextSpan(
+                          text: getTranslated(
+                                  (request.priority ?? '').toLowerCase(),
+                                  context) ??
+                              request.priority,
+                          style: textBold.copyWith(color: palette.text)),
+                    ])),
+              ),
+              AuraPress(
+                onTap: () => _askToClose(context),
+                outline: RoundOutline.all(22),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+                  child: Text(getTranslated('close_request', context)!,
+                      style:
+                          textBold.copyWith(fontSize: 14, color: palette.text)),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
-
-
-  bool _willShowDate(int index, List<SupportTicketModel>? supportTicketList) {
-
-    if (supportTicketList?.isEmpty ?? true) return false;
-    if (index == 0) return true;
-
-
-    final currentSupportTicket = supportTicketList?[index];
-    final currentSupportTicketDate = DateTime.tryParse(currentSupportTicket?.createdAt ?? '');
-
-
-    final previousSupportTicket = supportTicketList?[index - 1];
-    final previousSupportTicketDate = DateTime.tryParse(previousSupportTicket?.createdAt ?? '');
-
-    return currentSupportTicketDate?.day != previousSupportTicketDate?.day;
-  }
-
 }
 
-class _ContentLabel extends StatelessWidget {
-  final String labelText;
-  final TextStyle? labelTextStyle;
-  const _ContentLabel({
-    required this.labelText,
-    this.labelTextStyle,
-  });
+/// A request that is closed: one line, which still opens what was written.
+class ClosedRequest extends StatelessWidget {
+  const ClosedRequest(this.request, {super.key});
+
+  final SupportTicketModel request;
 
   @override
   Widget build(BuildContext context) {
-    return Row(children: [
+    final look = AuraLook.of(context);
+    final palette = look.palette;
+    final subject = request.subject ?? '';
 
-      Text(labelText, style: labelTextStyle ?? textRegular.copyWith(
-            fontWeight: FontWeight.w400,
-            color: Theme.of(context).textTheme.bodyLarge?.color,
-      ), overflow: TextOverflow.ellipsis),
-
-      const Text(' : '),
-
-    ]);
+    return AuraPress(
+      onTap: () => _talkAbout(request),
+      outline: RoundOutline(look.innerCorners),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 3),
+            child: AuraFilled(AuraFill.done, size: Size.square(18)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(subject,
+                      textDirection: directionOf(subject),
+                      textAlign: beginningOf(context),
+                      style: textBold.copyWith(
+                          fontSize: 15.5, height: 1.5, color: palette.text)),
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    Expanded(
+                      child: Text(aboutOf(context, request),
+                          style: textRegular.copyWith(
+                              fontSize: 14, color: palette.mutedText)),
+                    ),
+                    Text(_momentOf(context, request),
+                        style: textRegular.copyWith(
+                            fontSize: 13.5, color: palette.mutedText)),
+                  ]),
+                ]),
+          ),
+        ]),
+      ),
+    );
   }
-
-
-  String toSnakeCase(String input) {
-    return input.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
-  }
-
 }
-

@@ -22,7 +22,6 @@ class CartRepository extends DataSyncService
       {required DataSourceEnum source}) async {
     final guestToken = Provider.of<AuthController>(Get.context!, listen: false)
         .getGuestToken();
-
     return await fetchData<T>(
         '${AppConstants.getCartDataUri}?guest_id=$guestToken', source);
   }

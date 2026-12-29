@@ -223,9 +223,8 @@ class CartModel {
     if (shop != null) data['shop'] = shop!.toJson();
     data['is_product_available'] = isProductAvailable;
     data['is_checked'] = isChecked;
-    if (thumbnailFullUrl != null) {
+    if (thumbnailFullUrl != null)
       data['thumbnail_full_url'] = thumbnailFullUrl!.toJson();
-    }
     data['is_group_checked'] = isGroupChecked;
     data['is_group_item_checked'] = isGroupItemChecked;
     data['applied_tax'] = appliedTax;
@@ -236,13 +235,16 @@ class CartModel {
 }
 
 class ProductInfo {
+  /// In the language of the reader; the line itself keeps the one it was put in with.
+  String? name;
   int? minimumOrderQty;
   int? totalCurrentStock;
   ImageFullUrl? thumbnailFullUrl;
 
-  ProductInfo({this.minimumOrderQty, this.totalCurrentStock});
+  ProductInfo({this.name, this.minimumOrderQty, this.totalCurrentStock});
 
   ProductInfo.fromJson(Map<String, dynamic> json) {
+    name = json['name'];
     if (json['minimum_order_qty'] != null) {
       try {
         minimumOrderQty = json['minimum_order_qty'];
@@ -258,11 +260,11 @@ class ProductInfo {
 
   Map<String, dynamic> toJson() {
     final data = <String, dynamic>{};
+    data['name'] = name;
     data['minimum_order_qty'] = minimumOrderQty;
     data['total_current_stock'] = totalCurrentStock;
-    if (thumbnailFullUrl != null) {
+    if (thumbnailFullUrl != null)
       data['thumbnail_full_url'] = thumbnailFullUrl!.toJson();
-    }
     return data;
   }
 }

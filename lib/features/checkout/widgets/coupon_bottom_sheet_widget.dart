@@ -1,159 +1,170 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/coupon/controllers/coupon_controller.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/no_internet_screen_widget.dart';
-import 'package:syriapharmacy/features/coupon/widgets/coupon_item_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_textfield_widget.dart';
+import 'package:syriapharmacy/common/basewidget/aura_button.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/common/page/aura_skeleton.dart';
+import 'package:syriapharmacy/features/coupon/controllers/coupon_controller.dart';
+import 'package:syriapharmacy/features/coupon/domain/models/coupon_item_model.dart';
+import 'package:syriapharmacy/features/coupon/widgets/coupon_item_widget.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/theme/experience/aura_shake.dart';
+import 'package:syriapharmacy/theme/experience/aura_touch.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// Where a coupon is put in: its code by hand, or one of the tickets the shop offers with one touch.
+/// It stays open until the shop has answered, and says beside the field why one is not taken.
 class CouponBottomSheetWidget extends StatefulWidget {
   final double orderAmount;
-  const CouponBottomSheetWidget({super.key, required this.orderAmount});
+
+  /// What was typed the last time, so that it is still there.
+  final TextEditingController? typed;
+  const CouponBottomSheetWidget(
+      {super.key, required this.orderAmount, this.typed});
   @override
   State<CouponBottomSheetWidget> createState() =>
       _CouponBottomSheetWidgetState();
 }
 
 class _CouponBottomSheetWidgetState extends State<CouponBottomSheetWidget> {
-  TextEditingController couponController = TextEditingController();
+  late final TextEditingController _code =
+      widget.typed ?? TextEditingController();
+  final GlobalKey<FormState> _form = GlobalKey();
+  final GlobalKey _field = GlobalKey();
+  String? _refusal;
+  int _refusals = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final coupon = context.read<CouponController>();
+      if (coupon.availableCouponList == null) coupon.getAvailableCouponList();
+    });
+  }
+
+  Future<void> _put(CouponController coupon) async {
+    final code = _code.text.trim();
+    if (code.isEmpty || coupon.isLoading) return;
+    _say(null);
+    final refusal = await coupon.applyCoupon(context, code, widget.orderAmount);
+    if (!mounted) return;
+    if (refusal == null) {
+      AuraTouch.success();
+      Navigator.of(context).pop();
+      return;
+    }
+    AuraTouch.error();
+    _refusals++;
+    _say(refusal);
+    if (_field.currentContext case final field? when field.mounted) {
+      Scrollable.ensureVisible(field,
+          duration: AuraMotion.of(context).duration);
+    }
+  }
+
+  void _say(String? refusal) {
+    setState(() => _refusal = refusal);
+    _form.currentState?.validate();
+  }
+
+  @override
+  void dispose() {
+    if (widget.typed == null) _code.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<CouponController>(builder: (context, couponProvider, _) {
-      return Container(
-        constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.75,
-            minHeight: MediaQuery.of(context).size.height * 0.5),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        decoration: BoxDecoration(
-            color: Theme.of(context).canvasColor,
-            borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(Dimensions.paddingSizeDefault),
-                topRight: Radius.circular(Dimensions.paddingSizeDefault))),
-        child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Padding(
-                  padding: const EdgeInsets.only(
-                      bottom: Dimensions.paddingSizeDefault),
-                  child: Center(
-                      child: Container(
-                          width: 35,
-                          height: 4,
-                          decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(
-                                  Dimensions.paddingSizeDefault),
-                              color: Theme.of(context)
-                                  .hintColor
-                                  .withValues(alpha: .5))))),
-              Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Container(
-                      width: MediaQuery.of(context).size.width,
-                      height: 50,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                              Dimensions.paddingSizeSmall),
-                          border: Border.all(
-                              color: Provider.of<ThemeController>(context,
-                                          listen: false)
-                                      .darkTheme
-                                  ? Theme.of(context)
-                                      .hintColor
-                                      .withValues(alpha: .15)
-                                  : Theme.of(context)
-                                      .primaryColor
-                                      .withValues(alpha: .15))),
-                      child: Row(children: [
-                        Expanded(
-                            child: Container(
-                                decoration: const BoxDecoration(
-                                    borderRadius: BorderRadius.all(
-                                        Radius.circular(
-                                            Dimensions.paddingSizeDefault))),
-                                child: TextFormField(
-                                    controller: couponController,
-                                    decoration: InputDecoration(
-                                        helperStyle: textRegular.copyWith(),
-                                        prefixIcon: Padding(
-                                          padding: const EdgeInsets.all(
-                                              Dimensions.paddingSizeSmall),
-                                          child: Image.asset(Images.eCoupon),
-                                        ),
-                                        suffixIcon: InkWell(
-                                            onTap: () {
-                                              if (couponController
-                                                  .text.isNotEmpty) {
-                                                couponProvider.applyCoupon(
-                                                    context,
-                                                    couponController.text,
-                                                    widget.orderAmount);
-                                                Navigator.of(context).pop();
-                                              }
-                                            },
-                                            child: Padding(
-                                                padding: const EdgeInsets.symmetric(
-                                                    horizontal: Dimensions
-                                                        .paddingSizeExtraSmall),
-                                                child: Container(
-                                                    decoration: BoxDecoration(
-                                                        color: Theme.of(context)
-                                                            .primaryColor,
-                                                        borderRadius:
-                                                            const BorderRadius.all(
-                                                                Radius.circular(
-                                                                    Dimensions.paddingSizeExtraSmall))),
-                                                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall), child: Text('${getTranslated('apply', context)}', style: textMedium.copyWith(color: Colors.white)))))),
-                                        hintText: getTranslated('enter_coupon', context),
-                                        isDense: true,
-                                        contentPadding: EdgeInsets.zero,
-                                        suffixIconConstraints: const BoxConstraints(maxHeight: 40),
-                                        hintStyle: textRegular.copyWith(color: Theme.of(context).hintColor),
-                                        alignLabelWithHint: true,
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).primaryColor.withValues(alpha: .125), width: 0.125)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).primaryColor, width: 0.125)),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Theme.of(context).primaryColor.withValues(alpha: .125), width: 0.125)))))),
-                      ]))),
-              Padding(
-                  padding: const EdgeInsets.symmetric(
-                      vertical: Dimensions.paddingSizeSmall),
-                  child: Text('${getTranslated('available_promo', context)}',
-                      style: textBold.copyWith(
-                          fontSize: Dimensions.fontSizeLarge))),
-              couponProvider.availableCouponList != null
-                  ? couponProvider.availableCouponList!.isNotEmpty
-                      ? Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                                bottom: Dimensions.paddingSizeDefault),
-                            child: ListView.builder(
-                                padding: EdgeInsets.zero,
-                                shrinkWrap: true,
-                                itemCount:
-                                    couponProvider.availableCouponList!.length,
-                                itemBuilder: (context, index) {
-                                  return CouponItemWidget(
-                                    coupons: couponProvider
-                                        .availableCouponList![index],
-                                    fromCheckout: true,
-                                    onCopy: (String? code) {
-                                      couponController.text = code ?? '';
-                                    },
-                                  );
-                                }),
-                          ),
-                        )
-                      : const NoInternetOrDataScreenWidget(isNoInternet: false)
-                  : const Expanded(
-                      child: Center(child: CircularProgressIndicator())),
-            ]),
+    return Consumer<CouponController>(builder: (context, coupon, _) {
+      return AuraSheet(
+        title: getTranslated('have_a_coupon', context),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            key: _field,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: AuraShake(refusals: _refusals, child: _byHand(coupon)),
+          ),
+          AuraHeading(getTranslated('available_promo', context)!,
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 12)),
+          _offers(context, coupon),
+        ]),
       );
     });
+  }
+
+  Widget _byHand(CouponController coupon) => Form(
+        key: _form,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: CustomTextFieldWidget(
+              controller: _code,
+              hintText: getTranslated('enter_coupon', context),
+              labelText: getTranslated('enter_coupon', context),
+              inputAction: TextInputAction.done,
+              validator: (_) => _refusal,
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 104,
+            child: AuraButton(
+              look: AuraLook.of(context),
+              label: getTranslated('apply', context)!,
+              stage: coupon.isLoading ? ButtonStage.working : ButtonStage.ready,
+              height: 52,
+              onTap: () => _put(coupon),
+            ),
+          ),
+        ]),
+      );
+
+  Widget _offers(BuildContext context, CouponController coupon) {
+    final offers = coupon.availableCouponList;
+    if (offers == null) {
+      return const AuraSkeleton(
+          count: 2, height: 96, padding: EdgeInsets.symmetric(horizontal: 20));
+    }
+    if (offers.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: Text(getTranslated('no_coupon_for_you_now', context)!,
+            style: textRegular.copyWith(
+                fontSize: 14.5,
+                height: 1.6,
+                color: AuraLook.of(context).palette.mutedText)),
+      );
+    }
+
+    bool isTooLarge(Coupons offer) =>
+        (offer.minPurchase ?? 0) > widget.orderAmount;
+    Widget ticket(Coupons offer) => CouponItemWidget(
+          coupons: offer,
+          fromCheckout: true,
+          isQuiet: isTooLarge(offer),
+          onTake: () {
+            _code.text = offer.code ?? '';
+            _put(coupon);
+          },
+        );
+    final now = offers.where((offer) => !isTooLarge(offer));
+    final later = offers.where(isTooLarge).toList()
+      ..sort((one, other) => one.minPurchase!.compareTo(other.minPurchase!));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final offer in now) ticket(offer),
+        if (later.any((offer) => CouponItemWidget.isFor(context, offer)))
+          AuraHeading(getTranslated('for_a_larger_basket', context)!,
+              padding: const EdgeInsets.fromLTRB(0, 10, 0, 12)),
+        for (final offer in later) ticket(offer),
+      ]),
+    );
   }
 }

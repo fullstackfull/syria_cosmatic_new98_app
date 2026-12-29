@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -7,7 +8,9 @@ import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/auth/domain/repositories/auth_repository_interface.dart';
+import 'package:syriapharmacy/features/dynamic_theme/domain/services/recently_viewed.dart';
 import 'package:syriapharmacy/main.dart';
+import 'package:syriapharmacy/push_notification/storefront_topic_subscriber.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +19,9 @@ class AuthRepository implements AuthRepoInterface {
   final DioClient? dioClient;
   final SharedPreferences? sharedPreferences;
   AuthRepository({required this.dioClient, required this.sharedPreferences});
+
+  /// The guest the shop is making of this installation, while it is making it.
+  Future<ApiResponseModel>? _guestBeingMade;
 
   @override
   Future<ApiResponseModel> socialLogin(Map<String, dynamic> socialLogin) async {
@@ -92,8 +98,9 @@ class AuthRepository implements AuthRepoInterface {
   Future<ApiResponseModel> updateDeviceToken() async {
     try {
       String? deviceToken = await _getDeviceToken();
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.demoTopic);
+      // Not awaited, exactly as the two subscribe calls this replaces were not: the token must reach the server whether or not Firebase
+      // answers about a topic. Nothing in the subscriber throws out of it.
+      unawaited(StorefrontTopicSubscriber.forDevice(sharedPreferences!).apply());
       Response response = await dioClient!.post(
         AppConstants.tokenUri,
         data: {
@@ -154,15 +161,6 @@ class AuthRepository implements AuthRepoInterface {
   }
 
   @override
-  Future<void> saveGuestId(String guestId) async {
-    try {
-      await sharedPreferences!.setString(AppConstants.guestId, guestId);
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  @override
   String? getGuestIdToken() {
     return sharedPreferences!.getString(AppConstants.guestId) ?? "1";
   }
@@ -175,7 +173,31 @@ class AuthRepository implements AuthRepoInterface {
   @override
   Future<bool> clearGuestId() async {
     sharedPreferences!.remove(AppConstants.guestId);
+    _forgetTheSecretOfAForgottenGuest();
     return true;
+  }
+
+  /// A guest whose cart has joined an account has nothing left in the shop to come back for. The shop may say so after somebody signed out,
+  /// when the cart kept here is that of the next guest.
+  @override
+  Future<void> forgetGuestCart(String? joinedCartId) async {
+    if (joinedCartId != getGuestCartId()) {
+      return;
+    }
+
+    await sharedPreferences!.remove(AppConstants.guestCartId);
+    _forgetTheSecretOfAForgottenGuest();
+  }
+
+  /// A guest goes by two names, the id its requests carry and the cart a sign-in takes over. The first is let go of as soon as somebody
+  /// signs in and the second when the cart has moved, and the shop asks for the secret at both: it goes with the last of them.
+  void _forgetTheSecretOfAForgottenGuest() {
+    if (dioClient?.guestId != null) {
+      return;
+    }
+
+    sharedPreferences?.remove(AppConstants.guestSecret);
+    dioClient?.updateHeader(null, null);
   }
 
   @override
@@ -187,6 +209,14 @@ class AuthRepository implements AuthRepoInterface {
   Future<bool> clearSharedData() async {
     sharedPreferences?.remove(AppConstants.userLoginToken);
     sharedPreferences?.remove(AppConstants.guestId);
+    _forgetTheSecretOfAForgottenGuest();
+    await RecentlyViewed.forget();
+    // Signing out takes the device off the market's marketing topics: whoever signs in next is not on the audience of the storefront the
+    // person who left was shopping in. A build with storefronts off leaves nothing, as it always did.
+    if (sharedPreferences != null) {
+      await StorefrontTopicSubscriber.forDevice(sharedPreferences!)
+          .leaveEverything();
+    }
     return true;
   }
 
@@ -318,11 +348,18 @@ class AuthRepository implements AuthRepoInterface {
 
   @override
   Future<ApiResponseModel> registerWithOtp(String name,
-      {String? email, required String phone}) async {
+      {String? email,
+      required String phone,
+      Map<String, String> marketingConsent = const <String, String>{}}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.registerWithOtp,
-        data: {"name": name, "email": email, "phone": phone},
+        data: {
+          "name": name,
+          "email": email,
+          "phone": phone,
+          ...marketingConsent,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -332,11 +369,18 @@ class AuthRepository implements AuthRepoInterface {
 
   @override
   Future<ApiResponseModel> registerWithSocialMedia(String name,
-      {required String email, String? phone}) async {
+      {required String email,
+      String? phone,
+      Map<String, String> marketingConsent = const <String, String>{}}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.registerWithSocialMedia,
-        data: {"name": name, "email": email, "phone": phone},
+        data: {
+          "name": name,
+          "email": email,
+          "phone": phone,
+          ...marketingConsent,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -348,11 +392,17 @@ class AuthRepository implements AuthRepoInterface {
   Future<ApiResponseModel> existingAccountCheck(
       {required String email,
       required int userResponse,
-      required String medium}) async {
+      required String medium,
+      String? temporaryToken}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.existingAccountCheck,
-        data: {"email": email, "user_response": userResponse, "medium": medium},
+        data: {
+          "email": email,
+          "user_response": userResponse,
+          "medium": medium,
+          if (temporaryToken != null) "temporary_token": temporaryToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -408,14 +458,38 @@ class AuthRepository implements AuthRepoInterface {
     }
   }
 
+  /// Whoever asks while the shop is still answering is given the same answer: of two guests made at once the app could remember only one,
+  /// and the other might already hold a cart.
   @override
-  Future<ApiResponseModel> getGuestId() async {
+  Future<ApiResponseModel> getGuestId() => _guestBeingMade ??=
+      _becomeAGuest().whenComplete(() => _guestBeingMade = null);
+
+  Future<ApiResponseModel> _becomeAGuest() async {
     try {
       final response = await dioClient!.get(AppConstants.getGuestIdUri);
+      await _rememberTheGuest(
+        guestId: response.data['guest_id'].toString(),
+        secret: response.data['guest_secret']?.toString(),
+      );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
     }
+  }
+
+  /// The id, the cart's name and the secret change in one step, before anything is waited for: a request that left in between would name
+  /// one guest and prove another. A server that gives no secret leaves none behind, the last guest's included.
+  Future<void> _rememberTheGuest({required String guestId, String? secret}) {
+    final List<Future<bool>> kept = <Future<bool>>[
+      sharedPreferences!.setString(AppConstants.guestId, guestId),
+      sharedPreferences!.setString(AppConstants.guestCartId, guestId),
+      secret == null
+          ? sharedPreferences!.remove(AppConstants.guestSecret)
+          : sharedPreferences!.setString(AppConstants.guestSecret, secret),
+    ];
+    dioClient!.updateHeader(null, null);
+
+    return Future.wait(kept);
   }
 
   @override
@@ -453,15 +527,6 @@ class AuthRepository implements AuthRepoInterface {
   @override
   String getAppleLoginEmail() {
     return sharedPreferences!.getString(AppConstants.appleLoginEmail) ?? "";
-  }
-
-  @override
-  Future<void> saveGuestCartId(String guestId) async {
-    try {
-      await sharedPreferences!.setString(AppConstants.guestCartId, guestId);
-    } catch (e) {
-      rethrow;
-    }
   }
 
   @override

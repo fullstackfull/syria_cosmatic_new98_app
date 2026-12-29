@@ -1,26 +1,29 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/auth/domain/models/signup_model.dart';
 import 'package:syriapharmacy/features/auth/domain/models/user_log_data.dart';
 import 'package:syriapharmacy/features/auth/enums/from_page.dart';
+import 'package:syriapharmacy/features/auth/widgets/code_niches.dart';
+import 'package:syriapharmacy/features/auth/widgets/door.dart';
+import 'package:syriapharmacy/theme/experience/garden_gate.dart';
 import 'package:syriapharmacy/features/order_details/controllers/order_details_controller.dart';
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
 import 'package:syriapharmacy/features/splash/domain/models/config_model.dart';
-import 'package:syriapharmacy/helper/color_helper.dart';
 import 'package:syriapharmacy/helper/email_checker_helper.dart';
 import 'package:syriapharmacy/helper/number_checker_helper.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_rings.dart';
+import 'package:syriapharmacy/theme/experience/aura_shake.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
-import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
-import 'package:pin_code_fields/pin_code_fields.dart';
-import 'package:provider/provider.dart';
 
 class VerificationScreen extends StatefulWidget {
   final String? userInput;
@@ -44,451 +47,287 @@ class VerificationScreen extends StatefulWidget {
 
 class _VerificationScreenState extends State<VerificationScreen> {
   Timer? _timer;
-  int? _seconds = 0;
+  int _seconds = 0;
+  int _refusals = 0;
+  int _written = 0;
 
-  bool? isPhone;
+  late final bool isPhone =
+      EmailCheckerHelper.isNotValid(widget.userInput.toString());
+  late final ConfigModel config =
+      Provider.of<SplashController>(context, listen: false).configModel!;
+
+  bool get _isFirebase => config.customerVerification?.firebase == 1;
+
+  int get _digits => widget.fromDigitalProduct ? 4 : 6;
 
   @override
   void initState() {
     super.initState();
-    isPhone = EmailCheckerHelper.isNotValid(widget.userInput.toString());
     _startTimer();
-  }
-
-  void _startTimer() {
-    _seconds = (isPhone! &&
-            Provider.of<SplashController>(context, listen: false)
-                    .configModel
-                    ?.customerVerification
-                    ?.firebase ==
-                1)
-        ? 30
-        : Provider.of<SplashController>(context, listen: false)
-                .configModel
-                ?.otpResendTime ??
-            1;
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _seconds = _seconds! - 1;
-      if (_seconds == 0) {
-        timer.cancel();
-        _timer?.cancel();
-      }
-      setState(() {});
-    });
   }
 
   @override
   void dispose() {
-    super.dispose();
     _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _seconds = widget.fromDigitalProduct
+        ? Provider.of<AuthController>(context, listen: false).resendTime
+        : isPhone && _isFirebase
+            ? 30
+            : config.otpResendTime ?? 1;
+    if (_seconds <= 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() => _seconds--);
+      if (_seconds <= 0) timer.cancel();
+    });
+  }
+
+  void _comeIn(AuthController account) =>
+      account.navigateToHome(widget.toNavigateScreen, widget.onLoginSuccess);
+
+  void _refuse([String? words]) {
+    if (!mounted) return;
+    setState(() => _refusals++);
+    if (words == null) return;
+    showCustomSnackBarWidget(words, context,
+        snackBarType: SnackBarType.warning);
+  }
+
+  Future<void> _verify(AuthController account) async {
+    if (widget.fromDigitalProduct) return _openTheFiles(account);
+
+    switch (widget.fromPage) {
+      case FromPage.login:
+        return _verifyAccount(account);
+      case FromPage.otpLogin:
+        return _signInByCode(account);
+      case FromPage.profile:
+        final answer = await account.verifyProfileInfo(
+            widget.userInput!, isPhone ? 'phone' : 'email');
+        if (!answer.isSuccess) return _refuse();
+        if (mounted) {
+          RouterHelper.getProfileScreen1Route(
+              action: RouteAction.pushNamedAndRemoveUntil);
+        }
+      default:
+        return _allowNewPassword(account);
+    }
+  }
+
+  Future<void> _openTheFiles(AuthController account) async {
+    final answer =
+        await Provider.of<OrderDetailsController>(context, listen: false)
+            .verifyDigitalProductOtp(
+                orderId: widget.orderId!, otp: account.verificationCode);
+    if (!mounted) return;
+    if (answer.response?.statusCode != 200) {
+      _refuse(getTranslated('input_valid_otp', context));
+    } else if (answer.response!.data is! Map) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _verifyAccount(AuthController account) async {
+    final ways = config.customerVerification!;
+    if (ways.status != 1) return;
+
+    if (isPhone && _isFirebase) {
+      await account.firebaseOtpLogin(
+          phoneNumber: widget.userInput ?? '',
+          session: '${widget.session}',
+          otp: account.verificationCode);
+    } else if (isPhone ? ways.phone == 1 : ways.email == 1) {
+      final answer = isPhone
+          ? await account.verifyPhone(widget.userInput ?? '', '')
+          : await account.verifyEmail(widget.userInput ?? '');
+      if (!answer.isSuccess) return _refuse();
+      if (mounted) _comeIn(account);
+    }
+  }
+
+  Future<void> _signInByCode(AuthController account) async {
+    if (_isFirebase) {
+      await account.firebaseOtpLogin(
+          phoneNumber: widget.userInput ?? '',
+          session: account.verificationID ?? '',
+          otp: account.verificationCode,
+          toNavigateScreen: widget.toNavigateScreen,
+          onLoginSuccess: widget.onLoginSuccess);
+      return;
+    }
+    final (answer, tempToken) =
+        await account.verifyPhoneForOtp(widget.userInput ?? '');
+    if (answer == null || !answer.isSuccess) return _refuse();
+
+    if (tempToken != null) {
+      if (!mounted) return;
+      RouterHelper.getOtpRegistrationRoute(
+        tempToken: tempToken,
+        userInput: widget.userInput ?? '',
+        action: RouteAction.push,
+        toNavigateScreen: widget.toNavigateScreen,
+        onLoginSuccess: widget.onLoginSuccess,
+      );
+      return;
+    }
+    if (account.isActiveRememberMe) {
+      final country = NumberCheckerHelper.getCountryCode(widget.userInput)!;
+      account.saveUserEmailAndPassword(UserLogData(
+        countryCode: country,
+        phoneNumber: widget.userInput?.substring(country.length),
+        email: null,
+        password: null,
+      ));
+    } else {
+      account.clearUserEmailAndPassword();
+    }
+    if (mounted) _comeIn(account);
+  }
+
+  Future<void> _allowNewPassword(AuthController account) async {
+    if (_isFirebase && isPhone) {
+      await account.firebaseOtpLogin(
+          phoneNumber: widget.userInput ?? '',
+          session: '${widget.session}',
+          otp: account.verificationCode,
+          isForgetPassword: true);
+      return;
+    }
+    final answer = await account.verifyToken(widget.userInput ?? '');
+    if (!answer.isSuccess) return _refuse(answer.message!);
+    if (mounted) {
+      RouterHelper.getResetPasswordRoute(
+          mobileNumber: widget.userInput ?? '',
+          otp: account.verificationCode,
+          action: RouteAction.push);
+    }
+  }
+
+  Future<void> _sendAgain(AuthController account) async {
+    if (widget.fromDigitalProduct) {
+      final answer = await context
+          .read<OrderDetailsController>()
+          .resentDigitalProductOtp(orderId: widget.orderId!);
+      if (!mounted || answer.response?.statusCode != 200) return;
+      setState(_startTimer);
+    } else if (widget.fromPage != FromPage.forgetPassword) {
+      await account.sendVerificationCode(
+          config, SignUpModel(phone: widget.userInput, email: widget.userInput),
+          type: isPhone ? 'phone' : 'email',
+          fromPage: FromPage.verification,
+          isResend: true);
+      if (mounted) setState(_startTimer);
+    } else {
+      setState(_startTimer);
+      final answer = await account.forgetPassword(
+          config: config,
+          phoneOrEmail: widget.userInput ?? '',
+          type: isPhone ? 'phone' : 'email',
+          isResend: true);
+      if (answer == null || !mounted) return;
+      showCustomSnackBarWidget(
+          answer.isSuccess
+              ? getTranslated('resend_code_successful', context)
+              : answer.message!,
+          context,
+          snackBarType:
+              answer.isSuccess ? SnackBarType.success : SnackBarType.warning);
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
-    int minutes = (_seconds! / 60).truncate();
-    String minutesStr = (minutes % 60).toString().padLeft(2, '0');
+  Widget build(BuildContext context) => Consumer<AuthController>(
+        builder: (context, account, _) => DoorNight(
+          isNightBelow: true,
+          child: ConstrainedBox(
+            constraints:
+                BoxConstraints(minHeight: MediaQuery.sizeOf(context).height),
+            child: AuraStage(
+              outline: const ScreenOutline(),
+              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+              child: Column(children: [
+                DoorSign(onBack: () => Navigator.maybePop(context)),
+                GardenGate(opening: _written / _digits),
+                Builder(builder: (context) => _code(context, account)),
+              ]),
+            ),
+          ),
+        ),
+      );
 
-    final isPhone = EmailCheckerHelper.isNotValid(widget.userInput.toString());
-    final Size size = MediaQuery.of(context).size;
-    final ConfigModel config =
-        Provider.of<SplashController>(context, listen: false).configModel!;
-    final bool isFirebaseOTP = config.customerVerification!.status == 1 &&
-        config.customerVerification?.firebase == 1;
+  Widget _code(BuildContext context, AuthController account) {
+    final palette = AuraLook.of(context).palette;
+    final isAsking = account.isPhoneNumberVerificationButtonLoading;
+    final canAsk = widget.fromDigitalProduct ||
+        (account.isEnableVerificationCode &&
+            !account.resendButtonLoading &&
+            !isAsking);
 
-    return Scaffold(
-      appBar: CustomAppBar(
-          title: getTranslated('otp_verification', context),
-          isBackButtonExist: true),
-      body: Consumer<SplashController>(builder: (context, splashProvider, _) {
-        return Stack(
-          children: [
-            SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Consumer<AuthController>(
-                builder: (context, authProvider, child) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    widget.fromDigitalProduct
-                        ? CustomAppBar(
-                            title: '${getTranslated('verify_otp', context)}')
-                        : const SizedBox(),
-                    SizedBox(height: size.height * 0.14),
-                    CustomAssetImageWidget(
-                      isPhone ? Images.phoneOtpSvg : Images.mailOtpSvg,
-                      height: 100,
-                      width: 100,
-                    ),
-                    const SizedBox(
-                        height: Dimensions.paddingSizeExtraOverLarge),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeLarge),
-                      child: RichText(
-                        textAlign: TextAlign.center,
-                        text: TextSpan(children: [
-                          TextSpan(
-                            text: getTranslated(
-                                'we\'ve_sent_verification_code', context),
-                            style: titilliumRegular.copyWith(
-                              color: Theme.of(context).hintColor,
-                              fontSize: Dimensions.fontSizeDefault,
-                            ),
-                          ),
-                          TextSpan(
-                            text: " ${widget.userInput} ",
-                            style: titilliumRegular.copyWith(
-                              color:
-                                  Theme.of(context).textTheme.bodyMedium?.color,
-                              fontSize: Dimensions.fontSizeDefault,
-                            ),
-                          ),
-                        ]),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeDefault,
-                          vertical: 35),
-                      child: PinCodeTextField(
-                        length: 6,
-                        appContext: context,
-                        obscureText: false,
-                        showCursor: true,
-                        keyboardType: TextInputType.number,
-                        animationType: AnimationType.fade,
-                        pinTheme: PinTheme(
-                          shape: PinCodeFieldShape.box,
-                          fieldHeight: 45,
-                          fieldWidth: 45,
-                          borderWidth: 1,
-                          borderRadius: BorderRadius.circular(10),
-                          selectedColor: ColorHelper.darken(
-                              Theme.of(context).colorScheme.secondary, 0.2),
-                          selectedFillColor: Colors.white,
-                          inactiveFillColor: Theme.of(context).cardColor,
-                          inactiveColor: ColorHelper.darken(
-                              Theme.of(context).colorScheme.secondary, 0.2),
-                          activeColor: ColorHelper.darken(
-                              Theme.of(context).colorScheme.secondary, 0.1),
-                          activeFillColor: Theme.of(context).cardColor,
-                        ),
-                        textStyle: titilliumBold.copyWith(
-                            fontSize: Dimensions.fontSizeExtraLarge,
-                            color:
-                                Theme.of(context).textTheme.bodyLarge?.color),
-                        animationDuration: const Duration(milliseconds: 300),
-                        backgroundColor: Colors.transparent,
-                        enableActiveFill: true,
-                        onChanged: authProvider.updateVerificationCode,
-                        beforeTextPaste: (text) {
-                          return true;
-                        },
-                      ),
-                    ),
-                    if (widget.fromDigitalProduct)
-                      Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: Dimensions.paddingSizeLarge),
-                          child: CustomButton(
-                              buttonText: getTranslated('verify', context),
-                              onTap: () {
-                                Provider.of<OrderDetailsController>(context,
-                                        listen: false)
-                                    .verifyDigitalProductOtp(
-                                        orderId: widget.orderId!,
-                                        otp: authProvider.verificationCode)
-                                    .then((value) {
-                                  if (value.response?.statusCode == 200) {
-                                    if (context.mounted) {
-                                      Navigator.of(context).pop();
-                                    }
-                                  } else {
-                                    if (context.mounted) {
-                                      showCustomSnackBarWidget(
-                                          getTranslated(
-                                              'input_valid_otp', context),
-                                          context,
-                                          snackBarType: SnackBarType.warning);
-                                    }
-                                  }
-                                });
-                              })),
-                    if (!widget.fromDigitalProduct)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeLarge),
-                        child: (authProvider.isEnableVerificationCode &&
-                                !authProvider.resendButtonLoading)
-                            ? !authProvider
-                                    .isPhoneNumberVerificationButtonLoading
-                                ? CustomButton(
-                                    buttonText:
-                                        getTranslated('verify', context),
-                                    backgroundColor:
-                                        !authProvider.isEnableVerificationCode
-                                            ? Theme.of(context).disabledColor
-                                            : null,
-                                    onTap: () {
-                                      if (widget.fromPage == FromPage.login) {
-                                        if (config
-                                                .customerVerification!.status ==
-                                            1) {
-                                          if (isPhone && isFirebaseOTP) {
-                                            authProvider.firebaseOtpLogin(
-                                              phoneNumber:
-                                                  widget.userInput ?? '',
-                                              session: '${widget.session}',
-                                              otp:
-                                                  authProvider.verificationCode,
-                                            );
-                                          } else if (isPhone &&
-                                              config.customerVerification
-                                                      ?.phone ==
-                                                  1) {
-                                            authProvider
-                                                .verifyPhone(
-                                                    widget.userInput ?? '', '')
-                                                .then((value) {
-                                              if (value.isSuccess &&
-                                                  context.mounted) {
-                                                authProvider.navigateToHome(
-                                                    widget.toNavigateScreen,
-                                                    widget.onLoginSuccess);
-                                              }
-                                            });
-                                          } else if (!isPhone &&
-                                              config.customerVerification
-                                                      ?.email ==
-                                                  1) {
-                                            authProvider
-                                                .verifyEmail(
-                                                    widget.userInput ?? '')
-                                                .then((value) {
-                                              if (value.isSuccess &&
-                                                  context.mounted) {
-                                                authProvider.navigateToHome(
-                                                    widget.toNavigateScreen,
-                                                    widget.onLoginSuccess);
-                                              }
-                                            });
-                                          }
-                                        }
-                                      } else if (widget.fromPage ==
-                                          FromPage.otpLogin) {
-                                        if (config.customerVerification
-                                                ?.firebase ==
-                                            1) {
-                                          authProvider.firebaseOtpLogin(
-                                              phoneNumber:
-                                                  widget.userInput ?? '',
-                                              session:
-                                                  authProvider.verificationID ??
-                                                      '',
-                                              otp:
-                                                  authProvider.verificationCode,
-                                              toNavigateScreen:
-                                                  widget.toNavigateScreen,
-                                              onLoginSuccess:
-                                                  widget.onLoginSuccess);
-                                        } else {
-                                          authProvider
-                                              .verifyPhoneForOtp(
-                                                  widget.userInput ?? '')
-                                              .then((value) {
-                                            final (responseModel, tempToken) =
-                                                value;
-                                            if ((responseModel != null &&
-                                                    responseModel.isSuccess) &&
-                                                tempToken == null) {
-                                              if (authProvider
-                                                  .isActiveRememberMe) {
-                                                String userCountryCode =
-                                                    NumberCheckerHelper
-                                                        .getCountryCode(
-                                                            widget.userInput)!;
-
-                                                authProvider
-                                                    .saveUserEmailAndPassword(
-                                                        UserLogData(
-                                                  countryCode: userCountryCode,
-                                                  phoneNumber: widget.userInput
-                                                      ?.substring(
-                                                          userCountryCode
-                                                              .length),
-                                                  email: null,
-                                                  password: null,
-                                                ));
-                                              } else {
-                                                authProvider
-                                                    .clearUserEmailAndPassword();
-                                              }
-                                              if (context.mounted) {
-                                                authProvider.navigateToHome(
-                                                    widget.toNavigateScreen,
-                                                    widget.onLoginSuccess);
-                                              }
-                                            } else if ((responseModel != null &&
-                                                    responseModel.isSuccess) &&
-                                                tempToken != null) {
-                                              if (context.mounted) {
-                                                RouterHelper
-                                                    .getOtpRegistrationRoute(
-                                                  tempToken: tempToken,
-                                                  userInput:
-                                                      widget.userInput ?? '',
-                                                  action: RouteAction.push,
-                                                  toNavigateScreen:
-                                                      widget.toNavigateScreen,
-                                                  onLoginSuccess:
-                                                      widget.onLoginSuccess,
-                                                );
-                                              }
-                                            }
-                                          });
-                                        }
-                                      } else if (widget.fromPage ==
-                                          FromPage.profile) {
-                                        String type =
-                                            isPhone ? 'phone' : 'email';
-                                        authProvider
-                                            .verifyProfileInfo(
-                                                widget.userInput!, type)
-                                            .then((value) {
-                                          if (value.isSuccess &&
-                                              context.mounted) {
-                                            RouterHelper.getProfileScreen1Route(
-                                                action: RouteAction
-                                                    .pushNamedAndRemoveUntil);
-                                          }
-                                        });
-                                      } else {
-                                        if (isFirebaseOTP && isPhone) {
-                                          authProvider.firebaseOtpLogin(
-                                            phoneNumber: widget.userInput ?? '',
-                                            session: '${widget.session}',
-                                            otp: authProvider.verificationCode,
-                                            isForgetPassword: true,
-                                          );
-                                        } else {
-                                          authProvider
-                                              .verifyToken(
-                                                  widget.userInput ?? '')
-                                              .then((value) {
-                                            if (value.isSuccess &&
-                                                context.mounted) {
-                                              RouterHelper
-                                                  .getResetPasswordRoute(
-                                                mobileNumber:
-                                                    widget.userInput ?? '',
-                                                otp: authProvider
-                                                    .verificationCode,
-                                                action: RouteAction.push,
-                                              );
-                                            } else {
-                                              if (context.mounted) {
-                                                showCustomSnackBarWidget(
-                                                    value.message!, context,
-                                                    snackBarType:
-                                                        SnackBarType.warning);
-                                              }
-                                            }
-                                          });
-                                        }
-                                      }
-                                    },
-                                  )
-                                : Center(
-                                    child: CircularProgressIndicator(
-                                        valueColor: AlwaysStoppedAnimation<
-                                                Color>(
-                                            Theme.of(context).primaryColor)))
-                            : const SizedBox.shrink(),
-                      ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-                    if (_seconds! <= 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeLarge),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(getTranslated(
-                                'i_didnt_receive_the_code', context)!),
-                            authProvider.resendButtonLoading
-                                ? const SizedBox(
-                                    height: 15,
-                                    width: 15,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 02,
-                                    ))
-                                : InkWell(
-                                    onTap: () async {
-                                      if (widget.fromPage !=
-                                          FromPage.forgetPassword) {
-                                        await authProvider.sendVerificationCode(
-                                            config,
-                                            SignUpModel(
-                                              phone: widget.userInput,
-                                              email: widget.userInput,
-                                            ),
-                                            type: isPhone ? 'phone' : 'email',
-                                            fromPage: FromPage.verification,
-                                            isResend: true);
-                                        _startTimer();
-                                      } else {
-                                        _startTimer();
-                                        await authProvider
-                                            .forgetPassword(
-                                                config: config,
-                                                phoneOrEmail:
-                                                    widget.userInput ?? '',
-                                                type:
-                                                    isPhone ? 'phone' : 'email',
-                                                isResend: true)
-                                            .then((value) {
-                                          if (value!.isSuccess &&
-                                              context.mounted) {
-                                            showCustomSnackBarWidget(
-                                                getTranslated(
-                                                    'resend_code_successful',
-                                                    context),
-                                                context,
-                                                snackBarType:
-                                                    SnackBarType.warning);
-                                          } else {
-                                            if (context.mounted) {
-                                              showCustomSnackBarWidget(
-                                                  value.message!, context,
-                                                  snackBarType:
-                                                      SnackBarType.warning);
-                                            }
-                                          }
-                                        });
-                                      }
-                                    },
-                                    child: Padding(
-                                        padding: const EdgeInsets.all(
-                                            Dimensions.paddingSizeExtraSmall),
-                                        child: Text(
-                                            getTranslated(
-                                                    'resend_code', context) ??
-                                                "",
-                                            style: robotoBold.copyWith(
-                                                color: Theme.of(context)
-                                                    .primaryColor))))
-                          ],
-                        ),
-                      ),
-                    if (_seconds! > 0)
-                      Text(
-                          '${getTranslated('resend_code', context)} ${getTranslated('after', context)} ${_seconds! > 0 ? '$minutesStr:${_seconds! % 60}' : ''} ${'Sec'}'),
-                  ],
-                ),
-              ),
-            )
-          ],
-        );
-      }),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          22, 14, 22, 24 + MediaQuery.paddingOf(context).bottom),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+          header: true,
+          child: Text(
+              getTranslated(
+                  widget.fromDigitalProduct ? 'verify_otp' : 'otp_verification',
+                  context)!,
+              textAlign: TextAlign.center,
+              style: tajawalBlack.copyWith(
+                  fontSize: 28, height: 1.3, color: palette.text)),
+        ),
+        const SizedBox(height: 6),
+        Text(getTranslated('we\'ve_sent_verification_code', context)!,
+            textAlign: TextAlign.center,
+            style: textRegular.copyWith(
+                fontSize: 15, height: 1.6, color: palette.mutedText)),
+        // A number and an address are read from the left in every language.
+        Text(widget.userInput ?? '',
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            style: textBold.copyWith(fontSize: 17, color: palette.text)),
+        const SizedBox(height: 26),
+        AuraShake(
+          refusals: _refusals,
+          child: CodeNiches(
+              digits: _digits,
+              onChanged: (code) {
+                account.updateVerificationCode(code);
+                setState(() => _written = code.length);
+              }),
+        ),
+        const SizedBox(height: 18),
+        CustomButton(
+            buttonText: getTranslated('verify', context),
+            isLoading: !widget.fromDigitalProduct && isAsking,
+            onTap: canAsk ? () => _verify(account) : null),
+        const SizedBox(height: 10),
+        if (_seconds > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+                '${getTranslated('resend_code', context)!.trim()} '
+                '${getTranslated('after', context)} $_left',
+                textAlign: TextAlign.center,
+                style: textRegular.copyWith(
+                    fontSize: 15, color: palette.mutedText)),
+          )
+        else if (account.resendButtonLoading)
+          const Center(child: AuraRings(width: 46))
+        else
+          DoorWay(
+              before: getTranslated('i_didnt_receive_the_code', context)!,
+              go: getTranslated('resend_code', context)!.trim(),
+              onTap: () => _sendAgain(account)),
+      ]),
     );
   }
+
+  String get _left => '${(_seconds ~/ 60).toString().padLeft(2, '0')}:'
+      '${(_seconds % 60).toString().padLeft(2, '0')}';
 }

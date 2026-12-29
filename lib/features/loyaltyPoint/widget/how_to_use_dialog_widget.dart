@@ -1,86 +1,59 @@
 import 'package:flutter/material.dart';
-
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
-class HowToUseDialogWidget extends StatefulWidget {
+/// The way of a point: from an order, into the bottle, and from there into the wallet.
+class HowToUseDialogWidget extends StatelessWidget {
   const HowToUseDialogWidget({super.key});
-  @override
-  State<HowToUseDialogWidget> createState() => _HowToUseDialogWidgetState();
-}
 
-class _HowToUseDialogWidgetState extends State<HowToUseDialogWidget> {
   @override
   Widget build(BuildContext context) {
-    var splashController =
-        Provider.of<SplashController>(context, listen: false);
-    return Container(
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(Dimensions.paddingSizeSmall)),
-          color: Theme.of(context).cardColor),
-      padding: const EdgeInsets.all(Dimensions.homePagePadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-              child: Container(
-                  width: 40,
-                  height: 5,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).hintColor.withValues(alpha: .5),
-                      borderRadius: BorderRadius.circular(20)))),
-          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-          Text('${getTranslated('how_to_use', context)}',
-              style: textBold.copyWith(
-                  color: Theme.of(context).primaryColor,
-                  fontSize: Dimensions.fontSizeLarge)),
-          const SizedBox(height: Dimensions.homePagePadding),
-          PointWithTextWidget(
-              pointColor: Colors.grey,
-              textColor: Colors.grey,
-              text: getTranslated('how_to_use_point_one', context)!),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          PointWithTextWidget(
-              pointColor: Colors.grey,
-              textColor: Colors.grey,
-              text:
-                  '${getTranslated('minimum', context)} ${splashController.configModel?.loyaltyPointMinimumPoint} '
-                  '${getTranslated('how_to_use_point_two', context)!}'),
-          const SizedBox(height: Dimensions.paddingSizeDefault)
-        ],
+    final least =
+        context.read<SplashController>().configModel?.loyaltyPointMinimumPoint;
+
+    return AuraSheet(
+      title: getTranslated('how_to_use', context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        child: Column(children: [
+          _Stop(AuraScene.parcel, getTranslated('note_point_four', context)!),
+          if (least != null)
+            _Stop(
+                AuraScene.bottleLow,
+                '${getTranslated('minimum', context)} $least '
+                '${getTranslated('how_to_use_point_two', context)!}'),
+          _Stop(AuraScene.bottleFull,
+              getTranslated('how_to_use_point_one', context)!),
+        ]),
       ),
     );
   }
 }
 
-class PointWithTextWidget extends StatelessWidget {
-  const PointWithTextWidget(
-      {super.key, required this.text, this.pointColor, this.textColor});
-  final String text;
-  final Color? pointColor;
-  final Color? textColor;
+class _Stop extends StatelessWidget {
+  const _Stop(this.scene, this.what);
+
+  final AuraScene scene;
+  final String what;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-      Padding(
-          padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
-          child: Container(
-              width: 5,
-              height: 5,
-              decoration:
-                  BoxDecoration(shape: BoxShape.circle, color: pointColor))),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
-      Expanded(
-          child: Text(text,
-              style: textRegular.copyWith(
-                  color: textColor, fontSize: Dimensions.fontSizeDefault)))
-    ]);
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Row(children: [
+          AuraStill(scene, size: 84),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(what,
+                style: textMedium.copyWith(
+                    fontSize: 16,
+                    height: 1.55,
+                    color: AuraLook.of(context).palette.text)),
+          ),
+        ]),
+      );
 }

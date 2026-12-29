@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:syriapharmacy/data/datasource/remote/dio/dio_client.dart';
 import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler.dart';
+import 'package:syriapharmacy/data/datasource/remote/upload.dart';
 import 'package:syriapharmacy/features/chat/domain/models/message_body.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'package:syriapharmacy/features/chat/domain/repositories/chat_repository_interface.dart';
@@ -10,6 +11,7 @@ import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:path/path.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
@@ -75,6 +77,8 @@ class ChatRepository implements ChatRepositoryInterface {
       'Authorization':
           'Bearer ${Provider.of<AuthController>(Get.context!, listen: false).getUserToken()}'
     });
+    request.headers
+        .addAll(dioClient?.uploadHeaders ?? const <String, String>{});
     for (int i = 0; i < file.length; i++) {
       Uint8List list = await file[i]!.readAsBytes();
       var part = http.MultipartFile(
@@ -87,7 +91,12 @@ class ChatRepository implements ChatRepositoryInterface {
       if (platformFile.isNotEmpty) {
         for (PlatformFile pfile in platformFile) {
           request.files.add(http.MultipartFile(
-              'file[]', pfile.readStream!, pfile.size,
+              'file[]',
+              // A stream is read once only, and a message may have to be sent again.
+              pfile.path == null
+                  ? pfile.readStream!
+                  : File(pfile.path!).openRead(),
+              pfile.size,
               filename: basename(pfile.name)));
         }
       }
@@ -99,7 +108,7 @@ class ChatRepository implements ChatRepositoryInterface {
       'message': messageBody.message ?? ''
     });
     request.fields.addAll(fields);
-    http.StreamedResponse response = await request.send();
+    http.StreamedResponse response = await Upload.send(request);
     return response;
   }
 

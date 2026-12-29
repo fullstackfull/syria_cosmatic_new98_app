@@ -11,9 +11,6 @@ class GoogleSignInController with ChangeNotifier {
   String? accessToken;
   String errorMessage = '';
 
-  // GoogleSignInController() {
-  //   _initialize();
-  // }
   late final Future<void> _initFuture;
 
   GoogleSignInController() {

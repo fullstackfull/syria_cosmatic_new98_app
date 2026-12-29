@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/features/checkout/widgets/payment_stage.dart';
+import 'package:syriapharmacy/features/offline_payment/domain/models/offline_payment_model.dart';
+import 'package:syriapharmacy/features/splash/domain/models/config_model.dart';
+
+/// The ways an order can be paid, one under the other, with the chosen one marked. What may be offered and what choosing does is the
+/// caller's.
+class PaymentChoices extends StatelessWidget {
+  const PaymentChoices({
+    super.key,
+    this.onCash,
+    this.isCash = false,
+    this.cashDetails,
+    this.onWallet,
+    this.isWallet = false,
+    this.balance,
+    this.online = const [],
+    this.imagePath,
+    this.chosenOnline = -1,
+    this.onOnline,
+    this.offline = const [],
+    this.isOffline = false,
+    this.onOffline,
+    this.chosenOffline = 0,
+    this.onOfflineMethod,
+    this.amount,
+    this.amountLabel,
+    this.what,
+  });
+
+  /// What is to be paid, as it is written; null where the page says it itself.
+  final String? amount;
+
+  /// See [PaymentStage.label] and [PaymentStage.what].
+  final String? amountLabel;
+  final Widget? what;
+
+  /// Null where the order cannot be paid so.
+  final VoidCallback? onCash;
+  final bool isCash;
+
+  /// What is asked of a customer who pays on delivery.
+  final Widget? cashDetails;
+
+  final VoidCallback? onWallet;
+  final bool isWallet;
+  final String? balance;
+
+  /// Each gateway with the place it is known by.
+  final List<(int, PaymentMethods)> online;
+  final String? imagePath;
+  final int chosenOnline;
+  final void Function(int place, String name)? onOnline;
+
+  final List<OfflineMethods> offline;
+  final bool isOffline;
+  final VoidCallback? onOffline;
+  final int? chosenOffline;
+  final ValueChanged<int>? onOfflineMethod;
+
+  PaymentWay? get _way => isCash
+      ? PaymentWay.atTheDoor
+      : isWallet
+          ? PaymentWay.wallet
+          : isOffline
+              ? PaymentWay.transfer
+              : chosenOnline != -1
+                  ? PaymentWay.online
+                  : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AuraLook.of(context).palette;
+    String words(String key) => getTranslated(key, context) ?? key;
+    Widget sign(IconData icon) => Icon(icon, size: 24, color: palette.primary);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (amount case final amount?)
+        PaymentStage(amount: amount, way: _way, label: amountLabel, what: what),
+      if (onCash != null) ...[
+        AuraChoice(
+            title: words('cash_on_delivery'),
+            isChosen: isCash,
+            leading: sign(Icons.payments_outlined),
+            onTap: onCash),
+        if (isCash && cashDetails != null) cashDetails!,
+      ],
+      if (onWallet != null)
+        AuraChoice(
+            title: words('pay_via_wallet'),
+            subtitle: balance,
+            isChosen: isWallet,
+            leading: sign(Icons.account_balance_wallet_outlined),
+            onTap: onWallet),
+      if (online.isNotEmpty) ...[
+        if (onCash != null || onWallet != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: Text(words('pay_via_online'),
+                style:
+                    tajawalHeavy.copyWith(fontSize: 15, color: palette.text)),
+          ),
+        for (final (place, method) in online)
+          AuraChoice(
+            title: method.additionalDatas?.gatewayTitle ?? '',
+            isChosen: chosenOnline == place,
+            leading: GatewaySign(method, imagePath: imagePath),
+            onTap: () => onOnline?.call(place, method.keyName!),
+          ),
+      ],
+      if (offline.isNotEmpty) ...[
+        AuraChoice(
+            title: words('pay_offline'),
+            isChosen: isOffline,
+            leading: sign(Icons.receipt_long_outlined),
+            onTap: onOffline),
+        if (isOffline)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (index, method) in offline.indexed)
+                AuraChip(method.methodName ?? '',
+                    isOn: chosenOffline == index,
+                    onTap: () => onOfflineMethod?.call(index)),
+            ]),
+          ),
+      ],
+    ]);
+  }
+}
+
+/// The mark of a way to pay online, on a small card of its own.
+class GatewaySign extends StatelessWidget {
+  const GatewaySign(this.method, {super.key, required this.imagePath});
+
+  final PaymentMethods method;
+  final String? imagePath;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 52,
+        height: 36,
+        padding: const EdgeInsets.all(5),
+        // The marks are drawn for a white ground.
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: AuraLook.of(context).garden.line)),
+        child: CustomImageWidget(
+            image: '$imagePath/${method.additionalDatas?.gatewayImage ?? ''}',
+            drawnWidth: 52,
+            fit: BoxFit.contain),
+      );
+}

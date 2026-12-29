@@ -1,349 +1,224 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
 import 'package:syriapharmacy/features/checkout/controllers/checkout_controller.dart';
+import 'package:syriapharmacy/features/checkout/widgets/payment_choices.dart';
 import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
 import 'package:syriapharmacy/features/wallet/controllers/wallet_controller.dart';
+import 'package:syriapharmacy/features/wallet/widgets/wallet_pocket.dart';
 import 'package:syriapharmacy/helper/price_converter.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/main.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_shake.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
-import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
-import 'package:syriapharmacy/features/checkout/widgets/custom_check_box_widget.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/theme/experience/words_direction.dart';
 
-class AddFundDialogueWidget extends StatelessWidget {
-  const AddFundDialogueWidget(
-      {super.key,
-      required this.focusNode,
-      required this.inputAmountController});
-  final FocusNode focusNode;
-  final TextEditingController inputAmountController;
+/// Money on its way into the wallet: how much is written on the card itself, and under it the ways of paying for it.
+class AddFundDialogueWidget extends StatefulWidget {
+  const AddFundDialogueWidget({super.key});
+
+  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => const AddFundDialogueWidget(),
+      );
+
+  @override
+  State<AddFundDialogueWidget> createState() => _AddFundDialogueWidgetState();
+}
+
+class _AddFundDialogueWidgetState extends State<AddFundDialogueWidget> {
+  final TextEditingController inputAmountController = TextEditingController();
+  String? _fault;
+  int _refusals = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _chooseTheFirstWay());
+  }
+
+  @override
+  void dispose() {
+    inputAmountController.dispose();
+    super.dispose();
+  }
+
+  void _chooseTheFirstWay() {
+    if (!mounted) return;
+    final checkout = context.read<CheckoutController>();
+    final ways =
+        context.read<SplashController>().configModel?.offeredPaymentMethods;
+    if (checkout.selectedDigitalPaymentMethodName.isEmpty &&
+        ways != null &&
+        ways.isNotEmpty) {
+      checkout.setDigitalPaymentMethodName(0, ways.first.keyName!);
+    }
+  }
+
+  void _refuse(String key) => setState(() {
+        _fault = getTranslated(key, context);
+        _refusals++;
+      });
+
+  Future<void> _addFund() async {
+    final amount = inputAmountController.text.trim();
+    final checkout = context.read<CheckoutController>();
+    if ((double.tryParse(amount) ?? 0) <= 0) {
+      return _refuse('please_input_amount');
+    }
+    if (checkout.paymentMethodIndex == -1) {
+      return _refuse('please_select_any_payment_type');
+    }
+
+    setState(() => _fault = null);
+    final navigator = Navigator.of(context);
+    final refusal = await context
+        .read<WalletController>()
+        .addFundToWallet(amount, checkout.selectedDigitalPaymentMethodName);
+    if (!mounted) return;
+    if (refusal == null) return navigator.pop();
+    setState(() {
+      _fault = refusal;
+      _refusals++;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeEight),
-          child: Consumer<CheckoutController>(
-              builder: (context, digitalPaymentProvider, _) {
-            return Consumer<SplashController>(
-                builder: (context, configProvider, _) {
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(children: [
-                      Container(
-                        decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeDefault)),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              Dimensions.paddingSizeSmall,
-                              Dimensions.paddingSizeExtraLarge,
-                              Dimensions.paddingSizeSmall,
-                              Dimensions.paddingSizeDefault),
-                          child: Column(
-                            children: [
-                              Text(
-                                  getTranslated('add_fund_to_wallet', context)!,
-                                  style: robotoBold.copyWith(
-                                      fontSize: Dimensions.fontSizeLarge,
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.color)),
-                              Padding(
-                                  padding: const EdgeInsets.only(
-                                      top: Dimensions.paddingSizeSmall,
-                                      bottom: Dimensions.paddingSizeDefault),
-                                  child: Text(
-                                      getTranslated(
-                                          'add_fund_form_secured_digital_payment_gateways',
-                                          context)!,
-                                      style: textRegular.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color
-                                              ?.withValues(alpha: 0.5)),
-                                      textAlign: TextAlign.center)),
-                              Container(
-                                padding: const EdgeInsets.all(
-                                    Dimensions.homePagePadding),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withValues(alpha: 0.20),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeTwelve),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    SizedBox(
-                                      width: 200,
-                                      child: TextField(
-                                        controller: inputAmountController,
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter.allow(
-                                              RegExp(r'[0-9.]'))
-                                        ],
-                                        textAlign: TextAlign.center,
-                                        keyboardType: TextInputType.number,
-                                        decoration: InputDecoration(
-                                          hintText: getTranslated('amount_hint_example', context) ?? 'Ex 150',
-                                          hintStyle: textRegular.copyWith(
-                                              fontSize:
-                                                  Dimensions.fontSizeDefault,
-                                              color:
-                                                  Theme.of(context).hintColor),
-                                          prefixIcon: Padding(
-                                            padding: const EdgeInsets.only(
-                                                left:
-                                                    Dimensions.homePagePadding,
-                                                right: Dimensions
-                                                    .paddingSizeEight),
-                                            child: Text(
-                                              configProvider
-                                                      .myCurrency?.symbol ??
-                                                  '\$',
-                                              style: textRegular.copyWith(
-                                                  fontSize: Dimensions
-                                                      .fontSizeDefault,
-                                                  color: Theme.of(context)
-                                                      .hintColor),
-                                            ),
-                                          ),
-                                          prefixIconConstraints:
-                                              const BoxConstraints(
-                                                  minWidth: 0, minHeight: 0),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                                Dimensions.paddingSizeTwelve),
-                                            borderSide: BorderSide.none,
-                                          ),
-                                          filled: true,
-                                          fillColor:
-                                              Theme.of(context).cardColor,
-                                          contentPadding: const EdgeInsets
-                                              .symmetric(
-                                              horizontal:
-                                                  Dimensions.homePagePadding,
-                                              vertical: Dimensions
-                                                  .paddingSizeDefaultAddress),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                        height: Dimensions.paddingSizeEight),
-                                    Text(
-                                      getTranslated('min_max_add_fund_amount',
-                                              context)!
-                                          .replaceAll(
-                                              '{min}',
-                                              PriceConverter.convertPrice(
-                                                  context,
-                                                  configProvider.configModel
-                                                      ?.minimumAddFundAmount))
-                                          .replaceAll(
-                                              '{max}',
-                                              PriceConverter.convertPrice(
-                                                  context,
-                                                  configProvider.configModel
-                                                          ?.maximumAddFundAmount ??
-                                                      double.infinity)),
-                                      textAlign: TextAlign.center,
-                                      style: textRegular,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeDefault),
-                              Container(
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                      color: Theme.of(context).hintColor,
-                                      width: 1),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeTwelve),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: Dimensions.paddingSizeSmall,
-                                        top: Dimensions.paddingSizeDefault,
-                                        left: Dimensions.paddingSizeDefault,
-                                        right: Dimensions.paddingSizeDefault,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Text(
-                                            getTranslated(
-                                                'add_money_via_online',
-                                                context)!,
-                                            style: textRegular.copyWith(
-                                                fontSize:
-                                                    Dimensions.fontSizeDefault,
-                                                color: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyLarge
-                                                    ?.color),
-                                          ),
-                                          Expanded(
-                                            child: Text(
-                                              getTranslated(
-                                                  'fast_and_secure', context)!,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: textRegular.copyWith(
-                                                fontSize: Dimensions
-                                                    .fontSizeExtraSmall,
-                                                color: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyLarge
-                                                    ?.color
-                                                    ?.withValues(alpha: 0.5),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+    final palette = AuraLook.of(context).palette;
+    final config = context.watch<SplashController>().configModel;
+    final checkout = context.watch<CheckoutController>();
 
-                                    // Payment Methods List
-                                    Consumer<SplashController>(
-                                      builder: (context, configProvider, _) {
-                                        return ListView.builder(
-                                          padding: EdgeInsets.zero,
-                                          itemCount: configProvider.configModel
-                                                  ?.paymentMethods?.length ??
-                                              0,
-                                          shrinkWrap: true,
-                                          physics:
-                                              const NeverScrollableScrollPhysics(),
-                                          itemBuilder: (context, index) {
-                                            final method = configProvider
-                                                .configModel!
-                                                .paymentMethods![index];
-                                            return CustomCheckBoxWidget(
-                                              index: index,
-                                              icon:
-                                                  '${configProvider.configModel?.paymentMethodImagePath}/${method.additionalDatas?.gatewayImage ?? ''}',
-                                              name: method.keyName ?? '',
-                                              title: method.additionalDatas
-                                                      ?.gatewayTitle ??
-                                                  '',
-                                            );
-                                          },
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeSmall),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeSmall),
-                                child: CustomButton(
-                                  buttonText:
-                                      getTranslated('add_fund', context)!,
-                                  onTap: () {
-                                    if (digitalPaymentProvider
-                                        .selectedDigitalPaymentMethodName
-                                        .isEmpty) {
-                                      digitalPaymentProvider
-                                          .setDigitalPaymentMethodName(
-                                              0,
-                                              configProvider.configModel!
-                                                  .paymentMethods![0].keyName!);
-                                    }
-                                    if (inputAmountController.text
-                                        .trim()
-                                        .isEmpty) {
-                                      showCustomSnackBarWidget(
-                                          getTranslated(
-                                              'please_input_amount', context),
-                                          context,
-                                          snackBarType: SnackBarType.warning);
-                                    } else if (double.parse(
-                                            inputAmountController.text
-                                                .trim()) <=
-                                        0) {
-                                      showCustomSnackBarWidget(
-                                          getTranslated(
-                                              'please_input_amount', context),
-                                          context,
-                                          snackBarType: SnackBarType.warning);
-                                    } else if (digitalPaymentProvider
-                                            .paymentMethodIndex ==
-                                        -1) {
-                                      showCustomSnackBarWidget(
-                                          getTranslated(
-                                              'please_select_any_payment_type',
-                                              context),
-                                          context,
-                                          snackBarType: SnackBarType.warning);
-                                    } else {
-                                      Provider.of<WalletController>(context,
-                                              listen: false)
-                                          .addFundToWallet(
-                                        inputAmountController.text.trim(),
-                                        digitalPaymentProvider
-                                            .selectedDigitalPaymentMethodName,
-                                      )
-                                          .then((response) {
-                                        inputAmountController.clear();
-                                        Navigator.pop(Get.context!);
-                                      });
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 8,
-                        top: 8,
-                        child: InkWell(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .hintColor
-                                  .withValues(alpha: 0.20),
-                              shape: BoxShape.circle,
-                            ),
-                            padding: const EdgeInsets.all(
-                                Dimensions.paddingSizeExtraSmall),
-                            child: Icon(Icons.close,
-                                size: Dimensions.iconSizeSmall,
-                                color: Theme.of(context).hintColor),
-                          ),
-                        ),
-                      ),
-                    ]),
-                  ],
-                ),
-              );
-            });
-          }),
+    return AuraSheet(
+      title: getTranslated('add_fund_to_wallet', context),
+      trailing: AuraRoundButton(
+          icon: Icons.close_rounded,
+          label: MaterialLocalizations.of(context).closeButtonTooltip,
+          onTap: () => Navigator.of(context).pop()),
+      action: CustomButton(
+          isLoading: context.watch<WalletController>().isConvert,
+          buttonText: getTranslated('add_fund', context)!,
+          onTap: _addFund),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: AuraShake(
+            refusals: _refusals,
+            child: WalletPocket(
+              card: _AmountCard(
+                  amount: inputAmountController,
+                  onChanged: () {
+                    if (_fault != null) setState(() => _fault = null);
+                  }),
+              front: _Limits(
+                  fault: _fault,
+                  least: config?.minimumAddFundAmount,
+                  most: config?.maximumAddFundAmount),
+            ),
+          ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+          child: Text(getTranslated('add_money_via_online', context)!,
+              style: tajawalHeavy.copyWith(fontSize: 16, color: palette.text)),
+        ),
+        PaymentChoices(
+            online: [...?config?.offeredPaymentMethods?.indexed],
+            imagePath: config?.paymentMethodImagePath,
+            chosenOnline: checkout.paymentMethodIndex,
+            onOnline: checkout.setDigitalPaymentMethodName),
+      ]),
     );
+  }
+}
+
+/// The card with the amount as it is being written.
+class _AmountCard extends StatelessWidget {
+  const _AmountCard({required this.amount, required this.onChanged});
+
+  final TextEditingController amount;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final ink = look.garden.lampCardInk;
+
+    return AuraPane(
+      kind: PaneKind.lamp,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(getTranslated('amount', context)!,
+            style: textBold.copyWith(fontSize: 15, height: 1.4, color: ink)),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(children: [
+            Text(PriceConverter.currencySymbolToShow(context) ?? '',
+                style: textBold.copyWith(fontSize: 19, color: ink)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: amount,
+                onChanged: (_) => onChanged(),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                ],
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                cursorColor: ink,
+                style: look.figure(44, color: ink),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  hintText: '0',
+                  hintStyle: look.figure(44, color: ink.withValues(alpha: .45)),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Between which amounts the shop takes money, or what is wrong with what was written.
+class _Limits extends StatelessWidget {
+  const _Limits({required this.fault, required this.least, required this.most});
+
+  final String? fault;
+  final double? least;
+  final double? most;
+
+  @override
+  Widget build(BuildContext context) {
+    final night = AuraLook.of(context).night;
+    String written(double? amount) => amount == null
+        ? '—'
+        : inOnePiece(PriceConverter.convertPrice(context, amount));
+
+    return Text(
+        fault ??
+            getTranslated('min_max_add_fund_amount', context)!
+                .replaceAll('{min}', written(least))
+                .replaceAll('{max}', written(most)),
+        textAlign: TextAlign.center,
+        style: (fault == null ? textMedium : textBold).copyWith(
+            fontSize: 14,
+            height: 1.6,
+            color: fault == null
+                ? night.garden.secondInk
+                : night.garden.sandBright));
   }
 }

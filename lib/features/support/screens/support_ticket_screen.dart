@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/basewidget/not_loggedin_widget.dart';
+import 'package:syriapharmacy/common/page/aura_ask_again.dart';
+import 'package:syriapharmacy/common/page/aura_bones.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
 import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
 import 'package:syriapharmacy/features/support/controllers/support_ticket_controller.dart';
-import 'package:syriapharmacy/features/support/widgets/support_ticket_widget.dart';
-import 'package:syriapharmacy/features/support/widgets/support_ticket_shimmer.dart';
 import 'package:syriapharmacy/features/support/widgets/support_ticket_type_widget.dart';
+import 'package:syriapharmacy/features/support/widgets/support_ticket_widget.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
-import 'package:syriapharmacy/common/basewidget/no_internet_screen_widget.dart';
-import 'package:syriapharmacy/common/basewidget/not_loggedin_widget.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 
 class SupportTicketScreen extends StatefulWidget {
   const SupportTicketScreen({super.key});
@@ -24,78 +27,97 @@ class SupportTicketScreen extends StatefulWidget {
 class _SupportTicketScreenState extends State<SupportTicketScreen> {
   @override
   void initState() {
-    if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
-      Provider.of<SupportTicketController>(context, listen: false)
-          .getSupportTicketList();
-      if (Provider.of<ProfileController>(context, listen: false)
-              .userInfoModel ==
-          null) {
-        Provider.of<ProfileController>(context, listen: false)
-            .getUserInfo(context);
-      }
-    }
     super.initState();
+    if (!context.read<AuthController>().isLoggedIn()) return;
+    context.read<SupportTicketController>().getSupportTicketList();
+    final profile = context.read<ProfileController>();
+    if (profile.userInfoModel == null) profile.getUserInfo(context);
   }
+
+  void _askForHelp() => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const SupportTicketTypeWidget());
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBar(title: getTranslated('support_ticket', context)),
-      bottomNavigationBar:
-          Provider.of<AuthController>(context, listen: false).isLoggedIn()
-              ? SizedBox(
-                  height: 70,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeEight),
-                    child: CustomButton(
-                      radius: Dimensions.paddingSizeExtraSmall,
-                      buttonText: getTranslated('add_new_ticket', context),
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (con) => const SupportTicketTypeWidget(),
-                        );
-                      },
-                    ),
-                  ))
-              : const SizedBox(),
-      body: Consumer<SupportTicketController>(
-        builder: (context, support, child) {
-          return Provider.of<AuthController>(context, listen: false)
-                  .isLoggedIn()
-              ? support.supportTicketList != null
-                  ? support.supportTicketList!.isNotEmpty
-                      ? RefreshIndicator(
-                          onRefresh: () async =>
-                              await support.getSupportTicketList(),
-                          child: ListView.separated(
-                            itemCount: support.supportTicketList!.length,
-                            itemBuilder: (context, index) =>
-                                SupportTicketWidget(
-                                    supportTicketModel:
-                                        support.supportTicketList![index],
-                                    index: index),
-                            separatorBuilder: (BuildContext context,
-                                    int index) =>
-                                const SizedBox(
-                                    height: Dimensions.paddingSizeExtraSmall),
-                          ),
-                        )
-                      : const NoInternetOrDataScreenWidget(
-                          isNoInternet: false,
-                          icon: Images.noTicket,
-                          message: 'no_ticket_created')
-                  : const SupportTicketShimmer()
-              : NotLoggedInWidget(
-                  fromPage: RouterHelper.supportTicketScreen,
-                  onLoginSuccess: () {
-                    RouterHelper.getSupportTicketRoute(
-                        action: RouteAction.pushReplacement);
-                  });
-        },
-      ),
+    final isKnown = context.read<AuthController>().isLoggedIn();
+    final support = context.watch<SupportTicketController>();
+    final requests = support.supportTicketList;
+
+    return AuraPage(
+      screen: 'shop-account',
+      title: getTranslated('support_ticket', context)!,
+      onRefresh: isKnown ? support.getSupportTicketList : null,
+      isEmpty: requests?.isEmpty ?? false,
+      bottom: isKnown
+          ? AuraActionBar(
+              child: CustomButton(
+                  buttonText: getTranslated('add_new_ticket', context),
+                  onTap: _askForHelp))
+          : null,
+      slivers: [
+        if (!isKnown)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: NotLoggedInWidget(
+                fromPage: RouterHelper.supportTicketScreen,
+                onLoginSuccess: () => RouterHelper.getSupportTicketRoute(
+                    action: RouteAction.pushReplacement)),
+          )
+        else if (requests == null && support.couldNotRead)
+          SliverFillRemaining(
+              hasScrollBody: false,
+              child: AuraAskAgain(onAsk: support.getSupportTicketList))
+        else if (requests == null)
+          const SliverToBoxAdapter(child: _RequestBones())
+        else if (requests.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: AuraEmpty(
+                scene: AuraScene.chat,
+                title: getTranslated('no_ticket_created', context)!,
+                note: getTranslated('no_ticket_note', context)),
+          )
+        else ...[
+          if (requests.where((one) => one.status != 'close').toList()
+              case final open when open.isNotEmpty) ...[
+            _heading('the_requests_still_open'),
+            SliverList.builder(
+                itemCount: open.length,
+                itemBuilder: (_, index) =>
+                    SupportTicketWidget(supportTicketModel: open[index])),
+          ],
+          if (requests.where((one) => one.status == 'close').toList()
+              case final closed when closed.isNotEmpty) ...[
+            _heading('the_requests_closed'),
+            SliverList.builder(
+                itemCount: closed.length,
+                itemBuilder: (_, index) => ClosedRequest(closed[index])),
+          ],
+        ],
+      ],
     );
   }
+
+  Widget _heading(String key) =>
+      SliverToBoxAdapter(child: AuraHeading(getTranslated(key, context)!));
+}
+
+class _RequestBones extends StatelessWidget {
+  const _RequestBones();
+
+  @override
+  Widget build(BuildContext context) => AuraBones(
+        child: Column(children: [
+          for (var one = 0; one < 2; one++)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: AuraBone(
+                  height: 236,
+                  outline: RoundOutline(AuraLook.of(context).cardCorners)),
+            ),
+        ]),
+      );
 }

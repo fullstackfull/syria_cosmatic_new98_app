@@ -1,126 +1,122 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_figures.dart';
+import 'package:syriapharmacy/common/page/aura_receipt.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
 import 'package:syriapharmacy/helper/price_converter.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
 
+/// Paying out of the wallet: the bottle sinks to what will be left in it, over the sum that says so.
 class WalletPaymentWidget extends StatelessWidget {
-  final double rotateAngle;
-  final Function()? onTap;
+  final VoidCallback onTap;
   final double orderAmount;
   final double currentBalance;
 
   const WalletPaymentWidget(
       {super.key,
-      this.rotateAngle = 0,
       required this.onTap,
       required this.orderAmount,
       required this.currentBalance});
 
+  bool get _isEnough => currentBalance >= orderAmount;
+
+  @override
+  Widget build(BuildContext context) => AuraSheet(
+        title: getTranslated('wallet_payment', context),
+        action: Row(children: [
+          Expanded(
+            child: CustomButton(
+                isBorder: true,
+                buttonText: getTranslated('cancel', context),
+                onTap: () => Navigator.of(context).pop()),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: CustomButton(
+                buttonText: getTranslated('pay_now', context),
+                onTap: _isEnough ? onTap : null),
+          ),
+        ]),
+        child: Column(children: [
+          _Left(balance: currentBalance, amount: orderAmount),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: Column(children: [
+              AuraSumLine(AuraSum(
+                  getTranslated('your_current_balance', context)!,
+                  currentBalance)),
+              AuraSumLine(AuraSum(
+                  getTranslated('order_amount', context)!, orderAmount,
+                  isLess: true, isSaved: false)),
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// What stays in the wallet, or that it does not hold enough.
+class _Left extends StatelessWidget {
+  const _Left({required this.balance, required this.amount});
+
+  final double balance;
+  final double amount;
+
+  static const double _bottle = 156;
+
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final night = AuraLook.of(context).night;
+    final motion = AuraMotion.of(context);
+    final left = balance - amount;
+    final isEnough = left >= 0;
+
+    return AuraStage(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 34, 14),
+      light: const StageLight(at: .82, floor: .9, spread: .42, strength: .85),
+      child: Row(children: [
+        Expanded(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text(getTranslated('wallet_payment', context)!,
-                    style: robotoBold.copyWith(
-                      fontSize: Dimensions.fontSizeLarge,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    )),
-                InkWell(
-                    onTap: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: const SizedBox(child: Icon(Icons.clear))),
-              ]),
-              const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-              Text(getTranslated('your_current_balance', context)!,
-                  style: textRegular.copyWith(
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  )),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Container(
-                width: MediaQuery.of(context).size.width,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha: .1),
-                  border:
-                      Border.all(width: .5, color: Theme.of(context).hintColor),
-                  borderRadius:
-                      BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+              Text(
+                getTranslated(
+                    isEnough ? 'remaining_balance' : 'insufficient_balance',
+                    context)!,
+                style: textBold.copyWith(
+                    fontSize: isEnough ? 14 : 18,
+                    height: 1.5,
+                    color: isEnough
+                        ? night.garden.sandBright
+                        : night.palette.warning),
+              ),
+              if (isEnough)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AuraMoney(PriceConverter.convertPrice(context, left),
+                      size: 33, color: night.palette.text),
                 ),
-                child:
-                    Text(PriceConverter.convertPrice(context, currentBalance),
-                        style: textRegular.copyWith(
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                        )),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              Text(getTranslated('order_amount', context)!,
-                  style: textRegular.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge?.color)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Container(
-                width: MediaQuery.of(context).size.width,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha: .1),
-                  border:
-                      Border.all(width: .5, color: Theme.of(context).hintColor),
-                  borderRadius:
-                      BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                ),
-                child: Text(PriceConverter.convertPrice(context, orderAmount),
-                    style: textRegular.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    )),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              Text(getTranslated('remaining_balance', context)!,
-                  style: textRegular.copyWith(
-                    color: Theme.of(context).textTheme.bodyLarge?.color,
-                  )),
-              const SizedBox(
-                height: Dimensions.paddingSizeSmall,
-              ),
-              Container(
-                width: MediaQuery.of(context).size.width,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                    color: Theme.of(context).hintColor.withValues(alpha: .1),
-                    border: Border.all(
-                        width: .5, color: Theme.of(context).hintColor),
-                    borderRadius: BorderRadius.circular(
-                        Dimensions.paddingSizeExtraSmall)),
-                child: Text(
-                    PriceConverter.convertPrice(
-                        context, (currentBalance - orderAmount)),
-                    style: textRegular.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    )),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-              Row(children: [
-                Expanded(
-                    child: CustomButton(
-                        buttonText: getTranslated('cancel', context),
-                        backgroundColor: Theme.of(context).hintColor,
-                        onTap: () => Navigator.of(context).pop())),
-                const SizedBox(width: Dimensions.paddingSizeDefault),
-                Expanded(
-                    child: CustomButton(
-                        buttonText: getTranslated('submit', context),
-                        onTap: onTap)),
-              ]),
-            ]),
-      ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        TweenAnimationBuilder<double>(
+          tween: Tween(
+              begin: motion.distance > 0 ? 1 : null,
+              end: isEnough && balance > 0 ? left / balance : 0),
+          duration: motion.duration * 2.4,
+          curve: motion.curve,
+          builder: (context, level, _) => AuraFilmStrip(
+              AuraFilm.bottleLevel,
+              height: _bottle,
+              level: level),
+        ),
+      ]),
     );
   }
 }

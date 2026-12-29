@@ -1,95 +1,171 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/features/loyaltyPoint/widget/how_to_use_dialog_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/aura_button.dart';
+import 'package:syriapharmacy/common/page/aura_figures.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/features/loyaltyPoint/widget/how_to_use_dialog_widget.dart';
+import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/helper/price_converter.dart';
+import 'package:syriapharmacy/localization/counted_words.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// The points as what has been gathered in a bottle: full is as many as the shop turns into money at the least.
 class LoyaltyPointInfoWidget extends StatelessWidget {
-  const LoyaltyPointInfoWidget({super.key});
+  const LoyaltyPointInfoWidget({super.key, this.onConvert});
+
+  /// Turns points into money of the wallet; none where the shop does not do so.
+  final VoidCallback? onConvert;
+
+  static const double _bottle = 208;
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ProfileController>(builder: (context, profile, _) {
-      return Stack(
-        children: [
-          Positioned(
-              right: 10,
-              top: 25,
-              child: Padding(
-                  padding:
-                      const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
-                  child: IconButton(
-                      icon: Icon(Icons.info_outline,
-                          color:
-                              Theme.of(context).colorScheme.secondaryContainer),
-                      onPressed: () {
-                        showModalBottomSheet(
-                            backgroundColor: Colors.transparent,
-                            context: context,
-                            builder: (context) => const HowToUseDialogWidget());
-                      }))),
-          Positioned(
-              left: 10,
-              top: 25,
-              child: Padding(
-                  padding:
-                      const EdgeInsets.only(top: Dimensions.paddingSizeDefault),
-                  child: IconButton(
-                      icon: Icon(CupertinoIcons.back,
-                          color: Theme.of(context).highlightColor),
-                      onPressed: () => Navigator.of(context).pop()))),
-          Positioned(
-              top: 30,
-              left: MediaQuery.of(context).size.width / 2 - 132 / 2,
-              child: Image.asset(Images.loyaltyPointBgIcon,
-                  height: 132, opacity: const AlwaysStoppedAnimation(0.3))),
-          Positioned(
-              bottom: 15,
-              right: 0,
-              left: 0,
-              child: Container(
-                  margin: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeLarge),
-                  height: 90,
-                  width: MediaQuery.of(context).size.width,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outline,
-                      borderRadius:
-                          BorderRadius.circular(Dimensions.paddingSizeSmall)),
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset(Images.loyaltyPointIcon,
-                                  height: 20, width: 20),
-                              const SizedBox(
-                                  width: Dimensions.paddingSizeExtraSmall),
-                              Text(
-                                  '${(profile.userInfoModel != null && profile.userInfoModel!.loyaltyPoint != null) ? profile.userInfoModel!.loyaltyPoint?.toStringAsFixed(0) ?? 0 : 0}',
-                                  style: robotoBold.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .secondaryContainer,
-                                      fontSize: Dimensions.fontSizeOverLarge)),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeExtraExtraSmall)
-                            ]),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Text('${getTranslated('your_points', context)}',
-                            style: textRegular.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .secondaryContainer))
-                      ]))),
-        ],
-      );
-    });
+    final night = AuraLook.of(context).night;
+    final config = context.read<SplashController>().configModel;
+    final points = context.select<ProfileController, double?>(
+        (profile) => profile.userInfoModel?.loyaltyPoint);
+    final least = config?.loyaltyPointMinimumPoint ?? 0;
+    final worth = PriceConverter.worthOfPoints(context, points ?? 0,
+        pointsPerUnit: config?.loyaltyPointExchangeRate);
+    final missing = least - (points ?? 0);
+
+    return AuraStage(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 8, 18),
+      light: const StageLight(at: .84, floor: .86, spread: .5, strength: 1),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Flexible(
+                  child: Text(getTranslated('your_points', context)!,
+                      style: textBold.copyWith(
+                          fontSize: 15,
+                          height: 1.4,
+                          color: night.garden.sandBright)),
+                ),
+                AuraRoundButton(
+                  icon: Icons.info_outline_rounded,
+                  label: getTranslated('how_it_works', context)!,
+                  onTap: () => showModalBottomSheet(
+                      backgroundColor: Colors.transparent,
+                      isScrollControlled: true,
+                      context: context,
+                      builder: (_) => const HowToUseDialogWidget()),
+                ),
+              ]),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AuraCount(
+                    value: points ?? 0,
+                    write: _whole,
+                    text: _whole(points ?? 0),
+                    style: night.figure(66, color: night.palette.text)),
+              ),
+              if (worth > 0) ...[
+                const SizedBox(height: 2),
+                Text(getTranslated('points_are_worth', context)!,
+                    style: textMedium.copyWith(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: night.garden.secondInk)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AuraMoney(
+                      PriceConverter.getUnitCurrency(context, worth),
+                      size: 24,
+                      color: night.palette.text),
+                ),
+              ],
+              const SizedBox(height: 16),
+              if (onConvert != null && missing <= 0)
+                AuraButton(
+                    look: night,
+                    label: getTranslated('convert_to_currency', context)!,
+                    onTap: onConvert)
+              else if (onConvert != null)
+                Text(
+                    getTranslated('points_until_money', context)!.replaceAll(
+                        '{points}', countedWords(context, missing, 'points')),
+                    style: textBold.copyWith(
+                        fontSize: 14.5,
+                        height: 1.6,
+                        color: night.palette.text)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        _Bottle(level: least > 0 ? (points ?? 0) / least : 1),
+      ]),
+    );
+  }
+
+  static String _whole(num points) => points.toStringAsFixed(0);
+}
+
+/// Fills once, as the page opens.
+class _Bottle extends StatelessWidget {
+  const _Bottle({required this.level});
+
+  final double level;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = AuraMotion.of(context);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(
+          begin: motion.distance > 0 ? 0 : null, end: level.clamp(0.0, 1.0)),
+      duration: motion.duration * 2.2,
+      curve: motion.curve,
+      builder: (context, level, _) => AuraFilmStrip(AuraFilm.bottleLevel,
+          height: LoyaltyPointInfoWidget._bottle, level: level),
+    );
+  }
+}
+
+/// What an order earns in the storefront the customer is on (E-02, J-V2): the one loyalty number they see BEFORE they buy.
+///
+/// The shop sends it per market, so a Kuwaiti customer reads Kuwait's rate. A shop that does not send it, or sends nothing useful, shows
+/// no line at all rather than a zero -- "this order earns nothing" is a claim, and an older shop has not made it.
+class LoyaltyEarnRate extends StatelessWidget {
+  const LoyaltyEarnRate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final rate = context.select<SplashController, double?>(
+        (splash) => splash.configModel?.loyaltyPointEarnRate);
+    if (rate == null || rate <= 0) return const SizedBox.shrink();
+    final share =
+        rate == rate.roundToDouble() ? rate.toStringAsFixed(0) : '$rate';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
+      child: Row(children: [
+        AuraPane(
+          kind: PaneKind.inset,
+          outline: RoundOutline(look.innerCorners),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: AuraMoney('$share%', size: 24, color: look.garden.sandText),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(getTranslated('earned_on_every_order', context)!,
+              style: textMedium.copyWith(
+                  fontSize: 14.5, height: 1.5, color: look.palette.text)),
+        ),
+      ]),
+    );
   }
 }
