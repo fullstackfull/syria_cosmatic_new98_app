@@ -21,18 +21,18 @@ An idea was taken, never a file, a picture, a layout or a line of code. Everythi
 | A marker that slides to the chosen part | Motion, smooth tabs | `AuraSegments`, `AuraTabs` |
 | A heart that beats once | React Bits | `AuraHeart` |
 | Something goes into the bag | LottieFiles, shopping cart | `flyToBasket`, `BasketMark`: the photograph of the product itself flies, after the shop said yes |
-| A clear moment when the order is through | LottieFiles, order success | `AuraFilm.ringsLink`: the two rings of the logo close into each other |
+| A clear moment when the order is through | LottieFiles, order success | `AuraFilm.ringsLink`: two halves close into one |
 | A delivery told by a small scene | Rive, delivery options | the van, the door and the parcel of `AuraScene` and `AuraFilm` |
 
 ## What is shipped with the app and under which terms
 
 | What | Terms |
 |---|---|
-| Tajawal, Montserrat (`assets/fonts`) | SIL Open Font License 1.1 |
+| The two families of letters (`assets/fonts`) | SIL Open Font License 1.1, shipped beside the files and shown among the licences of the app |
 | `lottie`, `fl_chart`, `carousel_slider`, `flutter_slidable`, `flutter_zoom_drawer`, `readmore`, `just_the_tooltip`, `dotted_border`, `photo_view`, `chewie` | MIT |
 | `flutter_animate`, `shimmer`, `glass` | BSD |
 | `awesome_notifications` | Apache License 2.0 |
-| `syncfusion_flutter_pdfviewer`, `syncfusion_flutter_datepicker` | Syncfusion's own licence: free of charge only for a company that meets the conditions of its Community License (income of the company, number of developers). The owner has to say whether AURA does |
+| `syncfusion_flutter_pdfviewer`, `syncfusion_flutter_datepicker` | Syncfusion's own licence: free of charge only for a company that meets the conditions of its Community License (income of the company, number of developers). The owner has to say whether the shop does |
 
 **Not known:** where the older files in `assets/lottie`, `assets/onboarding`, `assets/music` and a part of `assets/images` came from, and under which terms. They were in the app before this work. Nothing new is built on them, and every screen that is composed anew takes AURA's own scenes in their place.
 

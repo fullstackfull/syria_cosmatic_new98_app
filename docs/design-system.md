@@ -1,6 +1,6 @@
 # The garden at night: the design kit of the AURA shopping app
 
-A perfume counter in the evening. The page is a dark green room (by day a pale one) with one lamp in the ceiling; what matters is lit, what waits is not. Everything a screen needs is in two folders:
+A perfume counter in the evening. The page is a dark room (by day a pale one) with one lamp in the ceiling; what matters is lit, what waits is not. Everything a screen needs is in two folders:
 
 - `lib/theme/experience/`: light, shapes, movement, touch. Nothing here knows about the shop.
 - `lib/common/page/` and `lib/common/basewidget/`: the parts a page is built from.
@@ -11,7 +11,7 @@ Which screens are already composed from it, and which still wait, is written in 
 
 ## 1. How a screen is made
 
-Before any part is chosen, answer three questions: what is the one thing a person comes here for, what of AURA's own world shows it (road, shelf, bottle, niche, ribbon, stamp, ticket, rings, receipt), and how does everything else step back so that it leads? A page that keeps its old order and only wears new parts is not done.
+Before any part is chosen, answer three questions: what is the one thing a person comes here for, what of AURA's own world shows it (road, shelf, bottle, niche, ribbon, stamp, ticket, receipt), and how does everything else step back so that it leads? A page that keeps its old order and only wears new parts is not done.
 
 ```dart
 AuraPage(
@@ -30,6 +30,8 @@ Limits that keep the room quiet: one **solid lit card** to a screen (`PaneKind.l
 
 ## 2. The theme has the say
 
+Who the shop is stands in one place, `brand/brand.json`: its names, its colours, its two families of letters and its logo with the least width its guide allows. `php scripts/brand/apply.php` writes from it the colours of `lib/theme/experience/` and `lib/theme/aura_identity.dart`; with `--check` it only says whether they agree. No page names a colour, a family of letters or a file of the logo: `AuraBrand` puts the logo, the small sign or the name in words into the room it is given, whichever of them the guide allows there.
+
 Every colour, letter, corner and time is asked of the look, never written into a widget:
 
 ```dart
@@ -45,23 +47,24 @@ A colour a merchant chose is carried into the garden's light and brought towards
 
 | Token of `look.garden` | Day | Night | For |
 |---|---|---|---|
-| `ground` | `#EFF3E9` to `#D9E6DB` | `#051911` to `#061C14` | the page, drawn by `AuraGround` |
+| `ground` | pale | dark | the page, drawn by `AuraGround` |
 | `lightAbove`, `lightBelow` | sand, leaf | sand, leaf | the two fields of light on it |
-| `pane`, `paneOver` | white glass | green glass | a pane; one that lies over others |
+| `pane`, `paneOver` | white glass | dark glass | a pane; one that lies over others |
 | `edgeLit`, `edge` | white | sand, leaf | upper edge under the lamp; further down |
 | `line`, `strongLine`, `fill`, `strongFill` | | | separations and quiet grounds |
-| `sand`, `sandBright`, `sandText` | `#A8702F` … | `#DFBD8D` … | marks; hearts; words in sand |
-| `good`, `goodBright`, `goodFill` | `#0F7A5A` … | `#3CC796` … | arrived, saved, in the bag |
-| `back`, `backFill` | `#B03F5C` … | `#EE9AAB` … | **went back, failed or was called off, and nothing else** |
+| `sand`, `sandBright`, `sandText` | the warm light of the shop | the same, brighter | marks; hearts; words in sand |
+| `leaf`, `leafBright` | the living colour of the shop | the same, brighter | how a stage is lit and what grows on it; it says nothing |
+| `good`, `goodBright`, `goodFill` | green in every shop | the same, brighter | arrived, saved, in the bag |
+| `back`, `backFill` | rose in every shop | the same, brighter | **went back, failed or was called off, and nothing else** |
 | `warningFill` | | | the ground of a warning |
-| `lamp`, `lampInk`, `lampGlow` | emerald | sand | the button that leads, the chosen place of the bar |
+| `lamp`, `lampInk`, `lampGlow` | the first colour of the shop | sand | the button that leads, the chosen place of the bar |
 | `lampCard`, `lampCardInk` | sand | sand | the one lamp card of a screen |
 | `before`, `rest` | | | the period before; everything that is not chosen |
 | `heat`, `chart` | | | six steps from nothing to the most; kinds side by side |
 
 Contrast: words 4.5 to 1, marks 3 to 1, held by `palette_contrast_test`.
 
-**Letters.** Words are heavy and small (Tajawal 700 to 800), figures thin and large (Montserrat 250 to 300, `look.figure`). Nothing that is read is under 14, a label not under 13, an axis not under 12. Three sizes to a part at most. No capitals for a label, no "A · B · C".
+**Letters.** Words are heavy and small (700 to 800), figures thin and large (the Latin letters of the shop at 250 to 300, `look.figure`). Nothing that is read is under 14, a label not under 13, an axis not under 12. Three sizes to a part at most. No capitals for a label, no "A · B · C".
 
 **Room.** 16 or 18 at the side of a page, twice as much between groups as inside one. A pane has 18 inside.
 
@@ -243,7 +246,7 @@ if (motion.moves(MotionFeature.addToCart)) …
 | From a card to its page | the photograph travels, the page's light comes up after it | `SharedPhoto` |
 | From page to page | the old one goes out, the new one lights up | `AuraPageTransitionsBuilder` |
 | A part that comes with a page | with the page's light | `AuraComesUp` |
-| An order is through | rings close, once | `AuraFilmStrip(AuraFilm.ringsLink)` |
+| An order is through | two halves close into one, once | `AuraFilmStrip(AuraFilm.ringsLink)` |
 | A bar that makes room | while the page goes on | `AuraStepsAside` |
 | Day to night | from the button that was touched | `ThemeToggle`, `ThemeReveal` |
 
