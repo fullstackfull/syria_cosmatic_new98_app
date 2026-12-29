@@ -12,7 +12,9 @@ class MetaTrackingService {
   static final MetaTrackingService _instance = MetaTrackingService._internal();
   factory MetaTrackingService() => _instance;
   MetaTrackingService._internal();
-  static const bool enabled = false;
+
+  /// This shop measures its advertising on Meta. Its panel turns that off, for each platform and for each event.
+  static const bool enabled = true;
 
   final FacebookAppEvents _facebookAppEvents = FacebookAppEvents();
 
