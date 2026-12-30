@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:syriapharmacy/features/dynamic_theme/controllers/dynamic_theme_controller.dart';
 import 'package:syriapharmacy/theme/aura_identity.dart';
+import 'package:syriapharmacy/helper/only_https.dart';
 import 'package:syriapharmacy/theme/experience/aura_look.dart';
 
 /// What stands somewhere for the shop, and how large: one of its drawings, or its name in words.
@@ -124,7 +125,7 @@ class AuraBrand extends StatelessWidget {
       child: isMonogram || set is! String || !set.startsWith('http')
           ? approved
           : CachedNetworkImage(
-              imageUrl: set,
+              imageUrl: onlyHttps(set),
               height: height,
               width: width.isFinite ? width : null,
               fit: BoxFit.contain,
