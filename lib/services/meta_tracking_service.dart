@@ -13,6 +13,9 @@ class MetaTrackingService {
   factory MetaTrackingService() => _instance;
   MetaTrackingService._internal();
 
+  /// This shop measures its advertising on Meta. Its panel turns that off, for each platform and for each event.
+  static const bool enabled = true;
+
   final FacebookAppEvents _facebookAppEvents = FacebookAppEvents();
 
   DioClient? _dioClient;
@@ -21,6 +24,7 @@ class MetaTrackingService {
 
   /// هل التتبع مفعّل لهذا الجهاز؟
   bool get isTrackingEnabled {
+    if (!enabled) return false;
     if (_configModel?.metaAppTracking == null) return true;
 
     if (Platform.isAndroid) {
@@ -76,11 +80,11 @@ class MetaTrackingService {
       debugPrint('🔍 Facebook App Events initialized');
       debugPrint('📱 Platform: ${Platform.operatingSystem}');
       debugPrint('📱 Package Name: ${Platform.isAndroid ? "Android" : "iOS"}');
-      
+
       // Facebook App ID يتم قراءته تلقائياً من strings.xml في Android
       // القيمة الموجودة في strings.xml هي: 906564681991933
       debugPrint('📱 Facebook App ID from strings.xml: 906564681991933');
-      
+
       // تسجيل حدث فتح التطبيق إذا كان مفعّلاً
       if (_isEventEnabled('app_open')) {
         await _facebookAppEvents.logEvent(
@@ -100,19 +104,9 @@ class MetaTrackingService {
     _configModel = config;
     debugPrint('🔄 MetaTrackingService config updated');
     debugPrint('   Tracking Enabled: $isTrackingEnabled');
-    
-    // طباعة قيم Facebook App ID من الـ Backend
-    if (_configModel?.metaAppTracking != null) {
-      if (Platform.isAndroid && _configModel!.metaAppTracking!.android != null) {
-        debugPrint('📱 Android Meta App ID from Backend: ${_configModel!.metaAppTracking!.android!.metaAppId}');
-        debugPrint('📱 Android Package Name: ${_configModel!.metaAppTracking!.android!.packageName}');
-        debugPrint('📱 Android Client Token from Backend: ${_configModel!.metaAppTracking!.android!.clientToken}');
-      } else if (Platform.isIOS && _configModel!.metaAppTracking!.ios != null) {
-        debugPrint('📱 iOS Meta App ID from Backend: ${_configModel!.metaAppTracking!.ios!.metaAppId}');
-        debugPrint('📱 iOS Bundle ID: ${_configModel!.metaAppTracking!.ios!.bundleId}');
-        debugPrint('📱 iOS Client Token from Backend: ${_configModel!.metaAppTracking!.ios!.clientToken}');
-      }
-    }
+
+    // The resolved Meta identifiers are not logged: the client token is a credential, and the rest
+    // only ever accompanied it. Whether tracking is on is logged above, which is the useful part.
   }
 
   /// إرسال حدث إلى الـ Backend API
@@ -301,7 +295,7 @@ class MetaTrackingService {
         currency: currency,
         price: price,
       );
-      
+
       // Force flush لإرسال البيانات فوراً
       await _facebookAppEvents.flush();
 
@@ -386,7 +380,7 @@ class MetaTrackingService {
         },
       );
 
-      debugPrint('📊 Meta Event: Purchase ($amount $currency)');
+      if (kDebugMode) debugPrint('📊 Meta Event: Purchase recorded');
     } catch (e) {
       debugPrint('⚠️ Meta purchase error: $e');
     }

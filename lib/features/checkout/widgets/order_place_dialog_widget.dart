@@ -1,58 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
 import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_even_lines.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// What became of a payment, said in the middle of the page: the scene of it on a small stage, and under it the words and the one way on.
 class OrderPlaceDialogWidget extends StatelessWidget {
   final bool isFailed;
-  final double rotateAngle;
-  final IconData icon;
+
+  /// Two halves apart where nothing else is said of a payment that did not go through.
+  final AuraScene? scene;
   final String? title;
   final String? description;
   const OrderPlaceDialogWidget(
       {super.key,
       this.isFailed = false,
-      this.rotateAngle = 0,
-      required this.icon,
+      this.scene,
       required this.title,
       required this.description});
 
+  static const double _stageHeight = 158;
+
   @override
   Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final palette = look.palette;
+    final corner = look.stageCorners.topLeft;
+
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Padding(
-        padding:
-            const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeLarge),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                vertical: Dimensions.paddingSizeDefault),
-            child:
-                SizedBox(width: 60, child: Image.asset(Images.orderPlaceIcon)),
-          ),
-          Text(title!,
-              style: robotoBold.copyWith(
-                  fontSize: Dimensions.fontSizeLarge,
-                  color: Theme.of(context).textTheme.bodyLarge?.color),
-              maxLines: 2,
-              textAlign: TextAlign.center),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Text(description!,
-              textAlign: TextAlign.center,
-              style: titilliumRegular.copyWith(
-                  color: Theme.of(context).textTheme.bodyLarge?.color)),
-          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-          SizedBox(
-              height: 35,
-              width: 90,
-              child: CustomButton(
-                  radius: 5,
-                  buttonText: getTranslated('ok', context),
-                  onTap: () => Navigator.pop(context))),
-        ]),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: AuraPane(
+        kind: PaneKind.solid,
+        outline: RoundOutline(look.stageCorners),
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AuraStage(
+              outline: RoundOutline(BorderRadius.vertical(top: corner)),
+              light: const StageLight(floor: .86, spread: .6),
+              padding: const EdgeInsets.only(top: 20, bottom: 8),
+              child: SizedBox(
+                height: _stageHeight - 28,
+                width: double.infinity,
+                child: AuraStill(
+                    scene ??
+                        (isFailed ? AuraScene.ringsApart : AuraScene.rings),
+                    size: _stageHeight - 28),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+              child: Column(children: [
+                AuraEvenLines(Text(title!,
+                    textAlign: TextAlign.center,
+                    style: tajawalBlack.copyWith(
+                        fontSize: 21, height: 1.35, color: palette.text))),
+                const SizedBox(height: 8),
+                AuraEvenLines(Text(description!,
+                    textAlign: TextAlign.center,
+                    style: textRegular.copyWith(
+                        fontSize: 15, height: 1.7, color: palette.mutedText))),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: CustomButton(
+                      buttonText: getTranslated('ok', context),
+                      onTap: () => Navigator.pop(context)),
+                ),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }

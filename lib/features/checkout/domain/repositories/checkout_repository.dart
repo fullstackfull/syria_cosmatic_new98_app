@@ -26,6 +26,9 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
     String? password,
     double? cashChangeAmount,
     String? currentCurrencyCode,
+    String? idempotencyKey,
+    String? acceptedDocuments,
+    Map<String, String> marketingConsent = const <String, String>{},
   }) async {
     try {
       // Build query parameters map
@@ -38,20 +41,52 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
         'guest_id': Provider.of<AuthController>(Get.context!, listen: false)
             .getGuestToken(),
         'is_guest':
-            '${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}',
+        '${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}',
         'is_check_create_account': (isCheckCreateAccount ?? false) ? 1 : 0,
         'password': password,
         'bring_change_amount': cashChangeAmount,
         'current_currency_code': currentCurrencyCode,
+        ...marketingConsent,
       };
 
-      debugPrint('----------(order_place)-----$queryParams');
+      // The legal texts this checkout showed, so the server can record what the customer agreed to (GCC-11, J-15). Absent unless the
+      // customer accepted and the shop has such pages, so a request this app sends today is unchanged.
+      if (acceptedDocuments != null && acceptedDocuments.isNotEmpty) {
+        queryParams['accepted_documents'] = acceptedDocuments;
+      }
 
-      final response = await dioClient!
-          .get(AppConstants.orderPlaceUri, queryParameters: queryParams);
+      // Nothing of this map is logged. It carries the guest-checkout password in the clear, and
+      // debugPrint reaches logcat/oslog in a release build, where any process with log access can
+      // read it. The gateway hand-off at :168 sends the same field and is likewise never printed.
+      final response = await dioClient!.get(AppConstants.orderPlaceUri,
+          queryParameters: queryParams, options: _attempt(idempotencyKey));
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e),
+          unanswered: ApiErrorHandler.neverAnswered(e));
+    }
+  }
+
+  /// Marks a placement request as one attempt, so a retry of it is not a second order.
+  ///
+  /// The header is additive: a server that does not know it places the order exactly as it does
+  /// today, which is what keeps already-published builds working. A server that does know it returns
+  /// the first attempt's answer instead of creating a second order.
+  Options? _attempt(String? idempotencyKey) =>
+      (idempotencyKey == null || idempotencyKey.isEmpty)
+          ? null
+          : Options(headers: {'Idempotency-Key': idempotencyKey});
+
+  /// What the shop quotes for customs duty on this basket, for the address the customer is checking out with (H1-09).
+  ///
+  /// Null in the answer for a basket that crosses no border, which is every basket a one-country shop takes, so the screen draws no line.
+  @override
+  Future<ApiResponseModel> customsDuty(String? addressId) async {
+    try {
+      final response = await dioClient!.get('${AppConstants.customsDutyUri}?address_id=${addressId ?? ''}');
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e), unanswered: ApiErrorHandler.neverAnswered(e));
     }
   }
 
@@ -68,7 +103,10 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
       String name,
       String? paymentNote,
       bool? isCheckCreateAccount,
-      String? password) async {
+      String? password,
+      String? idempotencyKey,
+      {String? acceptedDocuments,
+      Map<String, String> marketingConsent = const <String, String>{}}) async {
     try {
       Map<String?, String> fields = {};
       Map<String?, String> info = {};
@@ -88,20 +126,25 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
         'billing_address_id': billingAddressId ?? '',
         'order_note': orderNote ?? '',
         'guest_id': Provider.of<AuthController>(Get.context!, listen: false)
-                .getGuestToken() ??
+            .getGuestToken() ??
             '',
         'is_guest': Provider.of<AuthController>(Get.context!, listen: false)
-                .isLoggedIn()
+            .isLoggedIn()
             ? '0'
             : '1',
         'is_check_create_account': isCheckAccount.toString(),
         'password': password ?? '',
+        ...marketingConsent,
       });
-      Response response =
-          await dioClient!.post(AppConstants.offlinePayment, data: fields);
+      if (acceptedDocuments != null && acceptedDocuments.isNotEmpty) {
+        fields['accepted_documents'] = acceptedDocuments;
+      }
+      Response response = await dioClient!.post(AppConstants.offlinePayment,
+          data: fields, options: _attempt(idempotencyKey));
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e),
+          unanswered: ApiErrorHandler.neverAnswered(e));
     }
   }
 
@@ -113,15 +156,19 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
       String? billingAddressId,
       String? orderNote,
       bool? isCheckCreateAccount,
-      String? password) async {
+      String? password,
+      String? idempotencyKey,
+      {String? acceptedDocuments}) async {
     int isCheckAccount = isCheckCreateAccount! ? 1 : 0;
     try {
       final response = await dioClient!.get(
-        '${AppConstants.walletPayment}?address_id=$addressID&coupon_code=$couponCode&coupon_discount=$couponDiscountAmount&billing_address_id=$billingAddressId&order_note=$orderNote&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}&is_guest=${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}&is_check_create_account=$isCheckAccount&password=$password',
+        '${AppConstants.walletPayment}?address_id=$addressID&coupon_code=$couponCode&coupon_discount=$couponDiscountAmount&billing_address_id=$billingAddressId&order_note=$orderNote&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}&is_guest=${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}&is_check_create_account=$isCheckAccount&password=$password${(acceptedDocuments == null || acceptedDocuments.isEmpty) ? '' : '&accepted_documents=${Uri.encodeQueryComponent(acceptedDocuments)}'}',
+        options: _attempt(idempotencyKey),
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e),
+          unanswered: ApiErrorHandler.neverAnswered(e));
     }
   }
 
@@ -146,11 +193,13 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
       String? couponDiscount,
       String? paymentMethod,
       bool? isCheckCreateAccount,
-      String? password) async {
+      String? password,
+      {String? acceptedDocuments,
+      Map<String, String> marketingConsent = const <String, String>{}}) async {
     try {
       int isCheckAccount = isCheckCreateAccount! ? 1 : 0;
       final response =
-          await dioClient!.post(AppConstants.digitalPayment, data: {
+      await dioClient!.post(AppConstants.digitalPayment, data: {
         "order_note": orderNote,
         "customer_id": customerId,
         "address_id": addressId,
@@ -167,6 +216,10 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
             .isLoggedIn(),
         'is_check_create_account': isCheckAccount.toString(),
         'password': password,
+        ...marketingConsent,
+        // The order is made when the money arrives, so what was accepted has to start with the payment.
+        if (acceptedDocuments != null && acceptedDocuments.isNotEmpty)
+          'accepted_documents': acceptedDocuments,
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

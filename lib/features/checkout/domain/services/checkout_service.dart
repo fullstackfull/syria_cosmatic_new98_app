@@ -17,6 +17,9 @@ class CheckoutService implements CheckoutServiceInterface {
     String? password,
     double? cashChangeAmount,
     String? currentCurrencyCode,
+    String? idempotencyKey,
+    String? acceptedDocuments,
+    Map<String, String> marketingConsent = const <String, String>{},
   }) async {
     return await checkoutRepositoryInterface.cashOnDeliveryPlaceOrder(
       addressID: addressID,
@@ -27,7 +30,10 @@ class CheckoutService implements CheckoutServiceInterface {
       isCheckCreateAccount: isCheckCreateAccount,
       password: password,
       cashChangeAmount: cashChangeAmount,
+      acceptedDocuments: acceptedDocuments,
+      marketingConsent: marketingConsent,
       currentCurrencyCode: currentCurrencyCode,
+      idempotencyKey: idempotencyKey,
     );
   }
 
@@ -41,7 +47,9 @@ class CheckoutService implements CheckoutServiceInterface {
       String? couponDiscount,
       String? paymentMethod,
       bool? isCheckCreateAccount,
-      String? password) async {
+      String? password,
+      {String? acceptedDocuments,
+      Map<String, String> marketingConsent = const <String, String>{}}) async {
     return await checkoutRepositoryInterface.digitalPaymentPlaceOrder(
         orderNote,
         customerId,
@@ -51,12 +59,19 @@ class CheckoutService implements CheckoutServiceInterface {
         couponDiscount,
         paymentMethod,
         isCheckCreateAccount,
-        password);
+        password,
+        acceptedDocuments: acceptedDocuments,
+        marketingConsent: marketingConsent);
   }
 
   @override
   Future offlinePaymentList() async {
     return await checkoutRepositoryInterface.offlinePaymentList();
+  }
+
+  @override
+  Future customsDuty(String? addressId) {
+    return checkoutRepositoryInterface.customsDuty(addressId);
   }
 
   @override
@@ -72,7 +87,10 @@ class CheckoutService implements CheckoutServiceInterface {
       String name,
       String? paymentNote,
       bool? isCheckCreateAccount,
-      String? password) async {
+      String? password,
+      String? idempotencyKey,
+      {String? acceptedDocuments,
+      Map<String, String> marketingConsent = const <String, String>{}}) async {
     return await checkoutRepositoryInterface.offlinePaymentPlaceOrder(
         addressID,
         couponCode,
@@ -85,7 +103,10 @@ class CheckoutService implements CheckoutServiceInterface {
         name,
         paymentNote,
         isCheckCreateAccount,
-        password);
+        password,
+        idempotencyKey,
+        acceptedDocuments: acceptedDocuments,
+        marketingConsent: marketingConsent);
   }
 
   @override
@@ -96,7 +117,9 @@ class CheckoutService implements CheckoutServiceInterface {
       String? billingAddressId,
       String? orderNote,
       bool? isCheckCreateAccount,
-      String? password) async {
+      String? password,
+      String? idempotencyKey,
+      {String? acceptedDocuments}) async {
     return await checkoutRepositoryInterface.walletPaymentPlaceOrder(
         addressID,
         couponCode,
@@ -104,7 +127,9 @@ class CheckoutService implements CheckoutServiceInterface {
         billingAddressId,
         orderNote,
         isCheckCreateAccount,
-        password);
+        password,
+        idempotencyKey,
+        acceptedDocuments: acceptedDocuments);
   }
 
   @override

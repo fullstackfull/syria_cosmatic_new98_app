@@ -1,341 +1,244 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:readmore/readmore.dart';
+import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
+import 'package:syriapharmacy/common/page/aura_arch.dart';
+import 'package:syriapharmacy/data/model/image_full_url.dart';
+import 'package:syriapharmacy/features/product_details/screens/product_image_screen.dart';
 import 'package:syriapharmacy/features/review/domain/models/review_model.dart';
+import 'package:syriapharmacy/features/review/widgets/guest_book.dart';
 import 'package:syriapharmacy/helper/date_converter.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/main.dart';
+import 'package:syriapharmacy/theme/custom_theme_colors.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_press.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
+import 'package:syriapharmacy/theme/experience/words_direction.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/image_diaglog_widget.dart';
-import 'package:syriapharmacy/common/basewidget/rating_bar_widget.dart';
-import 'package:readmore/readmore.dart';
-import 'package:shimmer/shimmer.dart';
 
+/// Reviews under each other, a hairline between two.
+class ReviewList extends StatelessWidget {
+  const ReviewList({super.key, required this.reviews});
+
+  final List<ReviewModel> reviews;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (final (index, review) in reviews.indexed) ...[
+          if (index > 0)
+            Divider(height: 1, color: AuraLook.of(context).garden.line),
+          ReviewWidget(reviewModel: review),
+        ],
+      ]);
+}
+
+/// What one customer says: who, how many stars, the words, the photographs, and what the shop
+/// answered.
 class ReviewWidget extends StatelessWidget {
+  const ReviewWidget(
+      {super.key, required this.reviewModel, this.isInABook = false});
+
   final ReviewModel reviewModel;
-  const ReviewWidget({super.key, required this.reviewModel});
+
+  /// Whether it stands in a [GuestBook], into which its photographs are put as prints.
+  final bool isInABook;
 
   @override
   Widget build(BuildContext context) {
-    final int rating = reviewModel.rating?.toInt() ?? 0;
+    final photos = reviewModel.attachmentFullUrl ?? const <ImageFullUrl>[];
+    final words = reviewModel.comment?.trim() ?? '';
 
-    return Container(
-      margin: const EdgeInsets.symmetric(
-          vertical: Dimensions.paddingSizeExtraSmall),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          )
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _Author(review: reviewModel),
+        if (words.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _Words(words),
         ],
-        border: Border.all(
-          color: Theme.of(context).hintColor.withValues(alpha: 0.08),
-        ),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Header row: avatar + name + date + rating badge
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // Avatar
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
-                width: 2,
-              ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: FadeInImage.assetNetwork(
-                placeholder: Images.placeholder,
-                height: 40,
-                width: 40,
-                fit: BoxFit.cover,
-                image:
-                    '${reviewModel.customer != null ? reviewModel.customer!.imageFullUrl?.path : ''}',
-                imageErrorBuilder: (c, o, s) => Image.asset(
-                  Images.placeholder,
-                  height: 40,
-                  width: 40,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-          // Name & date
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                '${reviewModel.customer == null ? getTranslated('user_not_exist', context) : reviewModel.customer!.fName ?? ''} ${reviewModel.customer == null ? '' : reviewModel.customer!.lName ?? ''}',
-                style: textBold.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (reviewModel.createdAt != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  DateConverter.compareDates(reviewModel.createdAt!),
-                  style: textRegular.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall,
-                    color: Theme.of(context).hintColor,
-                  ),
-                ),
-              ]
-            ]),
-          ),
-
-          // Rating badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.amber.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
-              const SizedBox(width: 3),
-              Text(
-                '$rating',
-                style: textBold.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: Colors.amber.shade700,
-                ),
-              ),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-        // Comment
-        if ((reviewModel.comment ?? '').isNotEmpty) ...[
-          ReadMoreText(
-            reviewModel.comment ?? '',
-            trimMode: TrimMode.Line,
-            trimLines: 3,
-            textAlign: TextAlign.start,
-            preDataTextStyle: const TextStyle(fontWeight: FontWeight.w500),
-            style: TextStyle(
-              color: Theme.of(context)
-                  .textTheme
-                  .bodyLarge
-                  ?.color
-                  ?.withValues(alpha: 0.85),
-              height: 1.5,
-              fontSize: 13,
-            ),
-            colorClickableText: Theme.of(context).primaryColor,
-            trimCollapsedText: getTranslated('see_more', context)!,
-            trimExpandedText: getTranslated('see_less', context)!,
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+        if (photos.isNotEmpty) ...[
+          SizedBox(height: isInABook ? 16 : 12),
+          isInABook ? _Prints(photos) : _Photos(photos),
         ],
-
-        // Attached images
-        if (reviewModel.attachmentFullUrl != null &&
-            reviewModel.attachmentFullUrl!.isNotEmpty) ...[
-          SizedBox(
-            height: 70,
-            child: ListView.builder(
-              shrinkWrap: true,
-              scrollDirection: Axis.horizontal,
-              itemCount: reviewModel.attachmentFullUrl!.length,
-              itemBuilder: (context, index) {
-                return GestureDetector(
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => ImageDialog(
-                          imageUrl:
-                              '${reviewModel.attachmentFullUrl![index].path}'),
-                    );
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(
-                        right: Dimensions.paddingSizeSmall),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color:
-                            Theme.of(context).hintColor.withValues(alpha: 0.15),
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: FadeInImage.assetNetwork(
-                        placeholder: Images.placeholder,
-                        height: 70,
-                        width: 70,
-                        fit: BoxFit.cover,
-                        image: '${reviewModel.attachmentFullUrl![index].path}',
-                        imageErrorBuilder: (c, o, s) => Image.asset(
-                          Images.placeholder,
-                          height: 70,
-                          width: 70,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-        ],
-
-        // Seller reply
-        if (reviewModel.reply != null) ...[
-          Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-              border: Border.all(
-                  color:
-                      Theme.of(context).primaryColor.withValues(alpha: 0.12)),
-            ),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color:
-                          Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Image.asset(Images.sellerReplyIcon,
-                        height: 16, width: 16),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                  Text(
-                    getTranslated('reply_by_seller', context)!,
-                    style: textBold.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                  ),
-                ]),
-                Text(
-                  DateConverter.dateTimeStringToMonthDateAndTime(
-                      reviewModel.reply!.createdAt!),
-                  style: textRegular.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall,
-                    color: Theme.of(context).hintColor,
-                  ),
-                ),
-              ]),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-              ReadMoreText(
-                reviewModel.reply?.replyText ?? '',
-                trimMode: TrimMode.Line,
-                trimLines: 3,
-                textAlign: TextAlign.start,
-                preDataTextStyle: const TextStyle(fontWeight: FontWeight.w500),
-                style: TextStyle(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                  height: 1.5,
-                  fontSize: 13,
-                ),
-                colorClickableText: Theme.of(context).primaryColor,
-                trimCollapsedText: getTranslated('see_more', context)!,
-                trimExpandedText: getTranslated('see_less', context)!,
-              ),
-            ]),
-          ),
+        if (reviewModel.reply case final reply?) ...[
+          const SizedBox(height: 14),
+          _Answer(reply),
         ],
       ]),
     );
   }
 }
 
-class ReviewShimmer extends StatelessWidget {
-  const ReviewShimmer({super.key});
+class _Author extends StatelessWidget {
+  const _Author({required this.review});
+
+  final ReviewModel review;
+
   @override
   Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: Colors.grey[300]!,
-      highlightColor: Colors.grey[100]!,
-      enabled: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: List.generate(
-            3,
-            (i) => Container(
-                  margin: const EdgeInsets.symmetric(vertical: 6),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(children: [
-                    const CircleAvatar(
-                        maxRadius: 20, backgroundColor: Colors.white),
-                    const SizedBox(width: 10),
-                    Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                              height: 10, width: 100, color: Colors.white),
-                          const SizedBox(height: 6),
-                          Row(children: [
-                            Container(
-                                height: 10, width: 50, color: Colors.white),
-                            const SizedBox(width: 5),
-                            const RatingBar(rating: 0, size: 12),
-                          ]),
-                        ]),
-                  ]),
-                )),
+    final palette = AuraLook.of(context).palette;
+    final customer = review.customer;
+    final stars = review.rating?.toInt() ?? 0;
+    final name = customer == null
+        ? getTranslated('user_not_exist', context) ?? ''
+        : '${customer.fName ?? ''} ${customer.lName ?? ''}'.trim();
+
+    return Row(children: [
+      ClipOval(
+        child: SizedBox.square(
+          dimension: 44,
+          child: CustomImageWidget(
+              image: customer?.imageFullUrl?.path ?? '',
+              instead: AuraLetter(name)),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: directionOf(name),
+              style: textBold.copyWith(fontSize: 15, color: palette.text)),
+          if (review.createdAt case final day?)
+            Text(DateConverter.compareDates(day),
+                style: textRegular.copyWith(
+                    fontSize: 13, height: 1.5, color: palette.mutedText)),
+        ]),
+      ),
+      const SizedBox(width: 10),
+      Semantics(
+        label: '$stars / 5',
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (var star = 1; star <= 5; star++)
+            Icon(Icons.star_rounded,
+                size: 16,
+                color: star <= stars
+                    ? BrandColors.star
+                    : AuraLook.of(context).garden.strongLine),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// The photographs somebody took. They open over the whole screen, to be passed through.
+class _Photos extends StatelessWidget {
+  const _Photos(this.photos);
+
+  final List<ImageFullUrl> photos;
+
+  static const double _size = 84;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = RoundOutline(AuraLook.of(context).innerCorners);
+
+    return SizedBox(
+      height: _size,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: photos.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) => AuraPress(
+          outline: outline,
+          label: '${index + 1} / ${photos.length}',
+          onTap: () => _open(context, photos, index),
+          child: SizedBox.square(
+            dimension: _size,
+            child: AuraWindow(
+              outline: outline,
+              child: CustomImageWidget(image: photos[index].path ?? ''),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class DashedLinePainter extends CustomPainter {
+/// The same photographs as they lie in a [GuestBook], beside and under each other.
+class _Prints extends StatelessWidget {
+  const _Prints(this.photos);
+
+  final List<ImageFullUrl> photos;
+
   @override
-  void paint(Canvas canvas, Size size) {
-    Paint paint = Paint()
-      ..color = Theme.of(Get.context!).primaryColor.withValues(alpha: 0.15)
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
+  Widget build(BuildContext context) => Wrap(
+        spacing: 10,
+        runSpacing: 14,
+        children: [
+          for (final (at, photo) in photos.indexed)
+            AuraPress(
+              outline: RoundOutline.all(3),
+              label: '${at + 1} / ${photos.length}',
+              onTap: () => _open(context, photos, at),
+              child: PrintInABook(
+                  at: at, child: CustomImageWidget(image: photo.path ?? '')),
+            ),
+        ],
+      );
+}
 
-    double dashWidth = 5, dashSpace = 3;
-    Path path = Path()
-      ..moveTo(size.width / 2, 0)
-      ..lineTo(size.width / 2, size.height - size.width / 2)
-      ..arcToPoint(Offset(size.width, size.height),
-          radius: Radius.circular(size.width / 2), clockwise: false);
+void _open(BuildContext context, List<ImageFullUrl> photos, int first) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ProductImageScreen(
+            title: getTranslated('reviews', context),
+            imageList: photos,
+            initial: first)));
 
-    PathMetrics pathMetrics = path.computeMetrics();
-    for (PathMetric pathMetric in pathMetrics) {
-      double distance = 0.0;
-      while (distance < pathMetric.length) {
-        canvas.drawPath(
-          pathMetric.extractPath(distance, distance + dashWidth),
-          paint,
-        );
-        distance += dashWidth + dashSpace;
-      }
-    }
+/// What the shop answered, set in from the side it begins at.
+class _Answer extends StatelessWidget {
+  const _Answer(this.reply);
+
+  final Reply reply;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 0, 2),
+      margin: const EdgeInsetsDirectional.only(start: 8),
+      decoration: BoxDecoration(
+        border: BorderDirectional(
+            start: BorderSide(color: look.garden.sand, width: 2)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 10, children: [
+          Text(getTranslated('reply_by_seller', context) ?? '',
+              style: textBold.copyWith(fontSize: 14, color: look.palette.text)),
+          if (reply.createdAt case final day?)
+            Text(DateConverter.compareDates(day),
+                style: textRegular.copyWith(
+                    fontSize: 13, height: 1.7, color: look.palette.mutedText)),
+        ]),
+        const SizedBox(height: 4),
+        _Words(reply.replyText ?? ''),
+      ]),
+    );
   }
+}
+
+/// What somebody wrote: its first lines, and the rest when it is asked for.
+class _Words extends StatelessWidget {
+  const _Words(this.words);
+
+  final String words;
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) {
-    return false;
+  Widget build(BuildContext context) {
+    final palette = AuraLook.of(context).palette;
+
+    return ReadMoreText(words,
+        trimMode: TrimMode.Line,
+        trimLines: 4,
+        textDirection: directionOf(words),
+        textAlign: beginningOf(context),
+        style: textRegular.copyWith(
+            fontSize: 15, height: 1.7, color: palette.text),
+        colorClickableText: palette.primary,
+        trimCollapsedText: getTranslated('see_more', context) ?? '',
+        trimExpandedText: getTranslated('see_less', context) ?? '');
   }
 }

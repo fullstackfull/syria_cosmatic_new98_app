@@ -1,4 +1,5 @@
 import 'package:syriapharmacy/data/model/api_response.dart';
+import 'package:syriapharmacy/features/address/domain/models/address_catalog_models.dart';
 import 'package:syriapharmacy/features/address/domain/models/address_model.dart';
 import 'package:syriapharmacy/features/address/domain/models/label_model.dart';
 import 'package:syriapharmacy/features/address/domain/repositories/address_repository_interface.dart';
@@ -11,12 +12,15 @@ class AddressService implements AddressServiceInterface {
   List<AddressModel> _addressList = [];
 
   @override
-  Future<List<AddressModel>> getList(
+  Future<List<AddressModel>?> getList(
       {bool fromRemove = false,
       bool isShipping = false,
       bool isBilling = false,
       bool all = false}) async {
     ApiResponseModel apiResponse = await addressRepoInterface.getList();
+    // What was not answered is not an empty list: nobody is told that they have no address because the network is away.
+    if (apiResponse.response?.statusCode != 200) return null;
+
     _addressList = [];
     apiResponse.response?.data.forEach((address) {
       AddressModel addressModel = AddressModel.fromJson(address);
@@ -78,4 +82,12 @@ class AddressService implements AddressServiceInterface {
         await addressRepoInterface.getDeliveryRestrictedZipList();
     return apiResponse;
   }
+
+  @override
+  Future<List<AddressRegionModel>> getAddressRegions() =>
+      addressRepoInterface.getAddressRegions();
+
+  @override
+  Future<List<AddressCityModel>> getAddressCities({int? regionId}) =>
+      addressRepoInterface.getAddressCities(regionId: regionId);
 }

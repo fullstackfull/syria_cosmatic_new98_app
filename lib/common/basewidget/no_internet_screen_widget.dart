@@ -1,115 +1,152 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
-import 'package:syriapharmacy/helper/color_helper.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
 import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/helper/shops_answer.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/experience.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
+import 'package:syriapharmacy/utill/images.dart';
 
+/// What a screen shows in place of what it has not: a niche in the garden wall, and in it under a lamp the object that stands for what
+/// would be here. While the shop does not answer, or there is no connection, the lamp is out, and a candle that went out stands there.
 class NoInternetOrDataScreenWidget extends StatelessWidget {
-  final bool isNoInternet;
-  final Widget? child;
   final String? message;
   final String? icon;
+
+  /// The word under [message], such as what fills this page.
+  final String? note;
+
+  /// The object that stands for it, on a page that names one itself.
+  final AuraScene? scene;
+
+  /// The way on from a page that has nothing.
+  final Widget? action;
   final bool icCart;
   final EdgeInsets? padding;
   final double? iconSize;
   const NoInternetOrDataScreenWidget(
       {super.key,
-      required this.isNoInternet,
-      this.child,
       this.message,
       this.icon,
+      this.note,
+      this.scene,
+      this.action,
       this.icCart = false,
       this.padding,
       this.iconSize = 75});
 
+  /// The object of AURA that stands for what a screen names by its older drawing.
+  static const Map<String, AuraScene> _sceneOf = {
+    Images.emptyCart: AuraScene.bagEmpty,
+    Images.noAddress: AuraScene.pin,
+    Images.noCoupon: AuraScene.ticket,
+    Images.noInbox: AuraScene.chat,
+    Images.noNotification: AuraScene.bell,
+    Images.noOffer: AuraScene.megaphone,
+    Images.noOrder: AuraScene.receipt,
+    Images.noProduct: AuraScene.shelf,
+    Images.noTicket: AuraScene.chat,
+    Images.noTransactionIcon: AuraScene.card,
+    Images.noWishlist: AuraScene.heart,
+  };
+
+  /// What a customer can do about what stands in the way.
+  static const Map<String, String> _wayOutOf = {
+    'no_internet_connection': 'check_your_connection',
+  };
+
+  /// How many times larger an object is than the drawing it took the place of.
+  static const double _grown = 2.3;
+
+  /// Nothing is said to be missing while the shop does not answer: it may well be there.
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+      valueListenable: ShopsAnswer.trouble,
+      builder: (context, trouble, _) => _drawn(context, trouble));
+
+  Widget _drawn(BuildContext context, String? trouble) {
+    return Align(
+      alignment: padding == null ? Alignment.center : Alignment.topCenter,
+      child: AuraEmpty(
+        padding: padding ?? const EdgeInsets.all(24),
+        size: (iconSize ?? 75) * _grown,
+        scene: trouble != null
+            ? AuraScene.candleOut
+            : scene ?? _sceneOf[icon] ?? AuraScene.searchNone,
+        title:
+            getTranslated(trouble ?? message ?? 'no_data_found', context) ?? '',
+        note: switch (trouble == null ? note : _wayOutOf[trouble]) {
+          final note? => getTranslated(note, context),
+          _ => null,
+        },
+        place: (object) => _Niche(
+            size: (iconSize ?? 75) * _grown,
+            isLit: trouble == null,
+            child: object),
+        action: trouble == null ? _action(context) : null,
+      ),
+    );
+  }
+
+  Widget? _action(BuildContext context) => icCart
+      ? CustomButton(
+          buttonText: getTranslated('continue_shopping', context)!,
+          onTap: () => RouterHelper.getDashboardRoute(action: RouteAction.push),
+        )
+      : action;
+}
+
+/// The niche the object stands in. Its lamp comes on as the page is opened, and again when the shop answers.
+class _Niche extends StatelessWidget {
+  const _Niche({required this.size, required this.isLit, required this.child});
+
+  /// How large the object is.
+  final double size;
+  final bool isLit;
+  final Widget child;
+
+  static const double _floor = .86;
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding:
-          padding ?? EdgeInsets.all(MediaQuery.of(context).size.height * 0.025),
-      child: Center(
-        child: Column(
-            mainAxisAlignment: padding == null
-                ? MainAxisAlignment.center
-                : MainAxisAlignment.start,
-            children: [
-              CustomAssetImageWidget(
-                  isNoInternet
-                      ? Images.noInternet
-                      : icon != null
-                          ? icon!
-                          : Images.noData,
-                  height: iconSize,
-                  width: iconSize,
-                  fit: BoxFit.cover),
-              if (isNoInternet)
-                Text(getTranslated('OPPS', context)!,
-                    style: titilliumBold.copyWith(
-                        fontSize: 30, color: Colors.white)),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              Text(
-                  isNoInternet
-                      ? getTranslated('no_internet_connection', context)!
-                      : message != null
-                          ? getTranslated(message, context) ?? ''
-                          : getTranslated('no_data_found', context) ?? '',
-                  textAlign: TextAlign.center,
-                  style: textRegular.copyWith(
-                      color: Theme.of(context).textTheme.bodyLarge?.color)),
-              const SizedBox(height: 20),
-              isNoInternet
-                  ? Container(
-                      height: 45,
-                      margin: const EdgeInsets.symmetric(horizontal: 40),
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(5),
-                          color: Provider.of<ThemeController>(context).darkTheme
-                              ? ColorHelper.darken(
-                                  Theme.of(context).colorScheme.secondary, 0.2)
-                              : Theme.of(context).colorScheme.secondary),
-                      child: TextButton(
-                        onPressed: () async {
-                          List<ConnectivityResult> results =
-                              await Connectivity().checkConnectivity();
-                          bool isConnected = results.any(
-                              (result) => result != ConnectivityResult.none);
+    final look = AuraLook.of(context);
+    final motion = AuraMotion.of(context);
 
-                          if (isConnected) {
-                            RouterHelper.getDashboardRoute(
-                                action: RouteAction.pushReplacement);
-                          }
-                        },
-                        child: Container(
-                          width: double.infinity,
-                          alignment: Alignment.center,
-                          child: Text(getTranslated('RETRY', context)!,
-                              style: titilliumSemiBold.copyWith(
-                                  color: Theme.of(context).highlightColor,
-                                  fontSize: Dimensions.fontSizeLarge)),
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-              if (icCart)
-                SizedBox(
-                  width: 160,
-                  child: CustomButton(
-                      backgroundColor: Colors.transparent,
-                      onTap: () => RouterHelper.getDashboardRoute(
-                          action: RouteAction.push),
-                      isBorder: true,
-                      textColor: Theme.of(context).primaryColor,
-                      buttonText:
-                          '${getTranslated('continue_shopping', context)}'),
-                )
-            ]),
+    return DecoratedBox(
+      decoration: PaneDecoration.of(look,
+          kind: PaneKind.stage, outline: const NicheOutline(foot: 22)),
+      child: ClipPath(
+        clipper: OutlineClipper(
+            const NicheOutline(foot: 22), Directionality.of(context)),
+        child: SizedBox(
+          width: size * 1.3,
+          height: size * 1.42,
+          child: Stack(alignment: Alignment.bottomCenter, children: [
+            Positioned.fill(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(
+                    begin: motion.moves(MotionFeature.reveal) ? 0 : null,
+                    end: isLit ? 1 : 0),
+                duration: motion.time(MotionFeature.reveal, 1.6),
+                curve: Curves.easeOut,
+                builder: (context, lit, _) => AuraStageLight(
+                    light:
+                        StageLight(floor: _floor, spread: .9, strength: lit)),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.only(bottom: size * 1.42 * (1 - _floor) - 14),
+              child: child,
+            ),
+          ]),
+        ),
       ),
     );
   }

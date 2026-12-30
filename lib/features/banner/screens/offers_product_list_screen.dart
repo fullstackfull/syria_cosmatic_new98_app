@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/common/basewidget/no_internet_screen_widget.dart';
-import 'package:syriapharmacy/common/basewidget/paginated_list_view_widget.dart';
-import 'package:syriapharmacy/common/basewidget/product_shimmer_widget.dart';
-import 'package:syriapharmacy/common/basewidget/product_widget.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_product_list.dart';
 import 'package:syriapharmacy/features/product/controllers/product_controller.dart';
+import 'package:syriapharmacy/features/product/widgets/hanging_offers.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 import 'package:provider/provider.dart';
 
+/// Everything the shop sells for less now, hung from rails: the more is taken off a thing, the lower it hangs.
 class OfferProductListScreen extends StatefulWidget {
   final bool showBackButton;
   const OfferProductListScreen({super.key, this.showBackButton = true});
@@ -30,58 +27,37 @@ class _OfferProductListScreenState extends State<OfferProductListScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: CustomAppBar(
-        title: '${getTranslated('offers', context)}',
-        isBackButtonExist: widget.showBackButton,
-      ),
-      body: Consumer<ProductController>(
-        builder: (context, productController, child) {
-          if (productController.discountedProductModel == null) {
-            return const ProductShimmer(isEnabled: true, isHomePage: false);
-          }
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
 
-          return (productController
-                      .discountedProductModel?.products?.isNotEmpty ??
-                  false)
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeDefault)
-                      .copyWith(bottom: Dimensions.paddingSizeSmall),
-                  child: PaginatedListView(
-                    scrollController: scrollController,
-                    totalSize:
-                        productController.discountedProductModel?.totalSize,
-                    offset: productController.discountedProductModel?.offset,
-                    onPaginate: (int? offset) async => await productController
-                        .getDiscountedProductList(offset ?? 1, false),
-                    itemView: Expanded(
-                      child: RepaintBoundary(
-                        child: MasonryGridView.count(
-                          itemCount: productController
-                              .discountedProductModel?.products?.length,
-                          crossAxisCount: 2,
-                          padding: const EdgeInsets.all(0),
-                          controller: scrollController,
-                          itemBuilder: (BuildContext context, int index) {
-                            return ProductWidget(
-                                productModel: productController
-                                    .discountedProductModel!.products![index]);
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              : const Center(
-                  child: NoInternetOrDataScreenWidget(
-                  isNoInternet: false,
-                  message: 'currently_no_offers_available',
-                  icon: Images.noOffer,
-                ));
-        },
-      ),
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<ProductController>();
+    final found = controller.discountedProductModel;
+
+    return AuraPage(
+      screen: 'shop-offers',
+      isNamedByItsHead: true,
+      title: getTranslated('offers', context) ?? '',
+      hasBack: widget.showBackButton,
+      controller: scrollController,
+      slivers: [
+        AuraProductList(
+          products: found == null ? null : found.products ?? const [],
+          nothing: 'currently_no_offers_available',
+          scene: AuraScene.megaphone,
+          controller: scrollController,
+          onPaginate: (offset) =>
+              controller.getDiscountedProductList(offset, false),
+          totalSize: found?.totalSize,
+          offset: found?.offset,
+          list: (products) =>
+              HangingOffers(products: products, place: 'offers'),
+          bones: HangingOffers.bones(),
+        ),
+      ],
     );
   }
 }

@@ -1,51 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/common/page/aura_ticket.dart';
 import 'package:syriapharmacy/features/order_details/controllers/order_details_controller.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
 
+/// The company that carries the order, and the number it knows the parcel by.
 class ShippingInfoWidget extends StatelessWidget {
   final OrderDetailsController? order;
   const ShippingInfoWidget({super.key, this.order});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(color: Theme.of(context).highlightColor),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${getTranslated('shipping_info', context)}',
-            style: robotoBold.copyWith(
-                color: Theme.of(context).textTheme.bodyLarge?.color)),
-        const SizedBox(height: Dimensions.marginSizeExtraSmall),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('${getTranslated('delivery_service_name', context)} : ',
-              style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: Theme.of(context).textTheme.bodyLarge?.color)),
-          Text(
-              (order!.orders!.deliveryServiceName != null &&
-                      order!.orders!.deliveryServiceName!.isNotEmpty)
-                  ? order!.orders!.deliveryServiceName!
-                  : '',
-              style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: Theme.of(context).textTheme.bodyLarge?.color))
-        ]),
-        const SizedBox(height: Dimensions.marginSizeExtraSmall),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('${getTranslated('tracking_id', context)} : ',
-              style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: Theme.of(context).textTheme.bodyLarge?.color)),
-          Text(
-              order!.orders!.thirdPartyDeliveryTrackingId != null
-                  ? order!.orders!.thirdPartyDeliveryTrackingId!
-                  : '',
-              style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: Theme.of(context).textTheme.bodyLarge?.color)),
-        ]),
+    final palette = AuraLook.of(context).palette;
+    final shipped = order!.orders!;
+    final number = shipped.thirdPartyDeliveryTrackingId ?? '';
+    final quiet = textRegular.copyWith(
+        fontSize: 14, height: 1.5, color: palette.mutedText);
+
+    return AuraPane(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      padding: const EdgeInsets.all(16),
+      child: Row(children: [
+        const AuraStill(AuraScene.van, size: 78),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(getTranslated('delivery_service_name', context)!,
+                style: quiet),
+            Text(shipped.deliveryServiceName ?? '',
+                style: tajawalHeavy.copyWith(
+                    fontSize: 17, height: 1.4, color: palette.text)),
+            if (number.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(getTranslated('tracking_id', context)!, style: quiet),
+              const SizedBox(height: 4),
+              AuraCode(number, size: 15),
+            ],
+          ]),
+        ),
       ]),
     );
   }

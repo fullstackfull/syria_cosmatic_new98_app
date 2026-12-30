@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:syriapharmacy/common/enums/local_caches_type_enum.dart';
 import 'package:syriapharmacy/localization/models/language_model.dart';
 import 'package:syriapharmacy/utill/images.dart';
@@ -6,26 +5,29 @@ import 'package:syriapharmacy/utill/images.dart';
 class AppConstants {
   static const String appName = 'Syria Pharmacy';
   static const String slogan = 'Pharmacy Marketplace';
-  /// This build's version. MUST match `version:` in pubspec.yaml (currently 2.1.0+41) — it is what
-  /// the app tells the shop in X-App-Version, what Monitoring groups crashes and traffic by, and
-  /// what the forced-update check compares against the shop's configured minimum.
+  /// What the app reports as its version: to the update gate of the splash (`UpdateGate.isRequired`, against the minimum the shop publishes), in
+  /// `X-App-Version` on every request, to the shop's Monitoring, and on the "Version" line in More.
   ///
-  /// Two corrections live in this one line. It sat at '16.2.1' — the marketplace template's own
-  /// numbering, never this app's — reporting a version no build ever had. Corrected to the
-  /// pubspec's 2.0.1, it then sat BELOW the floor the live shop publishes (user_app_version_control
-  /// requires 2.1), so every build made from this branch was held at the update screen. The repo
-  /// now carries the release its own shop asks for.
+  /// It is not the version in pubspec.yaml, which is `2.1.7`, and `test/release_version_test.dart` says so until the owner moves the two together, and
+  /// the floor in the panel of the shop with them: a build below that floor is held at the update screen.
   static const String appVersion = '2.1.0';
 
   ///Flutter SDK 3.41.9
   static const bool demo = false;
 
-  static Function(GlobalKey)? runAddToCartAnimation;
 
   static const int imageQuality = 100;
   static const LocalCachesTypeEnum cachesType = LocalCachesTypeEnum.all;
 
-  static const String baseUrl = 'https://pharmacysyria.com';
+  /// The shop's address. A build names another only to be walked through against a server of the tests: `--dart-define=SHOP_ADDRESS=…`.
+  static const String baseUrl =
+      String.fromEnvironment('SHOP_ADDRESS', defaultValue: 'https://pharmacysyria.com');
+
+  /// The id the Android build ships under, recorded here because nothing in the Dart sources can read it from the build itself: it is
+  /// `applicationId` in android/app/build.gradle.kts and `package` in android/app/src/main/AndroidManifest.xml, and the same string is
+  /// `BUNDLE_ID` in ios/Runner/GoogleService-Info.plist. Google Play addresses an app by it, so it is how the app names its own page on the
+  /// store. Changing this line renames nothing — it only stops matching the build, which test/update_target_test.dart refuses.
+  static const String androidApplicationId = 'com.syriapharmacy.app';
 
   static const String googleServerClientId =
       '225848042220-6bpr48i5cvs6sbtff1dunn3s3v07odl3.apps.googleusercontent.com';
@@ -61,6 +63,10 @@ class AppConstants {
   /// banner tap is not a navigation the server could ever observe.
   static const String analyticsEventsUri = '/api/v1/analytics/events';
 
+  /// The storefronts the shop serves, each with the currency it sells in and whether it may sell yet. Public, and asked only while GCC
+  /// storefronts are on in this build.
+  static const String storefrontsUri = '/api/v1/storefronts';
+
   static const String pendingCrashCount = 'pending_crash_count';
 
   static const String logOut = '/api/v1/auth/logout';
@@ -83,6 +89,8 @@ class AppConstants {
   static const String searchUri = '/api/v1/products/filter';
   static const String getSuggestionProductName =
       '/api/v1/products/suggestion-product?guest_id=1&name=';
+  static const String productsByIdsUri =
+      '/api/v1/products/by-ids?guest_id=1&ids=';
   static const String configUri = '/api/v1/config';
   static const String addWishListUri =
       '/api/v1/customer/wish-list/add?product_id=';
@@ -177,6 +185,10 @@ class AppConstants {
   static const String sellerWiseCouponListApi = '/api/v1/coupons/';
   static const String sellerWiseBestSellingProduct = '/api/v1/seller/';
   static const String digitalPayment = '/api/v1/digital-payment';
+
+  /// What the app asks after a MyFatoorah payment, instead of reading the result out of the redirect
+  /// URL. The server checks with MyFatoorah server-to-server; the app never decides this itself.
+  static const String myFatoorahStatusUri = '/api/v1/payment/myfatoorah/status';
   static const String offlinePaymentList =
       '/api/v1/customer/order/offline-payment-method-list';
   static const String sellerWiseCategoryList = '/api/v1/categories?shop_slug=';
@@ -204,6 +216,14 @@ class AppConstants {
   static const String submitDeliveryManReview =
       '/api/v1/customer/order/deliveryman-review/update?order_id=';
   static const String mergeGuestCart = '/api/v1/cart/get-merge-guest-cart';
+
+  /// What the customer is told about customs duty before they pay (H1-09). Answers null for a basket that crosses no border, which is
+  /// every basket a one-country shop takes, so a shop that has not opened a second market shows no line.
+  static const String customsDutyUri = '/api/v1/cart/customs-duty';
+
+  /// The central address catalogue (J-14): the regions and the cities an address is built from, by their ids.
+  static const String addressRegionsUri = '/api/v1/address/regions';
+  static const String addressCitiesUri = '/api/v1/address/cities';
   static const String orderDetailsTrack =
       '/api/v1/order/track-order-details?order_id=';
 
@@ -216,7 +236,9 @@ class AppConstants {
   static const String distanceMatrixUri = '/api/v1/mapapi/distance-api';
   static const String chatWithDeliveryMan = '/api/v1/mapapi/distance-api';
 
-  static const String getGuestIdUri = '/api/v1/get-guest-id';
+  /// `keeps_a_secret` tells the shop that this release can hold a secret beside the guest's id. A server that knows nothing of secrets
+  /// reads past it and answers the id alone.
+  static const String getGuestIdUri = '/api/v1/get-guest-id?keeps_a_secret=1';
   static const String mostDemandedProduct =
       '/api/v1/products/most-demanded-product?guest_id=1';
   static const String shopAgainFromRecentStore =
@@ -231,6 +253,7 @@ class AppConstants {
   static const String justForYou = '/api/v1/products/just-for-you?guest_id=1';
   static const String mostSearching = '/api/v1/products/most-searching';
   static const String contactUsUri = '/api/v1/contact-us';
+  static const String mediaSpecificationsUri = '/api/v1/media-specifications';
   static const String attributeUri = '/api/v1/attributes';
   static const String availableCoupon = '/api/v1/coupon/applicable-list';
   static const String downloadDigitalProduct =
@@ -277,6 +300,10 @@ class AppConstants {
   static const String analyticsClientId = 'analytics_client_id';
   static const String userLoginToken = 'user_login_token';
   static const String guestId = 'guestId';
+
+  /// The secret the shop gave a guest beside its id, and the one header it is sent back in.
+  static const String guestSecret = 'guest_secret';
+  static const String guestProofHeader = 'X-Guest-Secret';
   static const String user = 'user';
   static const String userEmail = 'user_email';
   static const String userPassword = 'user_password';
@@ -287,6 +314,17 @@ class AppConstants {
   static const String guestMode = 'guest_mode';
   static const String currency = 'currency';
   static const String langKey = 'lang';
+  static const String storefrontCountry = 'gcc_storefront_country';
+
+  /// Where the app keeps whether the shop said it sells in several countries.
+  static const String sellsInSeveralCountries = 'sells_in_several_countries';
+
+  /// Every marketing consent decision this device has recorded, as a JSON list in the shape the backend's
+  /// `customer_marketing_consents` row holds, and how many of them a server has been told about.
+  static const String marketingConsents = 'gcc_marketing_consents';
+  static const String marketingConsentsSent = 'gcc_marketing_consents_sent';
+  static const String storefrontHeader = 'X-Storefront';
+  static const String storefrontList = 'gcc_storefront_list';
   static const String intro = 'intro';
   static const String userLogData = 'user_log_data';
   static const pi = 3.14;
@@ -323,7 +361,7 @@ class AppConstants {
   static List<LanguageModel> languages = [
     LanguageModel(
         imageUrl: Images.ar,
-        languageName: 'Arabic',
+        languageName: 'العربية',
         countryCode: 'SA',
         languageCode: 'ar'),
     LanguageModel(

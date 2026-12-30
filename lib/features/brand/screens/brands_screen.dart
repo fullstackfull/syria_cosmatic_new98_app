@@ -1,85 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/brand/controllers/brand_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/features/brand/widgets/brand_list_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
+import 'package:syriapharmacy/common/page/aura_if_reached.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/common/page/aura_products.dart';
+import 'package:syriapharmacy/common/page/aura_skeleton.dart';
+import 'package:syriapharmacy/features/brand/controllers/brand_controller.dart';
+import 'package:syriapharmacy/features/brand/domain/models/brand_model.dart';
+import 'package:syriapharmacy/features/brand/widgets/brand_register.dart';
+import 'package:syriapharmacy/features/brand/widgets/brand_wall.dart';
+import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 
-class BrandsView extends StatelessWidget {
+/// Every brand the shop sells: on the wall by how much there is of each, or in the register by their names.
+class BrandsView extends StatefulWidget {
   const BrandsView({super.key});
 
   @override
+  State<BrandsView> createState() => _BrandsViewState();
+}
+
+class _BrandsViewState extends State<BrandsView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<BrandController>().getEveryBrand();
+    });
+  }
+
+  void _open(BrandModel brand) => RouterHelper.getBrandCategoryRoute(
+      action: RouteAction.push,
+      isBrand: true,
+      id: brand.id,
+      name: brand.name,
+      image: brand.displayImageUrl);
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-          elevation: 0.75,
-          centerTitle: true,
-          backgroundColor: Theme.of(context).cardColor,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios,
-                size: 20, color: Theme.of(context).textTheme.bodyLarge?.color),
-            onPressed: () => Navigator.of(context).pop(),
+    final controller = context.watch<BrandController>();
+    final brands = controller.brandListSorted;
+
+    return AuraPage(
+      screen: 'shop-brands',
+      isNamedByItsHead: true,
+      title: getTranslated('all_brand', context)!,
+      isEmpty: brands?.isEmpty ?? false,
+      onRefresh: () => controller.getBrandList(offset: 1),
+      slivers: [
+        AuraPinned(
+          height: 68,
+          child: AuraSegments(
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            labels: [
+              for (final order in BrandOrder.values)
+                getTranslated(order.words, context)!,
+            ],
+            index: controller.order.index,
+            onSelect: (at) => controller.sortBrandList(BrandOrder.values[at]),
           ),
-          title: Text(getTranslated('all_brand', context)!,
-              style: titilliumRegular.copyWith(
-                  fontSize: Dimensions.fontSizeLarge,
-                  color: Theme.of(context).textTheme.bodyLarge?.color)),
-          actions: [
-            PopupMenuButton(
-                itemBuilder: (context) {
-                  return [
-                    PopupMenuItem(
-                        enabled: false,
-                        child: Text(getTranslated('sort_by', context)!,
-                            style: titilliumSemiBold.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).hintColor))),
-                    CheckedPopupMenuItem(
-                      value: 0,
-                      checked:
-                          Provider.of<BrandController>(context, listen: false)
-                              .isTopBrand,
-                      child: Text(getTranslated('top_brand', context)!,
-                          style: titilliumSemiBold.copyWith(
-                              fontSize: Dimensions.fontSizeSmall)),
-                    ),
-                    CheckedPopupMenuItem(
-                      value: 1,
-                      checked:
-                          Provider.of<BrandController>(context, listen: false)
-                              .isAZ,
-                      child: Text(getTranslated('alphabetically_az', context)!,
-                          style: titilliumSemiBold.copyWith(
-                              fontSize: Dimensions.fontSizeSmall)),
-                    ),
-                    CheckedPopupMenuItem(
-                      value: 2,
-                      checked:
-                          Provider.of<BrandController>(context, listen: false)
-                              .isZA,
-                      child: Text(getTranslated('alphabetically_za', context)!,
-                          style: titilliumSemiBold.copyWith(
-                              fontSize: Dimensions.fontSizeSmall)),
-                    ),
-                  ];
-                },
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                offset: const Offset(0, 45),
-                child: Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                    child: Image.asset(Images.filterImage,
-                        color: Theme.of(context).textTheme.bodyLarge?.color)),
-                onSelected: (dynamic value) {
-                  Provider.of<BrandController>(context, listen: false)
-                      .sortBrandList(value);
-                })
-          ]),
-      body: const Padding(
-          padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-          child: BrandListWidget(isHomePage: false)),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        if (brands == null)
+          const SliverToBoxAdapter(
+              child:
+                  AuraIfReached(child: AuraSkeleton(count: 5, height: 128)))
+        else if (brands.isEmpty)
+          SliverToBoxAdapter(
+            child: AuraEmpty(
+                scene: AuraScene.shelf,
+                title: getTranslated('no_brand_to_show', context)!),
+          )
+        else if (controller.order == BrandOrder.mostProducts)
+          BrandWall(brands: brands, onOpen: _open)
+        else
+          BrandRegister(brands: brands, onOpen: _open),
+      ],
     );
   }
 }

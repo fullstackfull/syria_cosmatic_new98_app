@@ -1,340 +1,217 @@
-import 'package:dotted_border/dotted_border.dart';
-import 'package:dotted_line/dotted_line.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_figures.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_ticket.dart';
 import 'package:syriapharmacy/features/coupon/domain/models/coupon_item_model.dart';
 import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
 import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
 import 'package:syriapharmacy/helper/date_converter.dart';
 import 'package:syriapharmacy/helper/price_converter.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:just_the_tooltip/just_the_tooltip.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/theme/experience/words_direction.dart';
 
-class CouponItemWidget extends StatefulWidget {
-  final Coupons coupons;
-  final bool fromCheckout;
-  final Function(String?)? onCopy;
+/// Where a coupon counts: with one shop, with all of them, or with the house itself.
+String whereOf(BuildContext context, Coupons coupon) => coupon.seller != null
+    ? coupon.seller?.shop?.name ?? ''
+    : coupon.sellerId == 0
+        ? getTranslated('on_all_shop', context)!
+        : context.read<SplashController>().configModel?.inHouseShop?.name ??
+            AppConstants.appName;
+
+/// From how much it counts and until when.
+List<String> termsOf(BuildContext context, Coupons coupon) => [
+      '${getTranslated('available_from', context)} '
+          '${inOnePiece(PriceConverter.convertPrice(context, coupon.minPurchase))}',
+      if (DateTime.tryParse(coupon.planExpireDate ?? '') case final end?)
+        '${getTranslated('valid_till', context)} ${DateConverter.estimatedDate(end)}',
+    ];
+
+/// A coupon as a ticket: what it takes off on the stub, and its code, its end and its terms on the part that is kept.
+class CouponItemWidget extends StatelessWidget {
   const CouponItemWidget(
       {super.key,
       required this.coupons,
       this.fromCheckout = false,
-      this.onCopy});
+      this.isInTheLight = false,
+      this.isQuiet = false,
+      this.onTake});
 
-  @override
-  State<CouponItemWidget> createState() => _CouponItemWidgetState();
-}
+  final Coupons coupons;
+  final bool fromCheckout;
 
-class _CouponItemWidgetState extends State<CouponItemWidget> {
-  final tooltipController = JustTheController();
+  /// The one ticket of its page that lies under the lamp.
+  final bool isInTheLight;
+
+  /// One the basket is not large enough for yet.
+  final bool isQuiet;
+
+  /// Puts it in at once, where there is an order to put it in.
+  final VoidCallback? onTake;
+
+  /// A coupon for a first order says nothing to a customer who has had one.
+  static bool isFor(BuildContext context, Coupons coupon) =>
+      coupon.couponType != 'first_order' ||
+      (context.read<ProfileController>().userInfoModel?.totalOrder ?? 0) == 0;
 
   @override
   Widget build(BuildContext context) {
-    bool showFirstOrderCoupon = (widget.coupons.couponType == 'first_order' &&
-        Provider.of<ProfileController>(context, listen: false)
-                .userInfoModel!
-                .totalOrder! >
-            0);
+    if (!isFor(context, coupons)) return const SizedBox.shrink();
 
-    return showFirstOrderCoupon
-        ? SizedBox()
-        : Padding(
-            padding: widget.fromCheckout
-                ? const EdgeInsets.fromLTRB(
-                    0, Dimensions.paddingSizeSmall, 0, 0)
-                : EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault,
-                    Dimensions.paddingSizeSmall, Dimensions.fontSizeDefault, 0),
-            child: Stack(clipBehavior: Clip.none, children: [
-              ClipRRect(
-                clipBehavior: Clip.none,
-                borderRadius:
-                    BorderRadius.circular(Dimensions.paddingSizeSmall),
-                child: Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      boxShadow: [
-                        BoxShadow(
-                            color: Theme.of(context)
-                                .hintColor
-                                .withValues(alpha: .12),
-                            spreadRadius: 1,
-                            blurRadius: 1,
-                            offset: const Offset(1, 1))
-                      ],
-                      borderRadius:
-                          BorderRadius.circular(Dimensions.paddingSizeSmall)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeSmall,
-                        vertical: Dimensions.paddingSizeSmall),
-                    child: Row(
-                      children: [
-                        Expanded(
-                            flex: 4,
-                            child: Padding(
-                                padding: const EdgeInsets.only(
-                                    right: Dimensions.paddingSizeSmall),
-                                child: Column(children: [
-                                  SizedBox(
-                                      width: 30,
-                                      child: Image.asset(
-                                          color: widget.coupons.discountType ==
-                                                  'percentage'
-                                              ? Theme.of(context).primaryColor
-                                              : null,
-                                          widget.coupons.couponType ==
-                                                  'free_delivery'
-                                              ? Images.freeCoupon
-                                              : widget.coupons.discountType ==
-                                                      'percentage'
-                                                  ? Images.offerIcon
-                                                  : Images.firstOrder)),
-                                  widget.coupons.couponType == 'free_delivery'
-                                      ? Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical:
-                                                  Dimensions.paddingSizeSmall),
-                                          child: Text(
-                                            '${getTranslated('free_delivery', context)}',
-                                            style: robotoBold.copyWith(
-                                                fontSize:
-                                                    Dimensions.fontSizeLarge,
-                                                color:
-                                                    Provider.of<ThemeController>(
-                                                                context,
-                                                                listen: false)
-                                                            .darkTheme
-                                                        ? Theme.of(context)
-                                                            .hintColor
-                                                        : Theme.of(context)
-                                                            .primaryColor),
-                                          ),
-                                        )
-                                      : widget.coupons.discountType ==
-                                              'percentage'
-                                          ? Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: Dimensions
-                                                          .paddingSizeSmall),
-                                              child: Text(
-                                                '${widget.coupons.discount} ${'% ${getTranslated('off', context)}'}',
-                                                style: robotoBold.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeExtraLarge,
-                                                    color:
-                                                        Provider.of<ThemeController>(
-                                                                    context,
-                                                                    listen:
-                                                                        false)
-                                                                .darkTheme
-                                                            ? Theme.of(context)
-                                                                .hintColor
-                                                            : Theme.of(context)
-                                                                .primaryColor),
-                                              ),
-                                            )
-                                          : Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      vertical: Dimensions
-                                                          .paddingSizeSmall),
-                                              child: Text(
-                                                PriceConverter.convertPrice(
-                                                    context,
-                                                    widget.coupons.discount),
-                                                style: robotoBold.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeExtraLarge,
-                                                    color:
-                                                        Provider.of<ThemeController>(
-                                                                    context,
-                                                                    listen:
-                                                                        false)
-                                                                .darkTheme
-                                                            ? Theme.of(context)
-                                                                .hintColor
-                                                            : Theme.of(context)
-                                                                .primaryColor),
-                                              ),
-                                            ),
-                                  Text(
-                                      widget.coupons.seller != null
-                                          ? widget.coupons.seller?.shop?.name ??
-                                              ''
-                                          : widget.coupons.sellerId == 0
-                                              ? '${getTranslated('on_all_shop', context)}'
-                                              : Provider.of<SplashController>(
-                                                          context,
-                                                          listen: false)
-                                                      .configModel
-                                                      ?.inHouseShop
-                                                      ?.name ??
-                                                  AppConstants.appName,
-                                      style: textRegular.copyWith(
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color
-                                              ?.withValues(alpha: 0.7)))
-                                ]))),
-                        Expanded(
-                          flex: 6,
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                                left: Dimensions.paddingSizeSmall),
-                            child: Column(
-                              children: [
-                                DottedBorder(
-                                    options: RoundedRectDottedBorderOptions(
-                                      color: Provider.of<ThemeController>(
-                                                  context,
-                                                  listen: false)
-                                              .darkTheme
-                                          ? Theme.of(context)
-                                              .hintColor
-                                              .withValues(alpha: .75)
-                                          : Theme.of(context).primaryColor,
-                                      radius: const Radius.circular(5),
-                                    ),
-                                    child: Container(
-                                        width: 120,
-                                        alignment: Alignment.center,
-                                        padding: const EdgeInsets.all(
-                                            Dimensions.paddingSizeExtraSmall),
-                                        decoration: BoxDecoration(
-                                            color: Provider.of<ThemeController>(context, listen: false).darkTheme
-                                                ? Theme.of(context)
-                                                    .hintColor
-                                                    .withValues(alpha: .15)
-                                                : Theme.of(context)
-                                                    .primaryColor
-                                                    .withValues(alpha: .1)),
-                                        child: Text(widget.coupons.code ?? '',
-                                            style: titleRegular.copyWith(
-                                                color: Provider.of<ThemeController>(context,
-                                                            listen: false)
-                                                        .darkTheme
-                                                    ? Theme.of(context).hintColor
-                                                    : Theme.of(context).primaryColor,
-                                                fontSize: Dimensions.fontSizeDefault)))),
-                                Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: Dimensions.paddingSizeSmall),
-                                    child: Text(
-                                        '${getTranslated('valid_till', context)}'
-                                        ' ${DateConverter.estimatedDateYear(DateTime.parse(widget.coupons.planExpireDate!))}',
-                                        style: textRegular.copyWith())),
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                      bottom: Dimensions.paddingSizeSmall),
-                                  child: Text(
-                                      '${getTranslated('available_from', context)} '
-                                      '${PriceConverter.convertPrice(context, widget.coupons.minPurchase)}',
-                                      textAlign: TextAlign.center,
-                                      style: titleRegular.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                          color: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color
-                                              ?.withValues(alpha: 0.7))),
-                                )
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                  top: 0,
-                  end: 0,
-                  child: JustTheTooltip(
-                    backgroundColor: Colors.black87,
-                    controller: tooltipController,
-                    preferredDirection: AxisDirection.down,
-                    tailLength: 10,
-                    tailBaseWidth: 20,
-                    content: Container(
-                        width: 90,
-                        padding:
-                            const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        child: Text(getTranslated('copied', context)!,
-                            style: textRegular.copyWith(
-                                color: Colors.white,
-                                fontSize: Dimensions.fontSizeDefault))),
-                    child: InkWell(
-                        onTap: () async {
-                          tooltipController.showTooltip();
-                          if (widget.onCopy != null) {
-                            widget.onCopy!(widget.coupons.code);
-                          }
-                          await Clipboard.setData(
-                              ClipboardData(text: widget.coupons.code ?? ''));
-                        },
-                        child: Padding(
-                            padding: const EdgeInsets.all(
-                                Dimensions.paddingSizeSmall),
-                            child: Icon(Icons.copy_rounded,
-                                color: Provider.of<ThemeController>(context,
-                                            listen: false)
-                                        .darkTheme
-                                    ? Theme.of(context).hintColor
-                                    : Theme.of(context)
-                                        .primaryColor
-                                        .withValues(alpha: .65)))),
-                  )),
-              PositionedDirectional(
-                top: 0,
-                start: MediaQuery.of(context).size.width / 2.68,
-                bottom: 0,
-                child: DottedLine(
-                  direction: Axis.vertical,
-                  alignment: WrapAlignment.center,
-                  lineLength: double.infinity,
-                  lineThickness: 2.0,
-                  dashLength: 4.0,
-                  dashColor: Theme.of(context).hintColor,
-                  dashRadius: 0.0,
-                  dashGapLength: 6.0,
-                  dashGapColor: Colors.transparent,
-                  dashGapRadius: 0.0,
-                ),
-              ),
-              PositionedDirectional(
-                top: -20,
-                start: MediaQuery.of(context).size.width / 3,
-                child: Container(
-                  width: 35,
-                  height: 35,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                ),
-              ),
-              PositionedDirectional(
-                bottom: -20,
-                start: MediaQuery.of(context).size.width / 3,
-                child: Container(
-                  width: 35,
-                  height: 35,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                ),
-              ),
-            ]),
-          );
+    return CouponTicket(
+      coupon: coupons,
+      kind: isInTheLight
+          ? PaneKind.lamp
+          : isQuiet
+              ? PaneKind.inset
+              : PaneKind.solid,
+      onTake: onTake,
+      margin: fromCheckout
+          ? const EdgeInsets.only(bottom: 12)
+          : const EdgeInsets.fromLTRB(
+              AuraPage.gutter, 0, AuraPage.gutter, 14),
+      title: whereOf(context, coupons),
+      notes: termsOf(context, coupons),
+    );
+  }
+}
+
+/// What a coupon takes off on its stub; where, from how much and until when beside it; and its code,
+/// one touch from being copied, or the whole ticket one touch from being put in.
+class CouponTicket extends StatelessWidget {
+  const CouponTicket(
+      {super.key,
+      required this.coupon,
+      required this.title,
+      required this.notes,
+      this.onTake,
+      this.kind = PaneKind.solid,
+      this.margin = EdgeInsets.zero});
+
+  final Coupons coupon;
+  final String title;
+  final List<String> notes;
+  final VoidCallback? onTake;
+  final PaneKind kind;
+  final EdgeInsetsGeometry margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final ink = kind == PaneKind.lamp ? look.garden.lampCardInk : null;
+
+    return Padding(
+      padding: margin,
+      child: AuraTicket(
+        kind: kind,
+        onTap: onTake,
+        worth: CouponWorth(coupon, ink: ink),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 14, 14),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textBold.copyWith(
+                    fontSize: 15,
+                    height: 1.4,
+                    color: ink ?? look.palette.text)),
+            const SizedBox(height: 2),
+            for (final note in notes)
+              Text(note,
+                  style: textRegular.copyWith(
+                      fontSize: 13.5,
+                      height: 1.55,
+                      color: ink ?? look.palette.mutedText)),
+            const SizedBox(height: 8),
+            if (onTake == null)
+              AuraCode(coupon.code ?? '')
+            else
+              _code(context, coupon.code ?? ''),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _code(BuildContext context, String code) {
+    final look = AuraLook.of(context);
+
+    return Row(children: [
+      Expanded(
+        child: Text(code,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.end,
+            overflow: TextOverflow.ellipsis,
+            style: textBold.copyWith(
+                fontSize: 14, letterSpacing: .6, color: look.palette.text)),
+      ),
+      const SizedBox(width: 10),
+      Text(getTranslated('apply', context)!,
+          style: textBold.copyWith(fontSize: 14, color: look.palette.primary)),
+    ]);
+  }
+}
+
+/// What a coupon takes off, as large as its stub allows.
+class CouponWorth extends StatelessWidget {
+  const CouponWorth(this.coupon, {super.key, this.size = 30, this.ink});
+
+  final Coupons coupon;
+  final double size;
+
+  /// Of what is written, where the ticket is not the colour of the page.
+  final Color? ink;
+
+  /// A share without the noughts after its point.
+  static String plain(double? share) => share == null
+      ? ''
+      : share == share.roundToDouble()
+          ? share.toInt().toString()
+          : '$share';
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    if (coupon.couponType == 'free_delivery') {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          AuraStill(AuraScene.van, size: size * 2.1),
+          Text(getTranslated('free_delivery', context)!,
+              textAlign: TextAlign.center,
+              style: textBold.copyWith(
+                  fontSize: 14, height: 1.3, color: ink ?? look.palette.text)),
+        ]),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: AuraMoney(
+            coupon.discountType == 'percentage'
+                ? '${plain(coupon.discount)}%'
+                : PriceConverter.convertPrice(context, coupon.discount),
+            size: size,
+            color: ink ?? look.garden.sandBright,
+            smallColor: ink,
+          ),
+        ),
+        Text(getTranslated('off', context)!,
+            style: textMedium.copyWith(
+                fontSize: 13.5,
+                height: 1.4,
+                color: ink ?? look.garden.secondInk)),
+      ]),
+    );
   }
 }

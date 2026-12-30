@@ -1,23 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
 
 /// The approved brand palette (Direction B — Dynamic Marketplace).
 ///
 /// Single source for the guideline colours so a widget never re-types a hex.
 /// Server-published theme tokens (ThemeStyle) still win inside App Builder
-/// sections; these are the app-side fallback and the chrome palette.
+/// sections; these are the app-side fallback and the chrome palette. Under a
+/// theme on the signature engine every name answers the look's own role.
 class BrandColors {
   BrandColors._();
 
-  static const Color primary = Color(0xFF7B3FE4);
-  static const Color blue = Color(0xFF26ABF2);
-  static const Color magenta = Color(0xFFBF23CD);
-  static const Color ink = Color(0xFF14082E);
-  static const Color inkSoft = Color(0xFF2E2350);
-  static const Color surface = Color(0xFFF7F5FD);
-  static const Color surfaceDeep = Color(0xFFF0EAFC);
-  static const Color mutedText = Color(0xFF8B84A3);
-  static const Color star = Color(0xFFF5A623);
-  static const Color hairline = Color(0x1714082E); // rgba(20,8,46,.09)
+  static Color get primary => WornLook.palette.primary;
+
+  /// What is chosen on a dark sheet, where the app has always drawn it in white.
+  static Color get chosenOnDark => WornLook.palette.primary;
+
+  /// Words and icons on [primary] and on the brand gradients.
+  static Color get onPrimary => WornLook.palette.onPrimary;
+  static Color get blue => WornLook.look.garden.leaf;
+  static Color get magenta => WornLook.palette.primary;
+  static Color get ink => WornLook.palette.text;
+  static Color get inkSoft => WornLook.palette.text;
+  static Color get surface => WornLook.palette.surfaceAlt;
+  static Color get surfaceDeep => WornLook.palette.surfaceAlt;
+  static Color get mutedText => WornLook.palette.mutedText;
+  static Color get star => WornLook.look.garden.sand;
+  static Color get hairline => WornLook.palette.border; // rgba(20,8,46,.09)
 }
 
 /// The three approved gradients from the brand guidelines.
@@ -25,24 +33,36 @@ class BrandGradients {
   BrandGradients._();
 
   /// Primary 140°: violet → blue. Headers, primary buttons, «أضف».
-  static const LinearGradient primary = LinearGradient(
-    begin: Alignment(-0.64, -0.77),
-    end: Alignment(0.64, 0.77),
-    colors: [BrandColors.primary, BrandColors.blue],
-  );
+  static LinearGradient get primary =>
+      _worn((look) => look.glow(look.palette.primary)) ??
+      LinearGradient(
+        begin: const Alignment(-0.64, -0.77),
+        end: const Alignment(0.64, 0.77),
+        colors: [BrandColors.primary, BrandColors.blue],
+      );
 
   /// Flash strip: blue → magenta. Flash-deal sections and urgency accents.
-  static const LinearGradient flash = LinearGradient(
-    begin: AlignmentDirectional.centerStart,
-    end: AlignmentDirectional.centerEnd,
-    colors: [BrandColors.blue, BrandColors.magenta],
-  );
+  static LinearGradient get flash =>
+      _worn((look) => look.glow(look.palette.primary)) ??
+      LinearGradient(
+        begin: AlignmentDirectional.centerStart,
+        end: AlignmentDirectional.centerEnd,
+        colors: [BrandColors.blue, BrandColors.magenta],
+      );
 
   /// Dark cover 155°: deep violet campaign background.
-  static const LinearGradient campaign = LinearGradient(
-    begin: Alignment(-0.42, -0.91),
-    end: Alignment(0.42, 0.91),
-    colors: [Color(0xFF6B2AB8), Color(0xFF4B1B8F), Color(0xFF2C1160)],
-    stops: [0.0, 0.45, 0.85],
-  );
+  static LinearGradient get campaign =>
+      _worn((look) => look.glow(look.palette.primary)) ??
+      const LinearGradient(
+        begin: Alignment(-0.42, -0.91),
+        end: Alignment(0.42, 0.91),
+        colors: [Color(0xFF5E2BBC), Color(0xFF50219C), Color(0xFF461A86)],
+        stops: [0.0, 0.45, 0.85],
+      );
+
+  static LinearGradient? _worn(
+      LinearGradient Function(AuraLook look) gradient) {
+    final look = WornLook.look;
+    return gradient(look);
+  }
 }

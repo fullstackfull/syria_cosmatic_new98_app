@@ -1,30 +1,44 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/features/product/controllers/seller_product_controller.dart';
-import 'package:syriapharmacy/features/search_product/controllers/search_product_controller.dart';
-import 'package:syriapharmacy/features/shop/domain/enums/vacation_duration_type.dart';
-import 'package:syriapharmacy/features/shop/domain/models/shop_navigation_model.dart';
-import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
-import 'package:syriapharmacy/helper/route_healper.dart';
-import 'package:syriapharmacy/helper/shop_helper.dart';
-import 'package:syriapharmacy/localization/controllers/localization_controller.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/basewidget/product_shimmer_widget.dart';
+import 'package:syriapharmacy/common/basewidget/product_widget.dart';
+import 'package:syriapharmacy/common/basewidget/show_custom_snakbar_widget.dart';
+import 'package:syriapharmacy/common/narrowing/found_products.dart';
+import 'package:syriapharmacy/common/narrowing/narrowed_products.dart';
+import 'package:syriapharmacy/common/narrowing/narrowing.dart';
+import 'package:syriapharmacy/common/narrowing/what_the_shop_offers.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
+import 'package:syriapharmacy/common/page/aura_if_reached.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/common/page/aura_products.dart';
+import 'package:syriapharmacy/common/page/aura_search_field.dart';
+import 'package:syriapharmacy/common/page/aura_skeleton.dart';
 import 'package:syriapharmacy/features/brand/controllers/brand_controller.dart';
 import 'package:syriapharmacy/features/category/controllers/category_controller.dart';
+import 'package:syriapharmacy/features/category/domain/models/category_model.dart';
 import 'package:syriapharmacy/features/coupon/controllers/coupon_controller.dart';
+import 'package:syriapharmacy/features/product/controllers/seller_product_controller.dart';
+import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
+import 'package:syriapharmacy/features/search_product/controllers/search_product_controller.dart';
 import 'package:syriapharmacy/features/shop/controllers/shop_controller.dart';
-import 'package:syriapharmacy/main.dart';
-import 'package:syriapharmacy/theme/custom_theme_colors.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/product_filter_dialog_widget.dart';
-import 'package:syriapharmacy/common/basewidget/search_widget.dart';
-import 'package:syriapharmacy/features/home/screens/home_screens.dart';
+import 'package:syriapharmacy/features/shop/domain/enums/vacation_duration_type.dart';
+import 'package:syriapharmacy/features/shop/domain/models/seller_info_model.dart';
+import 'package:syriapharmacy/features/shop/domain/models/shop_navigation_model.dart';
 import 'package:syriapharmacy/features/shop/screens/overview_screen.dart';
+import 'package:syriapharmacy/features/shop/widgets/shop_category_rail.dart';
 import 'package:syriapharmacy/features/shop/widgets/shop_info_widget.dart';
-import 'package:syriapharmacy/features/shop/widgets/shop_product_view_list.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/features/storefront/storefront_change_notifier.dart';
+import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/helper/shop_helper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 
+/// The page of a shop: its front, what it puts forward, and everything it sells.
 class TopSellerProductScreen extends StatefulWidget {
   final String? slug;
   final int? sellerId;
@@ -62,352 +76,328 @@ class TopSellerProductScreen extends StatefulWidget {
   State<TopSellerProductScreen> createState() => _TopSellerProductScreenState();
 }
 
-class _TopSellerProductScreenState extends State<TopSellerProductScreen>
-    with TickerProviderStateMixin {
-  final ScrollController _scrollController = ScrollController();
-  TextEditingController searchController = TextEditingController();
-  bool vacationIsOn = false;
-  TabController? _tabController;
-  int selectedIndex = 0;
+class _TopSellerProductScreenState extends State<TopSellerProductScreen> {
+  static const int _overview = 0;
+  static const int _everything = 1;
 
-  void _load() async {
-    await Provider.of<ShopController>(Get.context!, listen: false)
-        .getClearanceShopProductList(
-            'clearance_sale', '1', widget.slug.toString());
-    await Provider.of<SellerProductController>(Get.context!, listen: false)
-        .getSellerProductList(widget.slug.toString(), 1, "");
-    await Provider.of<ShopController>(Get.context!, listen: false)
-        .getSellerInfo(widget.slug.toString());
-    await Provider.of<SellerProductController>(Get.context!, listen: false)
-        .getSellerWiseBestSellingProductList(widget.slug.toString(), 1);
-    await Provider.of<SellerProductController>(Get.context!, listen: false)
-        .getSellerWiseFeaturedProductList(widget.slug.toString(), 1);
-    await Provider.of<SellerProductController>(Get.context!, listen: false)
-        .getSellerWiseRecommendedProductList(widget.slug.toString(), 1);
-    await Provider.of<CouponController>(Get.context!, listen: false)
-        .getSellerWiseCouponList(widget.slug!, 1);
-    await Provider.of<CategoryController>(Get.context!, listen: false)
-        .getSellerWiseCategoryList(widget.slug!);
-    await Provider.of<BrandController>(Get.context!, listen: false)
-        .getSellerWiseBrandList(widget.slug!);
-  }
+  final ScrollController _scrolling = ScrollController();
+  final TextEditingController _written = TextEditingController();
+  final GlobalKey _front = GlobalKey();
+  late final NarrowedProducts _found;
+  late int _part = widget.fromMore ? _everything : _overview;
+
+  String get _slug => '${widget.slug}';
 
   @override
   void initState() {
     super.initState();
-    vacationIsOn = ShopHelper.isVacationActive(
-      context,
-      startDate: widget.vacationStartDate,
-      endDate: widget.vacationEndDate,
-      vacationDurationType: widget.vacationDurationType,
-      vacationStatus: widget.vacationStatus,
-      isInHouseSeller: widget.sellerId == 0,
-    );
+    _found = NarrowedProducts(
+      (words, narrowing, offset) => context
+          .read<SellerProductController>()
+          .productsOf(_slug,
+              words: words, narrowing: narrowing, offset: offset),
+      storefrontChangeNotifier: context.read<StorefrontChangeNotifier?>(),
+    )..addListener(_redraw);
+    context.read<SearchProductController>()
+      ..clearSellerAuthorHouse()
+      ..getAuthorList(_slug)
+      ..getPublishingHouseList(_slug);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.fromMore) _found.askFor();
+    });
+  }
 
-    if (widget.fromMore) {
-      Provider.of<ShopController>(context, listen: false)
-          .setMenuItemIndex(1, notify: false);
-    } else {
-      Provider.of<ShopController>(context, listen: false)
-          .setMenuItemIndex(0, notify: false);
-    }
-
-    searchController.clear();
-    _load();
-    if (widget.fromMore) {
-      _tabController = TabController(length: 2, initialIndex: 1, vsync: this);
-    } else {
-      _tabController = TabController(length: 2, initialIndex: 0, vsync: this);
-    }
-
-    Provider.of<SearchProductController>(context, listen: false)
-        .clearSellerAuthorHouse();
-    Provider.of<SearchProductController>(context, listen: false)
-        .getAuthorList(widget.slug);
-    Provider.of<SearchProductController>(context, listen: false)
-        .getPublishingHouseList(widget.slug);
-    Provider.of<SearchProductController>(context, listen: false)
-        .setProductTypeIndex(0, false);
-    Provider.of<ShopController>(context, listen: false)
-        .setShopName(widget.name, notify: false);
+  /// Another shop may have been opened over this one. What is held then is of that one, and this page asks for its own again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isSeen = ModalRoute.of(context)?.isCurrent ?? true;
+    if (isSeen && context.read<ShopController>().openShop != _slug) _load();
   }
 
   @override
+  void dispose() {
+    _found.dispose();
+    _scrolling.dispose();
+    _written.dispose();
+    super.dispose();
+  }
+
+  void _redraw() => setState(() {});
+
+  /// What stands first on the page comes first.
+  Future<void> _load() async {
+    final shops = context.read<ShopController>();
+    final goods = context.read<SellerProductController>();
+    final departments = context.read<CategoryController>();
+    final brands = context.read<BrandController>();
+    final coupons = context.read<CouponController>();
+    shops
+      ..openShop = _slug
+      ..setShopName(widget.name, notify: false);
+
+    await Future.wait([
+      shops.getSellerInfo(_slug),
+      coupons.getSellerWiseCouponList(_slug, 1),
+      departments.getSellerWiseCategoryList(_slug),
+    ]);
+    if (!mounted) return;
+    await Future.wait([
+      shops.getClearanceShopProductList('clearance_sale', '1', _slug),
+      goods.getSellerWiseBestSellingProductList(_slug, 1),
+      goods.getSellerWiseFeaturedProductList(_slug, 1),
+    ]);
+    if (!mounted) return;
+    await Future.wait([
+      goods.getSellerWiseRecommendedProductList(_slug, 1),
+      brands.getSellerWiseBrandList(_slug),
+    ]);
+  }
+
+  /// Leaves nothing of this shop behind for the next one.
+  void _forget() {
+    context.read<SellerProductController>().clearSellerProducts();
+    context.read<ShopController>().nullShopInfoModel();
+  }
+
+  void _search(String words) {
+    if (words.trim().isEmpty) {
+      showCustomSnackBarWidget(
+          getTranslated('enter_somethings', context), context,
+          snackBarType: SnackBarType.warning);
+      return;
+    }
+    _found.askFor(words: words.trim());
+  }
+
+  /// The list of everything is asked for when it is first looked at.
+  void _show(int part) {
+    setState(() => _part = part);
+    if (part == _everything && !_found.isAsked) _found.askFor();
+    // The other part begins at its beginning, right under the front.
+    final front = _front.currentContext?.size?.height ?? 0;
+    if (_scrolling.hasClients) {
+      _scrolling.jumpTo(math.min(_scrolling.offset, front));
+    }
+  }
+
+  void _walkInto(CategoryModel department) {
+    _found.askFor(
+        narrowing: _isIn(department)
+            ? const Narrowing()
+            : const Narrowing().turning(department));
+    _show(_everything);
+  }
+
+  bool _isIn(CategoryModel department) =>
+      _found.narrowing.categories.any((one) => one.id == department.id);
+
+  @override
   Widget build(BuildContext context) {
+    final shops = context.watch<ShopController>();
+    final info = shops.sellerInfoModel;
+    final shop = info?.seller?.shop;
+    final isUnknown = widget.sellerId == null && info == null;
+    final isOwn = widget.sellerId == 0;
+    final name = widget.name ?? (info == null ? '' : _nameOf(info));
+    final sellerId = _sellerOf(info);
+    final banner = widget.banner ?? shop?.bannerFullUrl?.path ?? '';
+    final picture = widget.image ?? shop?.imageFullUrl?.path ?? '';
+    final isClosed = widget.temporaryClose ?? shop?.temporaryClose ?? false;
+    final comesBack = shop?.vacationEndDate ?? widget.vacationEndDate;
+    final kindOfHoliday =
+        shop?.vacationDurationType ?? widget.vacationDurationType;
+    final isAway = ShopHelper.isVacationActive(context,
+        startDate: shop?.vacationStartDate ?? widget.vacationStartDate,
+        endDate: comesBack,
+        vacationDurationType: kindOfHoliday,
+        vacationStatus: shop?.vacationStatus ?? widget.vacationStatus,
+        isInHouseSeller: isOwn);
+
     return PopScope(
       canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (didPop, _) {
-        Provider.of<SellerProductController>(context, listen: false)
-            .clearSellerProducts();
-        Provider.of<CategoryController>(Get.context!, listen: false)
-            .onUpdateFilteredCategoryList(isSeller: false);
-        Provider.of<BrandController>(Get.context!, listen: false)
-            .onUpdateFiltererBrandList(isSeller: false);
-        Provider.of<ShopController>(Get.context!, listen: false)
-            .nullShopInfoModel();
-        Provider.of<CategoryController>(Get.context!, listen: false)
-            .uncheckSellerCategoryList();
-        Provider.of<BrandController>(Get.context!, listen: false)
-            .uncheckSellerBrandList();
+        _forget();
         if (widget.sellerId == null) {
           RouterHelper.getDashboardRoute(
               action: RouteAction.pushNamedAndRemoveUntil);
-        } else {
-          return;
         }
       },
-      child: Scaffold(
-          resizeToAvoidBottomInset: false,
-          body: Consumer<ShopController>(builder: (context, sellerProvider, _) {
-            vacationIsOn = ShopHelper.isVacationActive(
-              context,
-              startDate: sellerProvider
-                  .sellerInfoModel?.seller?.shop?.vacationStartDate,
-              endDate:
-                  sellerProvider.sellerInfoModel?.seller?.shop?.vacationEndDate,
-              vacationDurationType: sellerProvider
-                  .sellerInfoModel?.seller?.shop?.vacationDurationType,
-              vacationStatus:
-                  sellerProvider.sellerInfoModel?.seller?.shop?.vacationStatus,
-              isInHouseSeller: widget.sellerId == 0,
-            );
+      child: AuraPage(
+        screen: 'shop-vendor',
+        title: name,
+        beginsWithItsName: true,
+        controller: _scrolling,
+        actions: [
+          AuraRoundButton(
+            icon: Icons.chat_bubble_outline_rounded,
+            label: getTranslated('chat', context)!,
+            onTap: () => ShopInfoWidget.talk(context,
+                sellerId: sellerId,
+                slug: widget.slug,
+                name: name,
+                picture: picture,
+                isClosed: isClosed,
+                isAway: isAway,
+                onLoginSuccess: () => RouterHelper.getTopSellerRoute(
+                    action: RouteAction.pushReplacement,
+                    slug: widget.slug,
+                    sellerId: sellerId ?? 0,
+                    temporaryClose: isClosed,
+                    vacationStatus: isAway,
+                    vacationEndDate:
+                        widget.vacationEndDate ?? shop?.vacationEndDate,
+                    vacationStartDate:
+                        widget.vacationStartDate ?? shop?.vacationStartDate,
+                    vacationDurationType: widget.vacationDurationType ??
+                        shop?.vacationDurationType,
+                    name: name,
+                    banner: banner,
+                    image: picture,
+                    fromMore: widget.fromMore,
+                    totalReview: widget.totalReview ?? info?.totalReview,
+                    totalProduct: widget.totalProduct ?? info?.totalProduct)),
+          ),
+        ],
+        onRefresh: _load,
+        slivers: [
+          SliverToBoxAdapter(
+            key: _front,
+            child: isUnknown
+                ? const _ShopOnItsWay()
+                : ShopInfoWidget(
+                    name: name,
+                    shut: ShopHelper.shutWords(context,
+                        isClosed: isClosed,
+                        isAway: isAway,
+                        until: comesBack,
+                        vacationDurationType: kindOfHoliday,
+                        isInHouseSeller: isOwn),
+                    sellerId: sellerId,
+                    banner: banner,
+                    shopImage: picture,
+                    totalReview: widget.totalReview,
+                    totalProduct: widget.totalProduct,
+                    rating: widget.rating),
+          ),
+          if (!isUnknown) ..._parts(),
+        ],
+      ),
+    );
+  }
 
-            return CustomScrollView(controller: _scrollController, slivers: [
-              SliverToBoxAdapter(
-                child: (widget.sellerId == null &&
-                        sellerProvider.sellerInfoModel == null)
-                    ? ShopInfoShimmerWidget()
-                    : ShopInfoWidget(
-                        vacationIsOn: vacationIsOn,
-                        sellerName: widget.name ??
-                            (sellerProvider.sellerInfoModel?.seller != null
-                                ? sellerProvider
-                                        .sellerInfoModel?.seller?.shop?.name ??
-                                    ''
-                                : Provider.of<SplashController>(context,
-                                            listen: false)
-                                        .configModel
-                                        ?.inHouseShop
-                                        ?.name ??
-                                    ''),
-                        sellerId: widget.sellerId ??
-                            sellerProvider
-                                .sellerInfoModel?.seller?.shop?.sellerId,
-                        banner: widget.banner ??
-                            sellerProvider.sellerInfoModel?.seller?.shop
-                                ?.bannerFullUrl?.path ??
-                            '',
-                        shopImage: widget.image ??
-                            sellerProvider.sellerInfoModel?.seller?.shop
-                                ?.imageFullUrl?.path ??
-                            '',
-                        temporaryClose: widget.temporaryClose ??
-                            sellerProvider.sellerInfoModel?.seller?.shop
-                                ?.temporaryClose ??
-                            false,
-                        totalReview: widget.totalReview ??
-                            sellerProvider.sellerInfoModel?.totalReview ??
-                            0,
-                        totalProduct: widget.totalProduct ??
-                            sellerProvider.sellerInfoModel?.totalProduct ??
-                            0,
-                        rating: widget.rating ??
-                            (sellerProvider
-                                        .sellerInfoModel?.seller?.totalRating !=
-                                    null
-                                ? sellerProvider
-                                    .sellerInfoModel?.seller?.totalRating
-                                    .toString()
-                                : '0') ??
-                            '0',
-                        fromMore: widget.fromMore,
-                        vacationDurationType: widget.vacationDurationType ??
-                            sellerProvider.sellerInfoModel?.seller?.shop
-                                ?.vacationDurationType,
-                        vacationEndDate: widget.vacationEndDate ??
-                            sellerProvider
-                                .sellerInfoModel?.seller?.shop?.vacationEndDate,
-                        vacationStartDate: widget.vacationStartDate ??
-                            sellerProvider.sellerInfoModel?.seller?.shop
-                                ?.vacationStartDate,
-                      ),
-              ),
-              SliverPersistentHeader(
-                  pinned: true,
-                  delegate: SliverDelegate(
-                      height: sellerProvider.shopMenuIndex == 1 ? 140 : 70,
-                      child: Container(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                          child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                Row(
-                                    mainAxisAlignment: MainAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: Container(
-                                          height: 40,
-                                          color: Theme.of(context)
-                                              .scaffoldBackgroundColor,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                                left: Dimensions
-                                                    .paddingSizeEight),
-                                            child: TabBar(
-                                              physics:
-                                                  const NeverScrollableScrollPhysics(),
-                                              isScrollable: true,
-                                              dividerColor: Colors.transparent,
-                                              padding: const EdgeInsets.all(0),
-                                              controller: _tabController,
-                                              tabAlignment: TabAlignment.start,
-                                              labelColor: BrandColors.primary,
-                                              unselectedLabelColor:
-                                                  Theme.of(context).hintColor,
-                                              indicatorColor:
-                                                  BrandColors.primary,
-                                              indicatorWeight: 2.5,
-                                              indicatorSize:
-                                                  TabBarIndicatorSize.label,
-                                              onTap: (value) {
-                                                sellerProvider
-                                                    .setMenuItemIndex(value);
-                                                searchController.clear();
-                                                if (value == 0) {
-                                                  Provider.of<SellerProductController>(
-                                                          context,
-                                                          listen: false)
-                                                      .setFilterApply(false);
-                                                }
-                                              },
-                                              indicatorPadding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: Dimensions
-                                                          .paddingSizeDefault),
-                                              unselectedLabelStyle:
-                                                  textMedium.copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeDefault),
-                                              labelStyle: tajawalHeavy.copyWith(
-                                                  fontSize: Dimensions
-                                                      .fontSizeDefault),
-                                              tabs: [
-                                                Tab(
-                                                    text: getTranslated(
-                                                        "overview", context)),
-                                                Tab(
-                                                    text: getTranslated(
-                                                        "all_products",
-                                                        context)),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      if (sellerProvider.shopMenuIndex == 1)
-                                        Stack(
-                                          children: [
-                                            Padding(
-                                                padding: EdgeInsets.only(
-                                                    right: Provider.of<LocalizationController>(
-                                                                context,
-                                                                listen: false)
-                                                            .isLtr
-                                                        ? Dimensions
-                                                            .paddingSizeDefault
-                                                        : 0,
-                                                    left: Provider.of<LocalizationController>(
-                                                                context,
-                                                                listen: false)
-                                                            .isLtr
-                                                        ? 0
-                                                        : Dimensions
-                                                            .paddingSizeDefault),
-                                                child: InkWell(
-                                                    onTap: () => showModalBottomSheet(
-                                                        context: context,
-                                                        isScrollControlled: true,
-                                                        backgroundColor: Colors.transparent,
-                                                        builder: (c) => ProductFilterDialog(slug: widget.slug!)),
-                                                    child: Container(decoration: BoxDecoration(color: Theme.of(context).cardColor, border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .5)), borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall)), width: 30, height: 30, child: Padding(padding: const EdgeInsets.all(5.0), child: Image.asset(Images.filterImage, color: Theme.of(context).textTheme.bodyLarge?.color))))),
-                                            Consumer<SellerProductController>(
-                                                builder: (context,
-                                                    sellerProductController,
-                                                    _) {
-                                              return sellerProductController
-                                                      .isFilterApply
-                                                  ? CircleAvatar(
-                                                      radius: 5,
-                                                      backgroundColor:
-                                                          Theme.of(context)
-                                                              .primaryColor)
-                                                  : SizedBox();
-                                            })
-                                          ],
-                                        ),
-                                    ]),
-                                if (sellerProvider.shopMenuIndex == 1)
-                                  Container(
-                                      color: Theme.of(context)
-                                          .scaffoldBackgroundColor,
-                                      child: SearchWidget(
-                                          hintText:
-                                              '${getTranslated('search_hint', context)}',
-                                          slug: widget.slug!))
-                              ])))),
-              SliverToBoxAdapter(
-                  child: sellerProvider.shopMenuIndex == 0
-                      ? ShopOverviewScreen(
-                          slug: widget.slug!,
-                          scrollController: _scrollController,
-                          onBrowseProducts: () {
-                            sellerProvider.setMenuItemIndex(1);
-                            _tabController?.animateTo(1);
-                          },
-                          sellerNavigationModel: SellerNavigationModel(
-                              slug: widget.slug,
-                              sellerId: widget.sellerId ?? 0,
-                              banner: widget.banner ?? '',
-                              temporaryClose: widget.temporaryClose ?? false,
-                              totalReview: widget.totalReview,
-                              totalProduct: widget.totalProduct,
-                              rating: widget.rating,
-                              fromMore: widget.fromMore,
-                              vacationDurationType: widget.vacationDurationType,
-                              vacationEndDate: widget.vacationEndDate,
-                              vacationStartDate: widget.vacationStartDate,
-                              vacationStatus: widget.vacationStatus,
-                              name: widget.name,
-                              image: widget.image))
-                      : Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                              Dimensions.paddingSizeSmall,
-                              Dimensions.paddingSizeSmall,
-                              Dimensions.paddingSizeSmall,
-                              0),
-                          child: ShopProductViewList(
-                            scrollController: _scrollController,
-                            sellerId: widget.sellerId ?? 0,
-                            slug: widget.slug ?? '',
-                            sellerNavigationModel: SellerNavigationModel(
-                                sellerId: widget.sellerId ?? 0,
-                                banner: widget.banner ?? '',
-                                temporaryClose: widget.temporaryClose ?? false,
-                                slug: widget.slug,
-                                totalReview: widget.totalReview,
-                                totalProduct: widget.totalProduct,
-                                rating: widget.rating,
-                                fromMore: widget.fromMore,
-                                vacationDurationType:
-                                    widget.vacationDurationType,
-                                vacationEndDate: widget.vacationEndDate,
-                                vacationStartDate: widget.vacationStartDate,
-                                vacationStatus: widget.vacationStatus,
-                                name: widget.name,
-                                image: widget.image),
-                          ))),
-            ]);
-          })),
+  /// What the shop puts forward, or everything it sells, and the way from one to the other.
+  List<Widget> _parts() => [
+        AuraPinned(
+          height: 68,
+          child: AuraSegments(
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            labels: [
+              getTranslated('overview', context)!,
+              getTranslated('all_products', context)!,
+            ],
+            index: _part,
+            onSelect: _show,
+          ),
+        ),
+        if (_part == _overview)
+          ShopOverviewScreen(
+              slug: _slug,
+              scrollController: _scrolling,
+              aisles: ShopCategoryRail(isIn: _isIn, onWalk: _walkInto),
+              sellerNavigationModel: _thisShop)
+        else ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: AuraSearchField(
+                  controller: _written,
+                  hint: getTranslated('search_hint', context)!,
+                  onClear: () => _found.askFor(words: ''),
+                  onSearch: _search),
+            ),
+          ),
+          FoundProducts(
+            found: _found,
+            scrolling: _scrolling,
+            offer: whatASellerOffers,
+            nothing: _Nothing(found: _found, onClear: _askForAll),
+            list: (products) => AuraProducts(products: products, card: _card),
+          ),
+        ],
+      ];
+
+  /// The platform's own shop is answered without a seller.
+  String _nameOf(SellerInfoModel info) => info.seller != null
+      ? info.seller!.shop?.name ?? ''
+      : context.read<SplashController>().configModel?.inHouseShop?.name ?? '';
+
+  void _askForAll() {
+    _written.clear();
+    _found.askFor(words: '', narrowing: const Narrowing());
+  }
+
+  Widget _card(Product product) => ProductWidget(
+      productModel: product,
+      productNameLine: 2,
+      sellerNavigationModel: _thisShop);
+
+  /// The shop knows its seller. What the way here handed over stands in for it until the shop has answered.
+  int? _sellerOf(SellerInfoModel? info) =>
+      info?.seller?.shop?.sellerId ?? widget.sellerId;
+
+  /// Leads back to this page from a sign-in that began on it.
+  SellerNavigationModel get _thisShop => SellerNavigationModel(
+      slug: widget.slug,
+      sellerId: _sellerOf(context.read<ShopController>().sellerInfoModel) ?? 0,
+      banner: widget.banner ?? '',
+      temporaryClose: widget.temporaryClose ?? false,
+      totalReview: widget.totalReview,
+      totalProduct: widget.totalProduct,
+      rating: widget.rating,
+      fromMore: widget.fromMore,
+      vacationDurationType: widget.vacationDurationType,
+      vacationEndDate: widget.vacationEndDate,
+      vacationStartDate: widget.vacationStartDate,
+      vacationStatus: widget.vacationStatus,
+      name: widget.name,
+      image: widget.image);
+}
+
+/// Of a shop opened by a link nothing is known before it is answered.
+class _ShopOnItsWay extends StatelessWidget {
+  const _ShopOnItsWay();
+
+  @override
+  Widget build(BuildContext context) => const AuraIfReached(
+        child: Column(children: [
+          AuraSkeleton(count: 1, height: 250),
+          ProductShimmer(),
+        ]),
+      );
+}
+
+/// The shop has nothing that was asked for, or nothing at all.
+class _Nothing extends StatelessWidget {
+  const _Nothing({required this.found, required this.onClear});
+
+  final NarrowedProducts found;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final wasLookedFor = found.words.isNotEmpty || !found.narrowing.isNone;
+
+    return AuraEmpty(
+      scene: wasLookedFor ? AuraScene.searchNone : AuraScene.shelf,
+      title: getTranslated(
+          wasLookedFor ? 'no_product_found' : 'this_shop_has_none', context)!,
+      action: wasLookedFor
+          ? CustomButton(
+              isBorder: true,
+              buttonText: getTranslated('view_all_products', context),
+              onTap: onClear)
+          : null,
     );
   }
 }

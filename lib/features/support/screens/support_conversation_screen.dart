@@ -1,17 +1,27 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/support/controllers/support_ticket_controller.dart';
-import 'package:syriapharmacy/features/support/domain/models/support_ticket_model.dart';
-import 'package:syriapharmacy/features/support/widgets/support_ticket_reply_widget.dart';
-import 'package:syriapharmacy/helper/date_converter.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:provider/provider.dart';
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
+import 'package:syriapharmacy/features/chat/widgets/talk.dart';
+import 'package:syriapharmacy/features/chat/widgets/talk_head.dart';
+import 'package:syriapharmacy/features/media_guidance/media_guidance_widget.dart';
+import 'package:syriapharmacy/features/support/controllers/support_ticket_controller.dart';
+import 'package:syriapharmacy/features/support/domain/models/support_reply_model.dart';
+import 'package:syriapharmacy/features/support/domain/models/support_ticket_model.dart';
+import 'package:syriapharmacy/features/support/widgets/request_road.dart';
+import 'package:syriapharmacy/features/support/widgets/support_ticket_reply_widget.dart';
+import 'package:syriapharmacy/features/support/widgets/support_ticket_widget.dart';
+import 'package:syriapharmacy/helper/date_converter.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_ground.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_rings.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+
+/// What was written about one request, under its subject and how far it has come.
 class SupportConversationScreen extends StatefulWidget {
   final SupportTicketModel supportTicketModel;
   const SupportConversationScreen(
@@ -24,150 +34,123 @@ class SupportConversationScreen extends StatefulWidget {
 
 class _SupportConversationScreenState extends State<SupportConversationScreen> {
   final TextEditingController _controller = TextEditingController();
+
   @override
   void initState() {
-    if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
-      Provider.of<SupportTicketController>(context, listen: false)
-          .getSupportTicketReplyList(context, widget.supportTicketModel.id);
-    }
     super.initState();
+    if (context.read<AuthController>().isLoggedIn()) _read();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read() => context
+      .read<SupportTicketController>()
+      .getSupportTicketReplyList(context, widget.supportTicketModel.id);
+
+  Future<void> _send(SupportTicketController support) async {
+    final words = _controller.text;
+    if (words.isEmpty && support.pickedImageFileStored.isEmpty) return;
+    final answer = await support.sendReply(widget.supportTicketModel.id, words);
+    if (answer.statusCode == 200 && mounted) _controller.clear();
   }
 
   @override
   Widget build(BuildContext context) {
+    final support = context.watch<SupportTicketController>();
+    final request = widget.supportTicketModel;
+
     return Scaffold(
-      appBar: CustomAppBar(
-        title: widget.supportTicketModel.subject,
+      backgroundColor: AuraLook.of(context).palette.background,
+      body: AuraGround(
+        child: Column(children: [
+          TalkHead(
+            face: AuraStill(sceneOf(request), size: 58, hasHalo: false),
+            name: request.subject ?? '',
+            nameLines: 3,
+            note: aboutOf(context, request),
+            foot: RequestRoad(status: request.status),
+          ),
+          Expanded(child: _said(support)),
+          _composer(support),
+        ]),
       ),
-      body:
-          Consumer<SupportTicketController>(builder: (context, support, child) {
-        return Column(children: [
-          Expanded(child: Consumer<SupportTicketController>(
-              builder: (context, support, child) {
-            return support.supportReplyList != null
-                ? ListView.builder(
-                    itemCount: support.supportReplyList!.length,
-                    reverse: true,
-                    itemBuilder: (context, index) {
-                      bool isMe = (support.supportReplyList![index].adminId !=
-                              '1' ||
-                          support.supportReplyList![index].customerMessage !=
-                              null);
-                      String? message = isMe
-                          ? support.supportReplyList![index].customerMessage
-                          : support.supportReplyList![index].adminMessage;
-                      String dateTime = DateConverter.localDateToIsoStringAMPM(
-                          DateTime.parse(
-                              support.supportReplyList![index].createdAt!));
-                      return SupportTicketReplyWidget(
-                          message: message,
-                          dateTime: dateTime,
-                          isMe: isMe,
-                          replyModel: support.supportReplyList![index]);
-                    },
-                  )
-                : const Center(child: CircularProgressIndicator());
-          })),
-          support.pickedImageFileStored.isNotEmpty
-              ? Container(
-                  height: 90,
-                  width: MediaQuery.of(context).size.width,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemBuilder: (context, index) {
-                        return Stack(children: [
-                          Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 5),
-                              child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: SizedBox(
-                                      height: 80,
-                                      width: 80,
-                                      child: Image.file(
-                                          File(support
-                                              .pickedImageFileStored[index]
-                                              .path),
-                                          fit: BoxFit.cover)))),
-                          Positioned(
-                              right: 5,
-                              child: InkWell(
-                                  child: const Icon(Icons.cancel_outlined,
-                                      color: Colors.red),
-                                  onTap: () => support.pickMultipleImage(true,
-                                      index: index)))
-                        ]);
-                      },
-                      itemCount: support.pickedImageFileStored.length))
-              : const SizedBox(),
+    );
+  }
+
+  Widget _said(SupportTicketController support) {
+    final replies = support.supportReplyList;
+    if (replies == null) {
+      return Center(
+        child: support.couldNotRead
+            ? SingleChildScrollView(
+                child: AuraEmpty(
+                    scene: AuraScene.candleOut,
+                    title: getTranslated('could_not_be_read', context)!,
+                    action: CustomButton(
+                        buttonText: getTranslated('try_again', context),
+                        onTap: _read)),
+              )
+            : const AuraRings(),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: replies.length,
+      reverse: true,
+      itemBuilder: (context, index) {
+        final reply = replies[index];
+        final isMe = _isMine(reply);
+
+        return SupportTicketReplyWidget(
+          message: isMe ? reply.customerMessage : reply.adminMessage,
+          dateTime:
+              DateConverter.shortMomentOf(DateTime.parse(reply.createdAt!)),
+          isMe: isMe,
+          replyModel: reply,
+        );
+      },
+    );
+  }
+
+  bool _isMine(SupportReplyModel reply) =>
+      reply.adminId != '1' || reply.customerMessage != null;
+
+  Widget _composer(SupportTicketController support) {
+    final pictures = support.pickedImageFileStored;
+
+    return TalkComposer(
+      controller: _controller,
+      hint: getTranslated('type_here', context)!,
+      isBusy: support.isLoading,
+      hasMore: pictures.isNotEmpty,
+      onAttach: () => support.pickMultipleImage(false),
+      onSend: () => _send(support),
+      above: [
+        if (pictures.isNotEmpty) ...[
           SizedBox(
-            height: 70,
-            child: Card(
-              color: Theme.of(context).highlightColor,
-              shadowColor: Colors.grey[200],
-              elevation: 2,
-              margin: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(50)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeSmall),
-                child: Row(children: [
-                  Expanded(
-                      child: Padding(
-                    padding: EdgeInsets.only(top: 5),
-                    child: TextField(
-                        controller: _controller,
-                        style: textRegular.copyWith(
-                            fontSize: Dimensions.fontSizeDefault),
-                        keyboardType: TextInputType.multiline,
-                        minLines: 1,
-                        maxLines: 1,
-                        decoration: InputDecoration(
-                            alignLabelWithHint: true,
-                            hintText: getTranslated('type_here', context) ?? 'Type here...',
-                            hintStyle: titilliumRegular.copyWith(
-                                color: Theme.of(context).hintColor,
-                                fontSize: Dimensions.fontSizeDefault),
-                            border: InputBorder.none,
-                            suffixIcon: InkWell(
-                                onTap: () => support.pickMultipleImage(false),
-                                child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Image.asset(Images.attachment))))),
-                  )),
-                  InkWell(
-                    onTap: () {
-                      if (_controller.text.isEmpty &&
-                          support.pickedImageFileStored.isEmpty) {
-                      } else {
-                        // support.sendReply(
-                        //     widget.supportTicketModel.id, _controller.text);
-                        // _controller.text = '';
-                        support
-                            .sendReply(
-                            widget.supportTicketModel.id, _controller.text)
-                            .then((response) {
-                          // امسح النص فقط إذا نجح الإرسال
-                          if (response.statusCode == 200) {
-                            _controller.clear();
-                          }
-                        });
-                      }
-                    },
-                    child: support.isLoading
-                        ? const CircularProgressIndicator()
-                        : Icon(Icons.send,
-                            color: Theme.of(context).primaryColor,
-                            size: Dimensions.iconSizeDefault),
-                  ),
-                ]),
-              ),
+            height: 104,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              itemCount: pictures.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) => TalkPicture(
+                  onRemove: () => support.pickMultipleImage(true, index: index),
+                  child: Image.file(File(pictures[index].path),
+                      fit: BoxFit.cover)),
             ),
           ),
-        ]);
-      }),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: MediaGuidanceWidget(of: 'refund_photo'),
+          ),
+        ],
+      ],
     );
   }
 }

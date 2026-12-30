@@ -1,40 +1,95 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_ask_again.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_products.dart';
+import 'package:syriapharmacy/common/page/aura_skeleton.dart';
+import 'package:syriapharmacy/features/review/controllers/review_controller.dart';
 import 'package:syriapharmacy/features/review/domain/models/review_model.dart';
+import 'package:syriapharmacy/features/review/widgets/guest_book.dart';
+import 'package:syriapharmacy/localization/counted_words.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:syriapharmacy/features/review/widgets/review_widget.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 
-class ReviewScreen extends StatelessWidget {
-  final List<ReviewModel>? reviewList;
+/// All that customers wrote of a product, read in the [GuestBook].
+class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key, this.reviewList});
+
+  /// What is read. Null stands for the reviews of the product whose page lies under this one, which come part by part.
+  final List<ReviewModel>? reviewList;
+
+  @override
+  State<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends State<ReviewScreen> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CustomAppBar(title: getTranslated('reviews', context)),
-        Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            child: Text(
-                '${getTranslated('reviews', context)!}(${reviewList!.length})',
-                style: robotoBold)),
-        Expanded(
-            child: ListView.builder(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          itemCount: reviewList?.length,
-          itemBuilder: (context, index) {
-            return Container(
-                margin:
-                    const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                color: Theme.of(context).highlightColor,
-                child: ReviewWidget(reviewModel: reviewList![index]));
-          },
-        )),
-      ]),
+    final handed = widget.reviewList;
+    final answer = handed == null ? context.watch<ReviewController>() : null;
+    final count = handed?.length ?? answer?.countedReviews ?? 0;
+
+    return AuraPage(
+      title: getTranslated('reviews', context) ?? '',
+      subtitle: count == 0 ? null : countedWords(context, count, 'ratings'),
+      controller: _scroll,
+      slivers: [
+        if (handed != null)
+          _book(handed)
+        else if (answer?.reviewList case final reviews?)
+          _book(reviews, answer: answer)
+        else
+          SliverToBoxAdapter(
+            child: answer!.isLoading
+                ? const AuraSkeleton(count: 3, height: 132)
+                : AuraAskAgain(onAsk: () => answer.getReviewList(1)),
+          ),
+      ],
+    );
+  }
+
+  Widget _book(List<ReviewModel> reviews, {ReviewController? answer}) {
+    if (reviews.isEmpty) {
+      return SliverToBoxAdapter(
+        child: AuraEmpty(
+            scene: AuraScene.star,
+            title: getTranslated('no_rating_and_review_found', context) ?? ''),
+      );
+    }
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(
+          AuraPage.gutter, 6, AuraPage.gutter, 30),
+      sliver: answer == null
+          ? GuestBook(reviews: reviews)
+          : AuraPager(
+              controller: _scroll,
+              onPaginate: (part) async {
+                await answer.getReviewList(part);
+                return answer.currentPage == part;
+              },
+              totalSize: answer.totalReviews,
+              offset: answer.currentPage,
+              sliver: GuestBook(
+                reviews: reviews,
+                given: StarsGiven(
+                  average: double.tryParse(answer.averageRating ?? '') ?? 0,
+                  counts: [
+                    for (var stars = 5; stars > 0; stars--)
+                      answer.getStarCount(stars)
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }

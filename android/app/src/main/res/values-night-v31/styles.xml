@@ -5,10 +5,9 @@
          back to the platform's background colour, which flashed black before the
          brand colour arrived. These three lines are what stop that.
 
-         The icon is the butterfly alone, not the frame ① composition: the system
-         masks this drawable to a circle, so a wordmark beside it would be cut. The
-         full composition follows immediately in windowBackground, and then in the
-         in-app sequence — the mark never changes across the three. -->
+         The system masks this icon to a circle, so the logo stands on it small enough
+         to be whole. It is as large there as in windowBackground, which follows
+         immediately, and in the app's own opening after that. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/launch_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_icon</item>

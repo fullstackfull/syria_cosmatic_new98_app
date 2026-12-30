@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:universal_platform/universal_platform.dart';
 
@@ -12,7 +13,8 @@ class NotificationService {
     if (UniversalPlatform.isWeb) return;
 
     await AwesomeNotifications().initialize(
-      UniversalPlatform.isAndroid ? 'resource://mipmap/launcher_icon' : null,
+      // What stands in the status bar: Android reads only where it is, so it is the shape of the sign.
+      UniversalPlatform.isAndroid ? 'resource://drawable/notification_icon' : null,
       [
         NotificationChannel(
           channelGroupKey: 'health_group',
@@ -120,7 +122,7 @@ class NotificationService {
 
   @pragma('vm:entry-point')
   static Future<void> onActionReceivedMethod(ReceivedAction receivedAction) async {
-    debugPrint('Notification tapped: ${receivedAction.payload}');
+    if (kDebugMode) debugPrint('Notification tapped');
   }
 
   Future<void> scheduleMedicationReminder({

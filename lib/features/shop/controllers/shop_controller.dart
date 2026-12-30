@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:syriapharmacy/common/enums/data_source_enum.dart';
+import 'package:syriapharmacy/common/narrowing/narrowing.dart';
 import 'package:syriapharmacy/data/local/cache_response.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
@@ -10,29 +11,35 @@ import 'package:syriapharmacy/features/shop/domain/models/more_store_model.dart'
 import 'package:syriapharmacy/features/shop/domain/models/seller_info_model.dart';
 import 'package:syriapharmacy/features/shop/domain/models/seller_model.dart';
 import 'package:syriapharmacy/features/shop/domain/services/shop_service_interface.dart';
+import 'package:syriapharmacy/features/storefront/storefront_change_notifier.dart';
+import 'package:syriapharmacy/features/storefront/storefront_scope.dart';
 import 'package:syriapharmacy/helper/api_checker.dart';
 import 'package:syriapharmacy/helper/data_sync_helper.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 
-class ShopController extends ChangeNotifier {
+class ShopController extends ChangeNotifier with StorefrontChangeAware {
   final ShopServiceInterface? shopServiceInterface;
-  ShopController({required this.shopServiceInterface});
 
-  String? _searchText;
-  String? get searchText => _searchText;
+  /// The database a shop's clearance products are kept in: the app's one, unless a test hands in another.
+  final AppDatabase? localDatabase;
+
+  ShopController({
+    required this.shopServiceInterface,
+    this.localDatabase,
+    StorefrontChangeNotifier? storefrontChangeNotifier,
+  }) {
+    followStorefrontChanges(storefrontChangeNotifier);
+  }
+
+  AppDatabase get _database => localDatabase ?? database;
+
+  /// The address of the shop whose lists are held now, here and by the controllers of its products, departments, brands and coupons.
+  String? openShop;
 
   String? shopName;
   void setShopName(String? name, {bool notify = true}) {
     shopName = name;
-    if (notify) {
-      notifyListeners();
-    }
-  }
-
-  int shopMenuIndex = 0;
-  void setMenuItemIndex(int index, {bool notify = true}) {
-    shopMenuIndex = index;
     if (notify) {
       notifyListeners();
     }
@@ -121,12 +128,16 @@ class ShopController extends ChangeNotifier {
         },
       );
     } else {
+      final String? storefront = StorefrontScope.current;
       final ApiResponseModel apiResponse = await shopServiceInterface!
           .getSellerList(
               type: 'top',
               limit: 10,
               offset: offset,
               source: DataSourceEnum.client);
+
+      // A page of the shops of the storefront the customer has left is not added to the ones of the storefront they are on.
+      if (!StorefrontScope.isCurrent(storefront)) return;
 
       if (apiResponse.response?.statusCode == 200) {
         final SellerModel parseSellerModel =
@@ -172,12 +183,16 @@ class ShopController extends ChangeNotifier {
         },
       );
     } else {
+      final String? storefront = StorefrontScope.current;
       final ApiResponseModel apiResponse = await shopServiceInterface!
           .getSellerList(
               type: type,
               limit: 10,
               offset: offset,
               source: DataSourceEnum.client);
+
+      // A page of the shops of the storefront the customer has left is not added to the ones of the storefront they are on.
+      if (!StorefrontScope.isCurrent(storefront)) return;
 
       if (apiResponse.response?.statusCode == 200) {
         final SellerModel parseSellerModel =
@@ -224,12 +239,16 @@ class ShopController extends ChangeNotifier {
         },
       );
     } else {
+      final String? storefront = StorefrontScope.current;
       final ApiResponseModel apiResponse = await shopServiceInterface!
           .getSellerList(
               type: 'all',
               limit: 100,
               offset: offset,
               source: DataSourceEnum.client);
+
+      // A page of the shops of the storefront the customer has left is not added to the ones of the storefront they are on.
+      if (!StorefrontScope.isCurrent(storefront)) return;
 
       if (apiResponse.response?.statusCode == 200) {
         final SellerModel parseSellerModel =
@@ -250,8 +269,13 @@ class ShopController extends ChangeNotifier {
   Future<void> getClearanceShopProductList(
       String type, String offset, String slug,
       {bool reload = false}) async {
-    var localData = await database.getCacheResponseById(
+    // A shop's clearance products are read and kept for the storefront the customer is on now; if they choose another while an answer is
+    // on its way, that answer is neither shown nor kept.
+    final String? storefront = StorefrontScope.current;
+
+    var localData = await _database.getCacheResponseById(
         "${AppConstants.clearanceShopProductUri}$slug/products?guest_id=1&limit=10&offset=$offset&offer_type=$type");
+    if (!StorefrontScope.isCurrent(storefront)) return;
 
     if (localData != null) {
       clearanceProductModel =
@@ -261,6 +285,7 @@ class ShopController extends ChangeNotifier {
 
     ApiResponseModel apiResponse = await shopServiceInterface!
         .getClearanceShopProductList(type, offset, slug);
+    if (!StorefrontScope.isCurrent(storefront)) return;
 
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
@@ -279,7 +304,7 @@ class ShopController extends ChangeNotifier {
       }
 
       if (localData != null) {
-        await database.updateCacheResponse(
+        await _database.updateCacheResponse(
             "${AppConstants.clearanceShopProductUri}$slug/products?guest_id=1&limit=10&offset=$offset&offer_type=$type",
             CacheResponseCompanion(
               endPoint: Value(
@@ -288,7 +313,7 @@ class ShopController extends ChangeNotifier {
               response: Value(jsonEncode(apiResponse.response!.data)),
             ));
       } else {
-        await database.insertCacheResponse(
+        await _database.insertCacheResponse(
           CacheResponseCompanion(
             endPoint: Value(
                 "${AppConstants.clearanceShopProductUri}$slug/products?guest_id=1&limit=10&offset=$offset&offer_type=$type"),
@@ -305,90 +330,60 @@ class ShopController extends ChangeNotifier {
     clearanceProductModel = null;
   }
 
-  ProductModel? clearanceSearchProductModel;
-  bool isSearchLoading = false;
-  bool isSearchActive = false;
-  bool isFilterActive = false;
-  Future<ApiResponseModel> getClearanceSearchProduct(
-      String sellerId, int offset, String productId,
-      {bool reload = true,
-      String search = '',
-      String? categoryIds = '[]',
-      String? brandIds = '[]',
-      String? authorIds = '[]',
-      String? publishingIds = '[]',
-      String? productType = 'all',
-      String? offerType = 'clearance_sale',
-      bool fromPaginantion = false}) async {
-    !fromPaginantion ? isSearchLoading = true : null;
+  /// The customer is on another storefront: the shops, the products a shop's page showed and the shop's own info belong to the one they
+  /// left. The lists the home showed are loaded again, and only those; what belongs to one shop is dropped and loads when its screen is
+  /// opened again.
+  @override
+  Future<void> onStorefrontChanged(StorefrontChange change) async {
+    final bool hadMoreStores = moreStoreList.isNotEmpty;
+    final bool hadTopSellers = topSellerModel != null;
+    final bool hadAllSellers = allSellerModel != null;
+    final bool hadFilteredSellers = filteredSellerModel != null;
+
+    moreStoreList = [];
+    isLoading = false;
+    topSellerModel = null;
+    allSellerModel = null;
+    filteredSellerModel = null;
+    clearanceProductModel = null;
+    sellerInfoModel = null;
+    sellerInfoModelProductDetails = null;
     notifyListeners();
 
-    // if(reload) {
-    //   sellerProduct = null;
-    // }
+    await Future.wait(<Future<void>>[
+      if (hadMoreStores) getMoreStore(),
+      if (hadTopSellers) getTopSellerList(offset: 1, isUpdate: false),
+      if (hadAllSellers) getAllSellerList(offset: 1, isUpdate: false),
+      if (hadFilteredSellers)
+        getFilteredSellerList(type: sellerType, offset: 1, isUpdate: false),
+    ]);
+  }
 
-    ApiResponseModel apiResponse = await shopServiceInterface!
-        .getClearanceSearchProduct(sellerId, offset.toString(), productId,
-            categoryIds: categoryIds,
-            brandIds: brandIds,
-            search: search,
-            authorIds: authorIds,
-            publishingIds: publishingIds,
-            productType: productType,
-            offerType: offerType);
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      if (offset == 1) {
-        clearanceSearchProductModel = null;
-        clearanceSearchProductModel =
-            ProductModel.fromJson(apiResponse.response!.data);
-      } else {
-        clearanceSearchProductModel?.products?.addAll(
-            ProductModel.fromJson(apiResponse.response!.data).products!);
-        clearanceSearchProductModel?.offset =
-            (ProductModel.fromJson(apiResponse.response!.data).offset!);
-        clearanceSearchProductModel?.totalSize =
-            ProductModel.fromJson(apiResponse.response!.data).totalSize;
-      }
-    } else {
-      ApiChecker.checkApi(apiResponse);
+  /// The products one shop clears that answer to [words] and to [narrowing], one part of the list at a time. Null where it does not answer.
+  Future<ProductModel?> clearedProductsOf(String slug,
+      {required String words,
+      required Narrowing narrowing,
+      required int offset}) async {
+    final ApiResponseModel answer = await shopServiceInterface!
+        .getClearanceSearchProduct(slug, '$offset', '',
+            search: words,
+            categoryIds: narrowing.askedCategories,
+            brandIds: narrowing.askedBrands,
+            authorIds: narrowing.askedAuthors,
+            publishingIds: narrowing.askedHouses,
+            productType: narrowing.kind.asked,
+            offerType: 'clearance_sale');
+    if (answer.response?.statusCode != 200) {
+      ApiChecker.checkApi(answer);
+      return null;
     }
 
-    isSearchLoading = false;
-
-    notifyListeners();
-    return apiResponse;
-  }
-
-  int? _clearanceSaleProductSelectedIndex;
-  int? get clearanceSaleProductSelectedIndex =>
-      _clearanceSaleProductSelectedIndex;
-
-  void changeSelectedIndex(int selectedIndex) {
-    _clearanceSaleProductSelectedIndex = selectedIndex;
-    notifyListeners();
-  }
-
-  void setSearchText(String? value, {bool isUpdate = true}) {
-    _searchText = value;
-  }
-
-  void toggleSearchActive() {
-    isSearchActive = !isSearchActive;
-    notifyListeners();
-  }
-
-  void disableSearch({bool isUpdate = true}) {
-    isSearchActive = false;
-    isSearchLoading = false;
-    isFilterActive = false;
-    if (isUpdate) {
-      notifyListeners();
-    }
+    return ProductModel.fromJson(answer.response!.data);
   }
 
   void nullShopInfoModel({bool isUpdate = true}) {
     sellerInfoModel = null;
+    openShop = null;
     if (isUpdate) {
       notifyListeners();
     }

@@ -1,130 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/helper/color_helper.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:provider/provider.dart';
 
+/// How it goes, one step under the other, each behind its large number.
 class ReferHintView extends StatelessWidget {
-  final List<String> hintList;
   const ReferHintView({super.key, required this.hintList});
+
+  final List<String> hintList;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: const BorderRadius.only(
-                topRight: Radius.circular(20), topLeft: Radius.circular(20))),
-        child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-              border: Border(
-                top: BorderSide(
-                    color:
-                        Theme.of(context).primaryColor.withValues(alpha: 0.2),
-                    width: 2),
-                left: BorderSide(
-                    color:
-                        Theme.of(context).primaryColor.withValues(alpha: 0.2),
-                    width: 2),
-                right: BorderSide(
-                    color:
-                        Theme.of(context).primaryColor.withValues(alpha: 0.2),
-                    width: 2),
-                //color: Theme.of(context).primaryColor.withValues(alpha:0.2), width: 2
-              ),
-              borderRadius: const BorderRadius.only(
-                  topRight: Radius.circular(20), topLeft: Radius.circular(20))),
-          child: Column(
-            children: [
-              Container(
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(15)),
-                  height: Dimensions.paddingSizeExtraSmall,
-                  width: 30),
-              const SizedBox(
-                height: Dimensions.paddingSizeDefault,
-              ),
-              Row(
-                children: [
-                  Image.asset(
-                    Images.iMark,
-                    height: Dimensions.paddingSizeLarge,
-                  ),
-                  const SizedBox(
-                    width: Dimensions.paddingSizeSmall,
-                  ),
-                  Text(
-                    '${getTranslated('how_it_works', context)}',
-                    style: textRegular.copyWith(
-                        fontSize: Dimensions.fontSizeLarge,
-                        color: Theme.of(context).textTheme.bodyLarge!.color),
-                  )
-                ],
-              ),
-              const SizedBox(
-                height: Dimensions.paddingSizeSmall,
-              ),
-              Column(
-                children: hintList
-                    .map(
-                      (hint) => Row(
-                        children: [
-                          Container(
-                              margin: const EdgeInsets.all(
-                                  Dimensions.paddingSizeExtraSmall),
-                              padding: const EdgeInsets.all(
-                                  Dimensions.paddingSizeDefault),
-                              decoration: BoxDecoration(
-                                  color: Provider.of<ThemeController>(context)
-                                          .darkTheme
-                                      ? ColorHelper.darken(
-                                          Theme.of(context)
-                                              .colorScheme
-                                              .onPrimary,
-                                          1)
-                                      : Theme.of(context).colorScheme.onPrimary,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                        color: Theme.of(context)
-                                            .textTheme
-                                            .bodyLarge!
-                                            .color!
-                                            .withValues(alpha: 0.10),
-                                        blurRadius: 6,
-                                        offset: const Offset(0, 3))
-                                  ]),
-                              child: Text('${hintList.indexOf(hint) + 1}',
-                                  style: robotoBold.copyWith(
-                                    fontSize: Dimensions.fontSizeLarge,
-                                  ))),
-                          const SizedBox(
-                            width: Dimensions.paddingSizeSmall,
-                          ),
-                          Flexible(
-                              child: Text(hint,
-                                  style: textRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeLarge,
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.color))),
-                        ],
-                      ),
-                    )
-                    .toList(),
-              )
-            ],
-          ),
+    final look = AuraLook.of(context);
+
+    return Column(children: [
+      AuraHeading(getTranslated('how_it_works', context)!,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4)),
+      for (final (index, hint) in hintList.indexed)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(children: [
+            SizedBox(
+              width: 58,
+              child: Text('${index + 1}',
+                  style: look.figure(54, color: look.garden.sandText)),
+            ),
+            Expanded(
+              child: Text(hint,
+                  style: textMedium.copyWith(
+                      fontSize: 16, height: 1.5, color: look.palette.text)),
+            ),
+          ]),
         ),
-      ),
-    );
+    ]);
   }
 }

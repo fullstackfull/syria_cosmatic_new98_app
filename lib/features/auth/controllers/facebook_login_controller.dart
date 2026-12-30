@@ -52,7 +52,7 @@ class FacebookLoginController with ChangeNotifier {
     if (result.status == LoginStatus.success) {
       final accessToken = result.accessToken!;
 
-      debugPrint('Access Token Type: ${accessToken.type}');
+      if (kDebugMode) debugPrint('Access Token Type: ${accessToken.type}');
 
       // The AccessTokenType check handles the different tokens returned by the Facebook SDK
       // (Limited on iOS when ATT is denied, Classic otherwise)
@@ -63,7 +63,7 @@ class FacebookLoginController with ChangeNotifier {
       } else {
         // This is a limited token (usually iOS/ATT denied). Graph API calls will fail.
         loginStatusMessage = 'Login Success (Limited Token). Cannot use for Graph API requests.';
-        debugPrint('Limited Token: Graph API calls for additional data (like getUserData) will fail.');
+        if (kDebugMode) debugPrint('Limited Token: Graph API calls for additional data (like getUserData) will fail.');
       }
 
     } else if (result.status == LoginStatus.cancelled) {
@@ -76,4 +76,3 @@ class FacebookLoginController with ChangeNotifier {
     notifyListeners();
   }
 }
-

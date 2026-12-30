@@ -10,6 +10,48 @@ import 'package:syriapharmacy/features/dynamic_theme/domain/models/theme_schema.
 import 'package:syriapharmacy/features/dynamic_theme/engine/section_renderer_registry.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/theme_engine.dart';
 import 'package:syriapharmacy/features/dynamic_theme/engine/theme_style.dart';
+import 'package:syriapharmacy/features/dynamic_theme/renderers/banner_section_renderer.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/first_products.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/product_signs.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/section_stage.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/theme_draft_notice.dart';
+import 'package:syriapharmacy/features/home/widgets/aura_home_header.dart';
+import 'package:syriapharmacy/theme/experience/aura_lead.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_reveal.dart';
+import 'package:syriapharmacy/utill/dimensions.dart';
+
+/// The part of a home page that leads it: its picture lies behind the header of the page.
+class HomeLead {
+  const HomeLead._(this._place, this.look);
+
+  /// How many sections are drawn on it, above it.
+  final int _place;
+
+  /// What the header stands over while it is open.
+  final AuraLook look;
+
+  /// The strips of words that lie on the picture where they stand before it.
+  static const _strips = {'announcement_bar', 'ticker'};
+
+  /// The part that leads [theme]'s home in the look of [page], or null where none reaches up there.
+  static HomeLead? of(AuraLook page, DynamicThemeController theme) {
+    final shown = _shownBy(theme);
+    final place = shown.indexWhere((part) => !_strips.contains(part.type));
+    if (place < 0) return null;
+
+    final look = BannerSectionRenderer.leadingLook(page, shown[place]);
+    return look == null ? null : HomeLead._(place, look);
+  }
+
+  static List<ThemeSectionSchema> _shownBy(DynamicThemeController theme) => [
+        ...theme.headerSections,
+        ...theme.sections,
+      ]
+          .where((section) =>
+              !section.floats && section.type != ProductSigns.type)
+          .toList(growable: false);
+}
 
 /// The published home content, embedded INSIDE the app's own home screen.
 ///
@@ -29,11 +71,17 @@ class DynamicHomeSections extends StatefulWidget {
 }
 
 class _DynamicHomeSectionsState extends State<DynamicHomeSections> {
+  /// How high an announcement of one line is.
+  static const double _announcement = 54;
+
+  /// How far the first products stand on the foot of the picture that leads the page.
+  static const double _counter = 50;
+
   /// The experiment tag each anchored section carries, so its impression reports the variant.
   final Map<String, String> _experimentTags = {};
 
   GlobalKey? _registerAnchor(ThemeSectionSchema section) {
-    final entity = _entityFor(section);
+    final entity = section.countedAs;
     if (entity == null) return null;
 
     final tag = section.experimentTag;
@@ -44,16 +92,6 @@ class _DynamicHomeSectionsState extends State<DynamicHomeSections> {
     }
 
     return _anchors.putIfAbsent(entity, GlobalKey.new);
-  }
-
-  /// What this section's impression reports as: a stored section's row id, or a campaign
-  /// overlay's `campaign-{id}` — the one non-numeric identity the shop's ingest accepts. A
-  /// section with neither has no identity to count.
-  static String? _entityFor(ThemeSectionSchema section) {
-    if (section.id > 0) return '${section.id}';
-
-    final match = RegExp(r'^campaign-(\d+)').firstMatch(section.uuid);
-    return match == null ? null : 'campaign-${match.group(1)}';
   }
 
   /// One key per section id, so the impression check can ask where each one actually is.
@@ -142,6 +180,15 @@ class _DynamicHomeSectionsState extends State<DynamicHomeSections> {
     }
   }
 
+  /// A section comes into place as the scroll brings it on screen, the way the theme lets things
+  /// come in. One that asks for a way of its own brings its own parts in.
+  static Widget _comingIn(ThemeSectionSchema section, {required Widget child}) {
+    final key = ValueKey(section.uuid);
+    return arrivalOf(section.settings) == null
+        ? AuraReveal(key: key, child: child)
+        : KeyedSubtree(key: key, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<DynamicThemeController>(
@@ -149,25 +196,57 @@ class _DynamicHomeSectionsState extends State<DynamicHomeSections> {
         if (!controller.hasPublishedTheme) return const SizedBox.shrink();
 
         final registry = context.read<SectionRendererRegistry>();
+        final shown = HomeLead._shownBy(controller);
+        final lead = HomeLead.of(AuraLook.of(context), controller);
+        final first = lead?._place ?? 0;
+        Widget part(ThemeSectionSchema section) => _comingIn(
+              section,
+              child: SectionBoundary(
+                // The anchor the impression check measures. Kept out here rather than inside the
+                // boundary so one map holds every section's position and one pass reads them.
+                anchor: _registerAnchor(section),
+                section: section,
+                registry: registry,
+              ),
+            );
+        // Nothing is added to the page unless the server answered a draft, which it does only for
+        // a request that carried a signed preview token (J-V1): for every shopper, on every build,
+        // this list is the one it has always been.
+        final before = [
+          if (controller.isShowingADraft)
+            const ThemeDraftNotice(
+                margin: EdgeInsets.all(Dimensions.paddingSizeSmall)),
+          ...shown.take(first).map(part),
+        ];
+        Widget led(double foot) => AuraLead(
+              behind: AuraHomeHeader.heightOf(context),
+              covered: AuraHomeHeader.heightOf(context) +
+                  _announcement * before.length,
+              look: lead!.look,
+              foot: foot,
+              before: before.isEmpty
+                  ? null
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: before,
+                    ),
+              child: part(shown[first]),
+            );
+        final follow = shown.skip(lead == null ? 0 : first + 1).toList();
+        final sold = lead == null ? null : FirstProducts.of(follow);
 
         return ThemeStyle(
-          tokens: controller.tokens,
           fallback: Theme.of(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final section in [
-                ...controller.headerSections,
-                ...controller.sections,
-              ])
-                SectionBoundary(
-                  key: ValueKey(section.uuid),
-                  // The anchor the impression check measures. Kept out here rather than inside the
-                  // boundary so one map holds every section's position and one pass reads them.
-                  anchor: _registerAnchor(section),
-                  section: section,
-                  registry: registry,
-                ),
+              if (lead == null)
+                ...before
+              else if (sold == null)
+                led(0)
+              else
+                FirstProducts(section: sold, overlap: _counter, lead: led),
+              ...follow.map(part),
             ],
           ),
         );
@@ -188,6 +267,10 @@ class SectionBoundary extends StatelessWidget {
     this.anchor,
   });
 
+  /// Whether [context] is drawn inside a section of the theme, and not on a screen of the app's own.
+  static bool isAround(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<SectionBoundary>() != null;
+
   final ThemeSectionSchema section;
   final SectionRendererRegistry registry;
 
@@ -203,7 +286,11 @@ class SectionBoundary extends StatelessWidget {
     // subtree to nothing; debug builds keep Flutter's red screen so developers see the error).
     // A builder swapped here and restored in a finally never covered them: descendants build
     // later in the frame, after the restore.
-    final rendered = registry.render(context, section) ?? const SizedBox.shrink();
+    final rendered = SectionStage(
+      section: section,
+      builder: (context, section) =>
+          registry.render(context, section) ?? const SizedBox.shrink(),
+    );
 
     // The anchor wraps rather than replaces: a KeyedSubtree adds no box and no layout, so a
     // section measures exactly what it drew.

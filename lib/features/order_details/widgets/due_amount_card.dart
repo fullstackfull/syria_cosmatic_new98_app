@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/common/basewidget/aura_button.dart';
+import 'package:syriapharmacy/common/page/aura_figures.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
 
+/// What is still open since the shop changed an order. What the customer has to pay is the lamp of the page, with its button; what comes
+/// back to them is only told.
 class AmountDueCard extends StatelessWidget {
   final String price;
   final String title;
@@ -22,76 +27,35 @@ class AmountDueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-                color: Theme.of(context).hintColor.withValues(alpha: 0.2),
-                spreadRadius: 1.5,
-                blurRadius: 3)
-          ],
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+    final look = AuraLook.of(context);
+    final isToBePaid = showButton!;
+    final ink = isToBePaid ? look.garden.lampCardInk : look.palette.text;
+
+    return AuraPane(
+      kind: isToBePaid ? PaneKind.lamp : PaneKind.pane,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: tajawalHeavy.copyWith(fontSize: 16, color: ink)),
+        const SizedBox(height: 2),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: AuraMoney(price, size: 38, color: ink, smallColor: ink),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: robotoBold.copyWith(
-                color: Theme.of(context).colorScheme.error,
-                fontSize: Dimensions.fontSizeLarge,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Text(
-              price,
-              style: robotoBold.copyWith(
-                fontSize: Dimensions.fontSizeOverLarge,
-                color: Theme.of(context).textTheme.bodyLarge?.color,
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: titleRegular.copyWith(
-                color: Theme.of(context).textTheme.headlineLarge?.color,
-                fontSize: Dimensions.fontSizeDefault,
-              ),
-            ),
-            if (showButton!)
-              const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-            if (showButton!)
-              InkWell(
-                onTap: () => onTap!(),
-                child: Container(
-                  height: Dimensions.paddingSizeButton,
-                  width: 150,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeLarge),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
-                    borderRadius:
-                        BorderRadius.circular(Dimensions.radiusDefault),
-                  ),
-                  child: Center(
-                    child: Text(
-                      buttonText!,
-                      style: titilliumBold.copyWith(
-                        color: Colors.white,
-                        fontSize: Dimensions.fontSizeLarge,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+        const SizedBox(height: 4),
+        Text(description,
+            style:
+                textRegular.copyWith(fontSize: 14, height: 1.55, color: ink)),
+        if (isToBePaid) ...[
+          const SizedBox(height: 16),
+          AuraButton(
+              look: look,
+              label: buttonText!,
+              color: look.garden.lampCardInk,
+              textColor: look.night.garden.sandBright,
+              onTap: () => onTap!()),
+        ],
+      ]),
     );
   }
 }

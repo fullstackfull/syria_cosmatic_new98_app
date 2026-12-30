@@ -4,23 +4,30 @@ class ErrorResponse {
   ErrorResponse({this.errors});
 
   ErrorResponse.fromJson(Map<String, dynamic> json) {
-    // if (json['errors'] != null) {
-    //   errors = <Errors>[];
-    //   json['errors'].forEach((v) {
-    //     errors!.add(Errors.fromJson(v));
-    //   });
-    // }
-    final dynamic raw = json['errors'];
-    if (raw is List) {
-      errors = <Errors>[];
-      for (final dynamic v in raw) {
-        if (v is Map<String, dynamic>) {
-          errors!.add(Errors.fromJson(v));
-        }
-      }
+    // The server writes its refusals as a list, as one refusal alone, as an empty map, or by the field each of them is about.
+    final Object? refusals = json['errors'];
+    if (refusals == null) return;
+    if (refusals is Map && refusals.values.every((said) => said is List)) {
+      errors = <Errors>[
+        for (final MapEntry(key: field, value: said) in refusals.entries)
+          Errors(code: '$field', message: (said as List).firstOrNull?.toString())
+      ];
+      return;
     }
+    errors = <Errors>[
+      for (final refusal in refusals is List ? refusals : [refusals])
+        if (refusal is Map && refusal.isNotEmpty)
+          Errors.fromJson(Map<String, dynamic>.from(refusal))
+    ];
   }
 
+  /// The first reason the shop gave, for whoever shows an error as it came. Empty where it gave none.
+  @override
+  String toString() =>
+      errors
+          ?.map((refusal) => refusal.message?.trim() ?? '')
+          .firstWhere((reason) => reason.isNotEmpty, orElse: () => '') ??
+      '';
 }
 
 class Errors {
@@ -31,7 +38,6 @@ class Errors {
 
   Errors.fromJson(Map<String, dynamic> json) {
     code = json['code']?.toString();
-    // message = json['message'];
     message = json['message']?.toString();
   }
 

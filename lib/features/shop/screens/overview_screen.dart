@@ -1,213 +1,145 @@
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/features/clearance_sale/widgets/clearance_sale_shop_list_widget.dart';
-import 'package:syriapharmacy/features/product/controllers/seller_product_controller.dart';
-import 'package:syriapharmacy/features/shop/domain/models/shop_navigation_model.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/features/coupon/controllers/coupon_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/common/basewidget/title_row_widget.dart';
-import 'package:syriapharmacy/features/shop/widgets/shop_category_rail.dart';
-import 'package:syriapharmacy/features/shop/widgets/shop_coupon_item_widget.dart';
-import 'package:syriapharmacy/features/shop/widgets/shop_featured_product_list_view.dart';
-import 'package:syriapharmacy/features/shop/widgets/shop_recommanded_product_list.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:syriapharmacy/common/basewidget/product_shimmer_widget.dart';
+import 'package:syriapharmacy/common/basewidget/product_widget.dart';
+import 'package:syriapharmacy/common/page/aura_if_reached.dart';
+import 'package:syriapharmacy/common/page/aura_parts.dart';
+import 'package:syriapharmacy/common/page/aura_products.dart';
+import 'package:syriapharmacy/features/clearance_sale/widgets/tagged_shelf.dart';
+import 'package:syriapharmacy/features/coupon/controllers/coupon_controller.dart';
+import 'package:syriapharmacy/features/coupon/domain/models/coupon_item_model.dart';
+import 'package:syriapharmacy/features/product/controllers/seller_product_controller.dart';
+import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
+import 'package:syriapharmacy/features/product/widgets/ranked_products.dart';
+import 'package:syriapharmacy/features/shop/controllers/shop_controller.dart';
+import 'package:syriapharmacy/features/shop/domain/models/shop_navigation_model.dart';
+import 'package:syriapharmacy/features/shop/widgets/shop_coupon_item_widget.dart';
+import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
 
-class ShopOverviewScreen extends StatefulWidget {
+/// What a shop puts forward: its coupons, its aisles, what it clears, what sells best in it, and the products it chose itself. It is one part
+/// of the shop's page, and scrolls with it.
+class ShopOverviewScreen extends StatelessWidget {
   final String slug;
   final ScrollController scrollController;
   final SellerNavigationModel? sellerNavigationModel;
 
-  /// Move the store page to its products tab — the aisles narrow the listing,
-  /// the page owns which tab is showing. Null where this screen is opened on
-  /// its own, without a products tab to send anyone to: the category rail has
-  /// no destination there, so it is not drawn.
-  final VoidCallback? onBrowseProducts;
+  /// The ways into its departments. They lead to the list of the shop's products, so there are none where the overview is opened by itself.
+  final Widget? aisles;
 
   const ShopOverviewScreen(
       {super.key,
       required this.slug,
       required this.scrollController,
-      this.onBrowseProducts,
+      this.aisles,
       this.sellerNavigationModel});
 
-  @override
-  State<ShopOverviewScreen> createState() => _ShopOverviewScreenState();
-}
+  static const String _place = 'overview-of-a-shop';
 
-class _ShopOverviewScreenState extends State<ShopOverviewScreen> {
+  Widget _card(Product product) => ProductWidget(
+      productModel: product,
+      productNameLine: 2,
+      sellerNavigationModel: sellerNavigationModel);
+
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.sizeOf(context);
+    final coupons =
+        context.watch<CouponController>().couponItemModel?.coupons ?? const [];
+    final cleared =
+        context.watch<ShopController>().clearanceProductModel?.products ??
+            const <Product>[];
+    final chosen = context.watch<SellerProductController>();
+    final best = chosen.productModel?.products ?? const <Product>[];
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Consumer<CouponController>(builder: (context, couponController, _) {
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            couponController.couponItemModel != null
-                ? (couponController.couponItemModel!.coupons != null &&
-                        couponController.couponItemModel!.coupons!.isNotEmpty)
-                    ? Stack(children: [
-                        CarouselSlider.builder(
-                          options: CarouselOptions(
-                              viewportFraction: 1,
-                              aspectRatio: 16 / (size.width > 380 ? 7 : 7.5),
-                              autoPlay: couponController
-                                          .couponItemModel!.coupons!.length >
-                                      1
-                                  ? true
-                                  : false,
-                              scrollPhysics: couponController
-                                          .couponItemModel!.coupons!.length >
-                                      1
-                                  ? const BouncingScrollPhysics()
-                                  : const NeverScrollableScrollPhysics(),
-                              enlargeCenterPage: true,
-                              disableCenter: true,
-                              onPageChanged: (index, reason) {
-                                couponController.setCurrentIndex(index);
-                              }),
-                          itemCount:
-                              couponController.couponItemModel!.coupons!.length,
-                          itemBuilder: (context, index, _) => ShopCouponItem(
-                              coupons: couponController
-                                  .couponItemModel!.coupons![index]),
-                        ),
-                        Positioned.fill(
-                            child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: Dimensions.paddingSizeDefault,
-                          ),
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Consumer<CouponController>(
-                                builder: (context, couponController, _) {
-                              return Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: couponController
-                                      .couponItemModel!.coupons!
-                                      .map((banner) {
-                                    int index = couponController
-                                        .couponItemModel!.coupons!
-                                        .indexOf(banner);
-                                    return TabPageSelectorIndicator(
-                                        backgroundColor: index ==
-                                                couponController
-                                                    .couponCurrentIndex
-                                            ? Theme.of(context).primaryColor
-                                            : Theme.of(context)
-                                                .primaryColor
-                                                .withValues(alpha: .25),
-                                        borderColor: index ==
-                                                couponController
-                                                    .couponCurrentIndex
-                                            ? Theme.of(context).primaryColor
-                                            : Theme.of(context)
-                                                .primaryColor
-                                                .withValues(alpha: .25),
-                                        size: 5);
-                                  }).toList());
-                            }),
-                          ),
-                        )),
-                        Positioned.fill(
-                            child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: Dimensions.paddingSizeThirtyFive,
-                              vertical: Dimensions.paddingSizeDefault),
-                          child: Align(
-                            alignment: Alignment.bottomRight,
-                            child:
-                                Row(mainAxisSize: MainAxisSize.min, children: [
-                              Text(
-                                '${couponController.couponCurrentIndex + 1}',
-                                style: textMedium.copyWith(
-                                    color: Theme.of(context).primaryColor,
-                                    fontSize: Dimensions.fontSizeExtraSmall),
-                              ),
-                              Text(
-                                '/${couponController.couponItemModel!.coupons!.length}',
-                                style: textRegular.copyWith(
-                                    color: Theme.of(context).hintColor,
-                                    fontSize: Dimensions.fontSizeExtraSmall),
-                              ),
-                            ]),
-                          ),
-                        )),
-                      ])
-                    : const SizedBox.shrink()
-                : Shimmer.fromColors(
-                    baseColor: Colors.grey[300]!,
-                    highlightColor: Colors.grey[100]!,
-                    enabled: couponController.couponItemModel?.coupons == null,
-                    child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondaryContainer))),
-            if (widget.onBrowseProducts != null)
-              ShopCategoryRail(
-                  slug: widget.slug, onBrowse: widget.onBrowseProducts!),
-            ClearanceShopListWidget(
-                slug: widget.slug.toString(),
-                isHomeScreen: false,
-                sellerNavigationModel: widget.sellerNavigationModel),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Consumer<SellerProductController>(
-                builder: (context, productController, _) {
-              return TitleRowWidget(
-                  title: productController.sellerWiseFeaturedProduct != null
-                      ? (productController
-                                      .sellerWiseFeaturedProduct!.products !=
-                                  null &&
-                              productController.sellerWiseFeaturedProduct!
-                                  .products!.isNotEmpty)
-                          ? getTranslated('featured_products', context)
-                          : getTranslated('recommanded_products', context)
-                      : '');
-            }),
-            Consumer<SellerProductController>(
-                builder: (context, productController, _) {
-              return Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      Dimensions.paddingSizeSmall,
-                      Dimensions.paddingSizeDefault,
-                      Dimensions.paddingSizeSmall,
-                      0),
-                  child: ShopFeaturedProductViewList(
-                      scrollController: widget.scrollController,
-                      slug: widget.slug,
-                      sellerNavigationModel: widget.sellerNavigationModel));
-            }),
-            Consumer<SellerProductController>(
-                builder: (context, productController, _) {
-              return (productController.sellerWiseFeaturedProduct != null &&
-                      productController.sellerWiseFeaturedProduct!.products !=
-                          null &&
-                      productController
-                          .sellerWiseFeaturedProduct!.products!.isEmpty)
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          Dimensions.paddingSizeSmall,
-                          Dimensions.paddingSizeDefault,
-                          Dimensions.paddingSizeSmall,
-                          0),
-                      child: ShopRecommandedProductViewList(
-                          scrollController: widget.scrollController,
-                          sellerNavigationModel: widget.sellerNavigationModel,
-                          slug: widget.slug),
-                    )
-                  : const SizedBox();
-            })
-          ]);
-        }),
+    return SliverMainAxisGroup(slivers: [
+      if (coupons.isNotEmpty)
+        SliverToBoxAdapter(child: _Coupons(coupons: coupons)),
+      if (aisles case final aisles?) SliverToBoxAdapter(child: aisles),
+      if (cleared.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: AuraHeading(
+            getTranslated('clearance_sale_banner', context)!,
+            trailing: AuraAll(
+                onTap: () =>
+                    RouterHelper.getClearanceSaleShopProductScreenRoute(
+                        slug: slug)),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: TaggedShelf(
+              products: cleared, place: _place, seller: sellerNavigationModel),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 26)),
       ],
+      if (best.isNotEmpty) ...[
+        SliverToBoxAdapter(
+            child: AuraHeading(getTranslated('best_selling', context)!)),
+        SliverToBoxAdapter(
+          child: RankedProducts(
+              products: best, place: _place, seller: sellerNavigationModel),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 26)),
+      ],
+      ..._chosen(context, chosen),
+    ]);
+  }
+
+  /// What the shop put forward itself or, where it chose nothing, what is recommended of it.
+  List<Widget> _chosen(BuildContext context, SellerProductController chosen) {
+    final featured = chosen.sellerWiseFeaturedProduct;
+    final hasNone = featured != null && (featured.products?.isEmpty ?? true);
+    final shown = hasNone ? chosen.sellerWiseRecommendedProduct : featured;
+    if (shown == null) {
+      return const [
+        SliverToBoxAdapter(child: AuraIfReached(child: ProductShimmer()))
+      ];
+    }
+    if (shown.products?.isEmpty ?? true) return const [];
+
+    return [
+      SliverToBoxAdapter(
+        child: AuraHeading(getTranslated(
+            hasNone ? 'recommanded_products' : 'featured_products', context)!),
+      ),
+      AuraPager(
+        key: ValueKey(hasNone),
+        controller: scrollController,
+        totalSize: shown.totalSize,
+        offset: shown.offset,
+        limit: shown.limit,
+        onPaginate: (offset) => hasNone
+            ? chosen.getSellerWiseRecommendedProductList(slug, offset)
+            : chosen.getSellerWiseFeaturedProductList(slug, offset),
+        sliver: AuraProducts(products: shown.products!, card: _card),
+      ),
+    ];
+  }
+}
+
+/// The coupons of the shop, one beside the other, as wide as the page when there is only one.
+class _Coupons extends StatelessWidget {
+  const _Coupons({required this.coupons});
+
+  final List<Coupons> coupons;
+
+  @override
+  Widget build(BuildContext context) {
+    if (coupons.length == 1) {
+      return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+          child: ShopCouponItem(coupons: coupons.first));
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final coupon in coupons)
+          Container(
+              width: MediaQuery.sizeOf(context).width * .82,
+              margin: const EdgeInsetsDirectional.only(end: 12),
+              child: ShopCouponItem(coupons: coupon)),
+      ]),
     );
   }
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
 import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/garden_gate.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// In place of a page that belongs to an account: the shut gate of the garden, what is behind it, and the way in.
 class NotLoggedInWidget extends StatelessWidget {
   final String? message;
   final String fromPage;
@@ -15,69 +18,51 @@ class NotLoggedInWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding:
-          const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      child: Center( // 1. إضافة Center لضمان بقاء المحتوى في المنتصف في الشاشات الكبيرة
-        child: SingleChildScrollView( // 2. إضافة SingleChildScrollView لمنع الـ Overflow
-          child: Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault), // 3. إضافة هوامش أمان من كل الجهات
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min, // 4. مهم جداً: يجعل العمود يأخذ فقط المساحة التي يحتاجها فعلياً
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      vertical: Dimensions.paddingSizeDefault),
-                  child: SizedBox(
-                      width: 120,
-                      height: 120,
-                      child: Lottie.asset('assets/lottie/login_required.json')),
-                ),
-                Text(
-                  getTranslated('please_login', context)!,
-                  style: textBold.copyWith(
-                      fontSize: Dimensions.fontSizeLarge,
-                      color: Theme.of(context).textTheme.bodyLarge?.color),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(
-                      top: Dimensions.paddingSizeSmall,
-                      bottom: Dimensions.paddingSizeLarge),
-                  child: Text(message ?? '${getTranslated('need_to_login', context)}',
-                      textAlign: TextAlign.center,
-                      style: titleRegular.copyWith(
-                          color: Theme.of(context).textTheme.bodyLarge?.color)),
-                ),
-                Center(
-                    child: SizedBox(
-                        width: 120,
-                        child: CustomButton(
-                            buttonText: '${getTranslated('login', context)}',
-                            backgroundColor: Theme.of(context).primaryColor,
-                            onTap: () => RouterHelper.getLoginRoute(
-                                fromPage: fromPage,
-                                onLoginSuccess: onLoginSuccess)))),
-                InkWell(
-                  onTap: () => RouterHelper.getDashboardRoute(
-                      action: RouteAction.push, page: 'home'),
-                  child: Padding(
-                      padding:
-                      const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
-                      child: Text(
-                        getTranslated('back_to_home', context)!,
+    final look = AuraLook.of(context);
+    final night = look.night;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: AuraStage(
+          padding: EdgeInsets.zero,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 18),
+            const GardenGate(object: AuraScene.lock),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 14),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(getTranslated('please_login', context)!,
+                        style: tajawalBlack.copyWith(
+                            fontSize: 24,
+                            height: 1.35,
+                            color: night.palette.text)),
+                    const SizedBox(height: 6),
+                    Text(message ?? getTranslated('need_to_login', context)!,
                         style: textRegular.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
-                            color: Theme.of(context).primaryColor,
-                            decoration: TextDecoration.underline,
-                            decorationColor: Theme.of(context).primaryColor),
-                      )),
-                ),
-              ],
+                            fontSize: 15.5,
+                            height: 1.6,
+                            color: night.garden.secondInk)),
+                    const SizedBox(height: 22),
+                    CustomButton(
+                      buttonText: getTranslated('login', context),
+                      onTap: () => RouterHelper.getLoginRoute(
+                          fromPage: fromPage, onLoginSuccess: onLoginSuccess),
+                    ),
+                    const SizedBox(height: 8),
+                    CustomButton(
+                      isBorder: true,
+                      buttonText: getTranslated('back_to_home', context),
+                      onTap: () => RouterHelper.getDashboardRoute(
+                          action: RouteAction.push, page: 'home'),
+                    ),
+                  ]),
             ),
-          ),
+          ]),
         ),
-      )
+      ),
     );
   }
 }

@@ -95,9 +95,8 @@ class _BloodPressureScreenState extends State<BloodPressureScreen> {
       int dia = (last['value2'] as num).toInt();
       latestBP = '$sys/$dia';
       
-      if (sys < 90 || dia < 60) {
-        status = getTranslated('low', context) ?? 'Low';
-      } else if (sys > 120 || dia > 80) status = getTranslated('high', context) ?? 'High';
+      if (sys < 90 || dia < 60) status = getTranslated('low', context) ?? 'Low';
+      else if (sys > 120 || dia > 80) status = getTranslated('high', context) ?? 'High';
       else status = getTranslated('normal', context) ?? 'Normal';
     }
 

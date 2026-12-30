@@ -2,6 +2,7 @@ import 'package:syriapharmacy/data/model/image_full_url.dart';
 import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
 import 'package:syriapharmacy/features/product_details/domain/models/product_details_model.dart';
 import 'package:syriapharmacy/features/shop/domain/models/seller_model.dart';
+import 'package:syriapharmacy/features/storefront/domain/models/order_market.dart';
 
 class OrderDetailsModel {
   int? _id;
@@ -98,6 +99,10 @@ class OrderDetailsModel {
     _latestEditHistory = latestEditHistory;
   }
 
+  /// The product's name in the reader's language: the line itself keeps the one it was sold under, in the shop's.
+  String? _nameOfToday;
+  String get nameToRead => _nameOfToday ?? _productDetails?.name ?? '';
+
   int? get id => _id;
   int? get orderId => _orderId;
   int? get productId => _productId;
@@ -133,11 +138,14 @@ class OrderDetailsModel {
     if (json['product_details'] != null) {
       _productDetails = Product.fromJson(json['product_details']);
     }
+    if (json['product_all_status'] case final Map product) {
+      _nameOfToday = product['name']?.toString();
+    }
     _qty = json['qty'];
-    _price = json['price'].toDouble();
-    _tax = json['tax'].toDouble();
+    _price = double.parse('${json['price']}');
+    _tax = double.parse('${json['tax']}');
     _taxModel = json['tax_model'];
-    _discount = json['discount'].toDouble();
+    _discount = double.parse('${json['discount']}');
     _deliveryStatus = json['delivery_status'];
     _paymentStatus = json['payment_status'];
     _createdAt = json['created_at'];
@@ -225,6 +233,10 @@ class Order {
   double? referAndEarnDiscount;
   int? editedStatus;
   OfflinePayments? offlinePayments;
+  OrderMarket? market;
+
+  /// The telephone the order was placed under, where the shop sends its code to.
+  String? phone;
 
   Order(
       {this.isShippingFree,
@@ -232,7 +244,8 @@ class Order {
       this.status,
       this.deliveryManReview,
       this.referAndEarnDiscount,
-      this.editedStatus});
+      this.editedStatus,
+      this.market});
 
   Order.fromJson(Map<String, dynamic> json) {
     try {
@@ -252,6 +265,12 @@ class Order {
     offlinePayments = json['offline_payments'] != null
         ? OfflinePayments.fromJson(json['offline_payments'])
         : null;
+    market = OrderMarket.fromJson(json);
+    phone = [json['shipping_address_data'], json['billing_address_data']]
+        .whereType<Map>()
+        .map((address) => address['phone']?.toString())
+        .nonNulls
+        .firstOrNull;
   }
 }
 

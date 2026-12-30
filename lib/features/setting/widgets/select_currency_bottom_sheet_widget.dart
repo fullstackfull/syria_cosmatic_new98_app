@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:syriapharmacy/common/page/aura_round_glass.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/localization/currency_name.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_touch.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
 import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
 import 'package:provider/provider.dart';
 
@@ -30,8 +34,7 @@ class _SelectCurrencyBottomSheetWidgetState
       if (selectedIndex >= splashProvider.configModel!.currencyList!.length ||
           splashProvider.configModel!.currencyList![selectedIndex].status ==
               false) {
-        for (int i =
-                0;
+        for (int i = 0;
             i < splashProvider.configModel!.currencyList!.length;
             i++) {
           if (splashProvider.configModel!.currencyList![i].status != false) {
@@ -45,160 +48,95 @@ class _SelectCurrencyBottomSheetWidgetState
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<SplashController>(builder: (context, currencyProvider, _) {
-      return SingleChildScrollView(
-        child: Container(
-          padding: const EdgeInsets.only(bottom: 40, top: 15),
-          decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(Dimensions.paddingSizeDefault))),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                    color: Theme.of(context).hintColor.withValues(alpha: .5),
-                    borderRadius: BorderRadius.circular(20)),
-              ),
-              const SizedBox(
-                height: 20,
-              ),
-              Text(
-                getTranslated('select_currency', context)!,
-                style: textBold.copyWith(
-                    fontSize: Dimensions.fontSizeLarge,
-                    color: Theme.of(context).textTheme.bodyLarge?.color),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(
-                    top: Dimensions.paddingSizeSmall,
-                    bottom: Dimensions.paddingSizeSmall),
-                child: Text(
-                    '${getTranslated('choose_your_currency_to_proceed', context)}',
-                    textAlign: TextAlign.center,
-                    style: textRegular.copyWith(
-                        color: Theme.of(context).textTheme.bodyLarge?.color)),
-              ),
-              if (currencyProvider.configModel != null &&
-                  currencyProvider.configModel!.currencyList != null &&
-                  currencyProvider.configModel!.currencyList!.isNotEmpty)
-                RepaintBoundary(
-                  child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount:
-                          currencyProvider.configModel?.currencyList?.length,
-                      shrinkWrap: true,
-                      itemBuilder: (context, index) {
-                        return currencyProvider
-                                    .configModel?.currencyList![index].status ==
-                                false
-                            ? const SizedBox()
-                            : InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    selectedIndex = index;
-                                  });
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      Dimensions.paddingSizeDefault,
-                                      0,
-                                      Dimensions.paddingSizeDefault,
-                                      0),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(
-                                            Dimensions.paddingSizeExtraSmall),
-                                        color: selectedIndex == index
-                                            ? Theme.of(context)
-                                                .primaryColor
-                                                .withValues(alpha: .1)
-                                            : Theme.of(context).cardColor),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal:
-                                              Dimensions.paddingSizeDefault,
-                                          vertical:
-                                              Dimensions.paddingSizeEight),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 40,
-                                            height: 40,
-                                            padding: const EdgeInsets.all(
-                                                Dimensions.paddingSizeEight),
-                                            decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: selectedIndex == index
-                                                    ? Theme.of(context)
-                                                        .primaryColor
-                                                    : Theme.of(context)
-                                                        .primaryColor
-                                                        .withValues(alpha: .5)),
-                                            child: Center(
-                                              child: Text(
-                                                currencyProvider
-                                                        .configModel!
-                                                        .currencyList![index]
-                                                        .symbol ??
-                                                    '',
-                                                style: textRegular.copyWith(
-                                                    color: Colors.white),
-                                              ),
-                                            ),
-                                          ),
-                                          Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                      horizontal: Dimensions
-                                                          .paddingSizeSmall),
-                                              child: Padding(
-                                                  padding: const EdgeInsets.all(
-                                                      Dimensions
-                                                          .paddingSizeSmall),
-                                                  child: Text(
-                                                      currencyProvider
-                                                          .configModel!
-                                                          .currencyList![index]
-                                                          .name!,
-                                                      style:
-                                                          textRegular.copyWith(
-                                                              color: Theme.of(
-                                                                      context)
-                                                                  .textTheme
-                                                                  .bodyLarge
-                                                                  ?.color))))
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                      }),
+    final currencies =
+        context.watch<SplashController>().configModel?.currencyList ?? [];
+
+    return AuraSheet(
+      title: getTranslated('select_currency', context),
+      note: getTranslated('choose_your_currency_to_proceed', context),
+      action: CustomButton(
+          buttonText: '${getTranslated('select', context)}',
+          onTap: () {
+            context.read<SplashController>().setCurrency(selectedIndex);
+            Navigator.pop(context);
+          }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 16,
+          children: [
+            for (final (index, currency) in currencies.indexed)
+              if (currency.status != false)
+                _Coin(
+                  sign: currency.symbol ?? '',
+                  name: currencyName(context, currency),
+                  isChosen: index == selectedIndex,
+                  onTap: () => setState(() => selectedIndex = index),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    Dimensions.paddingSizeSmall,
-                    Dimensions.paddingSizeSmall,
-                    Dimensions.paddingSizeSmall,
-                    0),
-                child: CustomButton(
-                  buttonText: '${getTranslated('select', context)}',
-                  onTap: () {
-                    Provider.of<SplashController>(context, listen: false)
-                        .setCurrency(selectedIndex);
-                    Navigator.pop(context);
-                  },
-                ),
-              )
-            ],
-          ),
+          ],
         ),
-      );
-    });
+      ),
+    );
+  }
+}
+
+/// A currency by the sign it is written with.
+class _Coin extends StatelessWidget {
+  const _Coin(
+      {required this.sign,
+      required this.name,
+      required this.isChosen,
+      required this.onTap});
+
+  final String sign;
+  final String name;
+  final bool isChosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+
+    return Semantics(
+      button: true,
+      selected: isChosen,
+      inMutuallyExclusiveGroup: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (!isChosen) AuraTouch.selection();
+          onTap();
+        },
+        child: SizedBox(
+          width: 104,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AuraRoundPlate(
+              size: 72,
+              isLit: isChosen,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(sign,
+                      style: tajawalBlack.copyWith(
+                          fontSize: 26,
+                          height: 1.2,
+                          color: isChosen
+                              ? look.garden.lampInk
+                              : look.garden.sandText)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(name,
+                textAlign: TextAlign.center,
+                style: (isChosen ? textBold : textMedium).copyWith(
+                    fontSize: 14, height: 1.35, color: look.palette.text)),
+          ]),
+        ),
+      ),
+    );
   }
 }

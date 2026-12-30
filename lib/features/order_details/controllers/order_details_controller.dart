@@ -9,7 +9,8 @@ import 'package:syriapharmacy/features/order_details/domain/models/order_details
 import 'package:syriapharmacy/features/order_details/domain/models/track_order_details_model.dart';
 import 'package:syriapharmacy/features/order_details/domain/services/order_details_service_interface.dart';
 import 'package:syriapharmacy/features/review/controllers/review_controller.dart';
-import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/helper/price_converter.dart';
+import 'package:syriapharmacy/helper/digital_file_address.dart';
 import 'package:syriapharmacy/helper/api_checker.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
@@ -68,8 +69,17 @@ class OrderDetailsController with ChangeNotifier {
   //   return _orderDetails!.any((orderDetail) => orderDetail.orderId == orderId && orderDetail.refundReq != null && orderDetail.refundReq != 0);
   // }
 
+  /// Whether the shop has answered, and shows no such order to whoever asks.
+  bool _isUnreadable = false;
+  bool get isUnreadable => _isUnreadable;
+
+  /// Whether the order [id] and what is in it are here. The order that was looked at before stays until the next one has come.
+  bool holds(int? id) =>
+      _orderDetails != null && orders != null && orders!.id == id;
+
   Future<ApiResponseModel> getOrderDetails(String orderID) async {
     _orderDetails = null;
+    _isUnreadable = false;
     ApiResponseModel apiResponse =
         await orderDetailsServiceInterface.getOrderDetails(orderID);
     if (apiResponse.response != null &&
@@ -81,11 +91,7 @@ class OrderDetailsController with ChangeNotifier {
         _orderDetails!.add(orderDetailsModel);
       });
     }
-    if (_orderDetails != null) {
-      for (var order in _orderDetails!) {
-        print("ID: ${order.orderId}, Price: ${order.price}");
-      }
-    }
+    _isUnreadable = _orderDetails == null;
     notifyListeners();
     return apiResponse;
   }
@@ -93,6 +99,7 @@ class OrderDetailsController with ChangeNotifier {
   void emptyOrderDetails() {
     _orderDetails = null;
     orders = null;
+    _isUnreadable = false;
     notifyListeners();
   }
 
@@ -101,38 +108,38 @@ class OrderDetailsController with ChangeNotifier {
     notifyListeners();
     ApiResponseModel apiResponse =
         await orderDetailsServiceInterface.getOrderInvoice(orderID);
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      await requestPermissions();
-      final downloadsDirectory = Directory('/storage/emulated/0/Download');
-      List<int> intList = List<int>.from(apiResponse.response!.data);
-
-      String fileName = '$orderID.pdf';
-      var filePath = path.join(downloadsDirectory.path, '$orderID.pdf');
-
-      int fileCounter = 1;
-
-      while (await File(filePath).exists()) {
-        fileName = '$orderID($fileCounter).pdf';
-        filePath = path.join(downloadsDirectory.path, fileName);
-        fileCounter++;
-      }
-
-      final file = File(filePath);
-      await file.writeAsBytes(intList);
-      await OpenFile.open(filePath);
-      showCustomSnackBarWidget(
-          getTranslated('invoice_downloaded_successfully', context),
-          Get.context!,
-          snackBarType: SnackBarType.success);
-    } else {
-      showCustomSnackBarWidget(
-          getTranslated('invoice_download_failed', context), Get.context!,
-          snackBarType: SnackBarType.success);
-    }
+    final isSaved = apiResponse.response?.statusCode == 200 &&
+        await _keepInvoice(orderID, List<int>.from(apiResponse.response!.data));
+    showCustomSnackBarWidget(
+        getTranslated(
+            isSaved
+                ? 'invoice_downloaded_successfully'
+                : 'invoice_download_failed',
+            context),
+        Get.context!,
+        snackBarType: isSaved ? SnackBarType.success : SnackBarType.error);
     _isInvoiceLoading = false;
     notifyListeners();
     return apiResponse;
+  }
+
+  /// Writes the paper beside the customer's other downloads and opens it; false where the telephone does not let it be written.
+  Future<bool> _keepInvoice(String orderID, List<int> paper) async {
+    try {
+      await requestPermissions();
+      final folder = Platform.isAndroid
+          ? '/storage/emulated/0/Download'
+          : (await getApplicationDocumentsDirectory()).path;
+      var file = File(path.join(folder, '$orderID.pdf'));
+      for (var copy = 1; await file.exists(); copy++) {
+        file = File(path.join(folder, '$orderID($copy).pdf'));
+      }
+      await file.writeAsBytes(paper);
+      await OpenFile.open(file.path);
+      return true;
+    } on FileSystemException {
+      return false;
+    }
   }
 
   Orders? orders;
@@ -142,6 +149,8 @@ class OrderDetailsController with ChangeNotifier {
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       orders = Orders.fromJson(apiResponse.response!.data);
+    } else {
+      _isUnreadable = true;
     }
     notifyListeners();
   }
@@ -175,16 +184,6 @@ class OrderDetailsController with ChangeNotifier {
     notifyListeners();
   }
 
-  void downloadFile(String url, String dir) async {
-    await FlutterDownloader.enqueue(
-      url: url,
-      savedDir: dir,
-      showNotification: true,
-      saveInPublicStorage: true,
-      openFileFromNotification: true,
-    );
-  }
-
   bool searching = false;
   Future<ApiResponseModel> trackOrder(
       {String? orderId, String? phoneNumber, bool isUpdate = true}) async {
@@ -212,21 +211,30 @@ class OrderDetailsController with ChangeNotifier {
   Future<ApiResponseModel> getTrackOrderDetailsId(
       {String? orderId, bool isUpdate = true}) async {
     searching = true;
+    _trackOrderDetailsModel = null;
     if (isUpdate) {
       notifyListeners();
     }
 
     ApiResponseModel apiResponse =
         await orderDetailsServiceInterface.getTrackOrderDetailsId(orderId!);
+    // An order opened by its number and its telephone is not one the shop tells the hours of: how far it has come was already told.
+    final opened = _orderDetails
+        ?.where((line) => line.orderId.toString() == orderId)
+        .firstOrNull;
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       searching = false;
-      _trackOrderDetailsModel = null;
       _trackOrderDetailsModel =
           TrackOrderDetailsModel.fromJson(apiResponse.response?.data);
+    } else if (opened?.order?.status case final status?) {
+      searching = false;
+      _trackOrderDetailsModel = TrackOrderDetailsModel.ofStatus(status,
+          isDigital: _orderDetails!
+              .every((line) => line.productDetails?.productType == 'digital'));
     } else {
       searching = false;
-      ApiChecker.checkApi(apiResponse);
+      ApiChecker.checkApi(apiResponse, isQuiet: true);
     }
     notifyListeners();
     return apiResponse;
@@ -237,8 +245,13 @@ class OrderDetailsController with ChangeNotifier {
         .downloadDigitalProduct(orderDetailsId!);
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
-      Provider.of<AuthController>(Get.context!, listen: false).resendTime =
-          (apiResponse.response!.data["time_count_in_second"]);
+      final int? wait = secondsOfACode(apiResponse.response!.data);
+      if (wait == null) {
+        _sayWhyThereIsNoFile(apiResponse.response!.data);
+      } else {
+        Provider.of<AuthController>(Get.context!, listen: false).resendTime =
+            wait;
+      }
     } else {
       _isLoading = false;
       ApiChecker.checkApi(apiResponse);
@@ -247,11 +260,34 @@ class OrderDetailsController with ChangeNotifier {
     return apiResponse;
   }
 
+  /// How long the code the shop has sent is waited for before another may be asked for, or null where the shop has sent none: it answers
+  /// 200 with a sentence as well, to an order that is not paid for.
+  static int? secondsOfACode(dynamic answer) =>
+      answer is Map && answer['time_count_in_second'] is num
+          ? (answer['time_count_in_second'] as num).toInt()
+          : null;
+
+  void _sayWhyThereIsNoFile(dynamic answer) => showCustomSnackBarWidget(
+      '${answer is Map && answer['message'] != null ? answer['message'] : getTranslated('product_download_failed', Get.context!)}',
+      Get.context!,
+      snackBarType: SnackBarType.warning);
+
   Future<ApiResponseModel> resentDigitalProductOtp({int? orderId}) async {
     ApiResponseModel apiResponse =
         await orderDetailsServiceInterface.resentDigitalProductOtp(orderId!);
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
+      final dynamic answer = apiResponse.response!.data;
+      final int? wait = secondsOfACode(answer) ??
+          (answer is Map && answer['new_time'] is num
+              ? (answer['new_time'] as num).toInt()
+              : null);
+      if (wait == null) {
+        _sayWhyThereIsNoFile(answer);
+      } else {
+        Provider.of<AuthController>(Get.context!, listen: false).resendTime =
+            wait;
+      }
     } else {
       _isLoading = false;
       ApiChecker.checkApi(apiResponse);
@@ -265,8 +301,11 @@ class OrderDetailsController with ChangeNotifier {
     ApiResponseModel apiResponse = await orderDetailsServiceInterface
         .verifyDigitalProductOtp(orderId, otp);
     if (apiResponse.response != null &&
+        apiResponse.response!.statusCode == 200 &&
+        apiResponse.response!.data is Map) {
+      _sayWhyThereIsNoFile(apiResponse.response!.data);
+    } else if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
-      Navigator.of(Get.context!).pop();
       _launchUrl(Uri.parse(
           '${AppConstants.baseUrl}${AppConstants.otpVerificationForDigitalProduct}?order_details_id=$orderId&otp=$otp&guest_id=1&action=download'));
     } else {
@@ -275,6 +314,28 @@ class OrderDetailsController with ChangeNotifier {
     }
     notifyListeners();
     return apiResponse;
+  }
+
+  /// What a fetch of [url] has to carry, and what it must not: {@see DigitalFileAddress}. Both download paths ask the same question of
+  /// the same rule, so the queued Android download and the iOS fetch cannot disagree about where this app's credential goes.
+  Map<String, String> _headersOfADownload(String url) =>
+      DigitalFileAddress.headersFor(url,
+          baseUrl: AppConstants.baseUrl, token: _ownToken());
+
+  /// [url] with a guest's basket identity added where that is the only identity there is, and untouched everywhere else.
+  String _addressOfADownload(String url) =>
+      DigitalFileAddress.addressFor(url,
+          baseUrl: AppConstants.baseUrl,
+          token: _ownToken(),
+          guestId: Provider.of<AuthController>(Get.context!, listen: false)
+              .getGuestToken()) ??
+      url;
+
+  String? _ownToken() {
+    final String token =
+        Provider.of<AuthController>(Get.context!, listen: false).getUserToken();
+
+    return token.trim().isEmpty ? null : token;
   }
 
   void productDownload(
@@ -327,9 +388,8 @@ class OrderDetailsController with ChangeNotifier {
           downloadDirectory = await getApplicationDocumentsDirectory();
         } else {
           downloadDirectory = Directory('/storage/emulated/0/Download');
-          if (!await downloadDirectory.exists()) {
+          if (!await downloadDirectory.exists())
             downloadDirectory = (await getExternalStorageDirectory())!;
-          }
         }
 
         String filePathName = "${downloadDirectory.path}/$fileName";
@@ -374,10 +434,14 @@ class OrderDetailsController with ChangeNotifier {
             Get.context!,
             snackBarType: SnackBarType.warning);
       } else {
+        // The same identity the iOS fetch carries, for the same reason: with DIGITAL_FILES_PRIVATE on, this address is this app's own
+        // authenticated route and a download queued with no headers comes back 401. The downloader runs the request itself, outside the
+        // app's HTTP client, so it has to be told -- and DigitalFileAddress gives it nothing for a public address.
         task = await FlutterDownloader.enqueue(
-          url: url,
+          url: _addressOfADownload(url),
           savedDir: downloadDirectory.path,
           fileName: fileName,
+          headers: _headersOfADownload(url),
           showNotification: true,
           saveInPublicStorage: true,
           openFileFromNotification: true,
@@ -452,9 +516,10 @@ class OrderDetailsController with ChangeNotifier {
   int _paymentMethodIndex = -1;
   int get paymentMethodIndex => _paymentMethodIndex;
 
+  /// One way is chosen at a time, and pressing the chosen one again leaves it chosen.
   void setOfflineChecked(String type, {bool notify = true}) {
     if (type == 'offline') {
-      isOfflineChecked = !isOfflineChecked;
+      isOfflineChecked = true;
       isCODChecked = false;
       isWalletChecked = false;
       _paymentMethodIndex = -1;
@@ -464,14 +529,14 @@ class OrderDetailsController with ChangeNotifier {
               .offlinePaymentModel,
           notify: false);
     } else if (type == 'cod') {
-      isCODChecked = !isCODChecked;
+      isCODChecked = true;
       isOfflineChecked = false;
       isWalletChecked = false;
       _paymentMethodIndex = -1;
       Provider.of<CheckoutController>(Get.context!, listen: false)
           .setOfflineChecked('cod');
     } else if (type == 'wallet') {
-      isWalletChecked = !isWalletChecked;
+      isWalletChecked = true;
       isOfflineChecked = false;
       isCODChecked = false;
       _paymentMethodIndex = -1;
@@ -567,9 +632,7 @@ class OrderDetailsController with ChangeNotifier {
             paymentMethod,
             guestId,
             orderDuePaymentNote,
-            Provider.of<SplashController>(Get.context!, listen: false)
-                .myCurrency
-                ?.code);
+            PriceConverter.currencyCodeToSend(Get.context!));
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       RouterHelper.getDigitalPaymentScreenRoute(
@@ -609,13 +672,15 @@ class OrderDetailsController with ChangeNotifier {
     return apiResponse;
   }
 
-  Future<ApiResponseModel> duePaymentByOfflinePayment(int orderId,
-      String paymentMethod, String? orderDueNote, String? methodId) async {
+  Future<ApiResponseModel> duePaymentByOfflinePayment(
+      int orderId, String paymentMethod, String? orderDueNote, String? methodId,
+      {Map<String, String> written = const {}}) async {
     _isLoading = true;
     notifyListeners();
     ApiResponseModel apiResponse =
         await orderDetailsServiceInterface.duePaymentByOfflinePayment(
-            orderId, paymentMethod, orderDueNote, methodId);
+            orderId, paymentMethod, orderDueNote, methodId,
+            written: written);
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       getOrderDetails(orderId.toString());

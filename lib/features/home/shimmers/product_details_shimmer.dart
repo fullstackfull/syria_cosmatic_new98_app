@@ -1,196 +1,64 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:syriapharmacy/common/page/aura_bones.dart';
+import 'package:syriapharmacy/features/product_details/widgets/aura_gallery.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
 
+/// A product's page while it is asked for: the stage with the photograph that travelled here from
+/// its card, and bones where the words will stand.
 class ProductDetailsShimmer extends StatelessWidget {
+  const ProductDetailsShimmer(
+      {super.key, this.heroTag, this.image, this.galleryKey, this.photoKey});
+
   final String? heroTag;
-  final String? image; // The product thumbnail to show during load
-  const ProductDetailsShimmer({
-    super.key,
-    this.heroTag,
-    this.image,
-  });
+
+  /// Those of the page's own gallery, which takes the place of this one.
+  final Key? galleryKey;
+  final Key? photoKey;
+
+  /// Unknown where the page was opened from a link.
+  final String? image;
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Provider.of<ThemeController>(context).darkTheme;
-    final Color shimmerBase =
-        isDark ? const Color(0xFF2A2A2A) : const Color(0xFFECECEC);
-    final Color shimmerHighlight =
-        isDark ? const Color(0xFF3A3A3A) : Colors.white;
+    final photograph = image ?? '';
 
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ── Hero image (real image if available, else shimmer box) ──
-          Hero(
-            tag: heroTag ?? 'product-details-image-shimmer',
-            child: ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(bottom: Radius.circular(30)),
-              child: image != null && image!.isNotEmpty
-                  ? CustomImageWidget(
-                      image: image!,
-                      height: MediaQuery.of(context).size.width,
-                      width: MediaQuery.of(context).size.width,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      height: MediaQuery.of(context).size.width,
-                      width: MediaQuery.of(context).size.width,
-                      color: shimmerBase,
-                    ),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // ── Shimmer skeleton below the image ──
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeDefault),
-            child: Shimmer.fromColors(
-              baseColor: shimmerBase,
-              highlightColor: shimmerHighlight,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title card skeleton
-                  Container(
-                    padding:
-                        const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Product name
-                        Container(
-                          height: 22,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: shimmerBase,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          height: 22,
-                          width: MediaQuery.of(context).size.width * 0.6,
-                          decoration: BoxDecoration(
-                            color: shimmerBase,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        // Price
-                        Container(
-                          height: 30,
-                          width: 130,
-                          decoration: BoxDecoration(
-                            color: shimmerBase,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Divider(color: shimmerBase, height: 1),
-                        const SizedBox(height: 16),
-                        // Rating row
-                        Row(children: [
-                          Container(
-                            height: 28,
-                            width: 70,
-                            decoration: BoxDecoration(
-                              color: shimmerBase,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Container(
-                            height: 18,
-                            width: 90,
-                            decoration: BoxDecoration(
-                              color: shimmerBase,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ]),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Tabs skeleton (Reviews / Specification)
-                  Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(children: [
-                      Container(
-                        height: 20,
-                        width: 100,
-                        decoration: BoxDecoration(
-                          color: shimmerBase,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Container(
-                        height: 20,
-                        width: 100,
-                        decoration: BoxDecoration(
-                          color: shimmerBase,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ]),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Description lines skeleton
-                  Container(
-                    padding:
-                        const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1E2C) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(children: [
-                      for (int i = 0; i < 5; i++) ...[
-                        Container(
-                          height: 14,
-                          width: i == 4
-                              ? MediaQuery.of(context).size.width * 0.5
-                              : double.infinity,
-                          decoration: BoxDecoration(
-                            color: shimmerBase,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                        if (i < 4) const SizedBox(height: 10),
-                      ],
-                    ]),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 100), // padding for bottom bar
-        ],
-      ),
+    return AuraBones(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        AuraGallery(
+          key: galleryKey,
+          photoKey: photoKey,
+          look: AuraLook.of(context),
+          heroTag: heroTag ?? 'product-on-its-way',
+          photos: [if (photograph.isNotEmpty) photograph],
+          corner: const SizedBox.shrink(),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const AuraBone(width: 92, height: 16),
+            const SizedBox(height: 14),
+            AuraBone.line(26, share: .9),
+            const SizedBox(height: 10),
+            AuraBone.line(26, share: .55),
+            const SizedBox(height: 24),
+            const AuraBone(width: 168, height: 38),
+            const SizedBox(height: 30),
+            Row(children: [
+              for (var pan = 0; pan < 4; pan++) ...[
+                AuraBone(
+                    width: 40, height: 40, outline: RoundOutline.all(20)),
+                const SizedBox(width: 12),
+              ],
+            ]),
+            const SizedBox(height: 30),
+            AuraBone.line(16, share: .5),
+            const SizedBox(height: 14),
+            AuraBone.line(16, share: .7),
+          ]),
+        ),
+      ]),
     );
   }
 }

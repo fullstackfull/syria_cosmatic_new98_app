@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_empty.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/common/page/aura_round_glass.dart';
 import 'package:syriapharmacy/features/location/controllers/location_controller.dart';
 import 'package:syriapharmacy/features/location/widgets/location_search_dialog_widget.dart';
 import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
-import 'package:syriapharmacy/common/basewidget/custom_app_bar_widget.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:provider/provider.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_rings.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
 class SelectLocationScreen extends StatefulWidget {
   final GoogleMapController? googleMapController;
@@ -19,7 +26,6 @@ class SelectLocationScreen extends StatefulWidget {
 
 class SelectLocationScreenState extends State<SelectLocationScreen> {
   GoogleMapController? _controller;
-  final TextEditingController _locationController = TextEditingController();
   CameraPosition? _cameraPosition;
 
   @override
@@ -30,187 +36,176 @@ class SelectLocationScreenState extends State<SelectLocationScreen> {
 
   @override
   void dispose() {
+    _controller?.dispose();
     super.dispose();
-    _controller!.dispose();
   }
 
-  void _openSearchDialog(
-      BuildContext context, GoogleMapController? mapController) async {
-    showDialog(
+  void _search() => showModalBottomSheet(
         context: context,
-        builder: (context) =>
-            LocationSearchDialogWidget(mapController: mapController));
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => LocationSearchDialogWidget(mapController: _controller),
+      );
+
+  void _take(LocationController location) {
+    final map = widget.googleMapController;
+    if (map != null) {
+      map.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
+          target: LatLng(
+              location.pickPosition.latitude, location.pickPosition.longitude),
+          zoom: 16)));
+      location.setAddAddressData();
+    }
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    _locationController.text =
-        '${Provider.of<LocationController>(context).address.name ?? ''}, '
-        '${Provider.of<LocationController>(context).address.subAdministrativeArea ?? ''}, '
-        '${Provider.of<LocationController>(context).address.isoCountryCode ?? ''}';
+    final palette = AuraLook.of(context).palette;
+    final location = context.watch<LocationController>();
+
+    if (context.read<SplashController>().configModel!.mapApiStatus != 1) {
+      return AuraPage(
+          title: getTranslated('select_delivery_address', context)!,
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: AuraEmpty(
+                  scene: AuraScene.pin,
+                  title: getTranslated('no_map_here', context)!),
+            ),
+          ]);
+    }
 
     return Scaffold(
-      appBar: CustomAppBar(
-          title: getTranslated('select_delivery_address', context)),
-      body: Consumer<LocationController>(
-        builder: (context, locationController, child) => Provider.of<
-                        SplashController>(context, listen: false)
-                    .configModel!
-                    .mapApiStatus ==
-                1
-            ? Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  GoogleMap(
-                    mapType: MapType.normal,
-                    initialCameraPosition: CameraPosition(
-                        target: LatLng(locationController.position.latitude,
-                            locationController.position.longitude),
-                        zoom: 16),
-                    zoomControlsEnabled: false,
-                    compassEnabled: false,
-                    indoorViewEnabled: true,
-                    mapToolbarEnabled: true,
-                    onCameraIdle: () => locationController.updateMapPosition(
-                        _cameraPosition, false, null, context),
-                    onCameraMove: ((position) => _cameraPosition = position),
-                    onMapCreated: (GoogleMapController controller) {
-                      _controller = controller;
-                    },
+      backgroundColor: palette.background,
+      body: Stack(children: [
+        Positioned.fill(
+            child: GoogleMap(
+          mapType: MapType.normal,
+          initialCameraPosition: CameraPosition(
+              target: LatLng(
+                  location.position.latitude, location.position.longitude),
+              zoom: 16),
+          zoomControlsEnabled: false,
+          compassEnabled: false,
+          indoorViewEnabled: true,
+          mapToolbarEnabled: true,
+          onCameraIdle: () =>
+              location.updateMapPosition(_cameraPosition, false, null, context),
+          onCameraMove: (position) => _cameraPosition = position,
+          onMapCreated: (controller) => _controller = controller,
+        )),
+        const Center(
+          child: Padding(
+            // The point of the pin stands on the place, not its middle.
+            padding: EdgeInsets.only(bottom: 74),
+            child: IgnorePointer(
+                child: AuraStill(AuraScene.pin, size: 92, hasHalo: false)),
+          ),
+        ),
+        PositionedDirectional(
+          top: 0,
+          start: 12,
+          end: 12,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(children: [
+                AuraRoundButton(
+                    icon: Icons.arrow_back_rounded,
+                    label: MaterialLocalizations.of(context).backButtonTooltip,
+                    onTap: () => Navigator.of(context).maybePop()),
+                const Spacer(),
+                AuraRoundButton(
+                    icon: Icons.my_location_rounded,
+                    label: getTranslated('use_current_location', context)!,
+                    onTap: () => location.getCurrentLocation(context, false,
+                        mapController: _controller)),
+              ]),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          right: 0,
+          left: 0,
+          child: _FoundPlace(
+              isLooking: location.loading,
+              place: location.pickAddress,
+              onSearch: _search,
+              onTake: () => _take(location)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// What the pin stands on, in words, and the button that takes it.
+class _FoundPlace extends StatelessWidget {
+  const _FoundPlace(
+      {required this.isLooking,
+      required this.place,
+      required this.onSearch,
+      required this.onTake});
+
+  final bool isLooking;
+  final Placemark? place;
+  final VoidCallback onSearch;
+  final VoidCallback onTake;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final street = [
+      place?.name,
+      place?.subAdministrativeArea,
+      place?.isoCountryCode
+    ].where((part) => part != null && part.isNotEmpty).join(' ');
+
+    return AuraPane(
+      kind: PaneKind.solid,
+      isUnderLamp: true,
+      outline:
+          RoundOutline(BorderRadius.vertical(top: look.stageCorners.topLeft)),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 16),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
+                child: Row(children: [
+                  Expanded(
+                    child: isLooking
+                        ? const Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: AuraRings(width: 36))
+                        : Text(
+                            street.isEmpty
+                                ? getTranslated('move_the_map', context)!
+                                : street,
+                            maxLines: 3,
+                            style: tajawalBlack.copyWith(
+                                fontSize: 20,
+                                height: 1.35,
+                                color: look.palette.text)),
                   ),
-                  locationController.pickAddress != null
-                      ? InkWell(
-                          onTap: () => _openSearchDialog(context, _controller),
-                          child: Container(
-                              width: MediaQuery.of(context).size.width,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: Dimensions.paddingSizeLarge,
-                                  vertical: 18.0),
-                              margin: const EdgeInsets.symmetric(
-                                  horizontal: Dimensions.paddingSizeLarge,
-                                  vertical: 23.0),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .cardColor
-                                    .withValues(alpha: 0.9),
-                                borderRadius: BorderRadius.circular(
-                                    Dimensions.paddingSizeLarge),
-                                boxShadow: [
-                                  BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.05),
-                                      blurRadius: 10,
-                                      spreadRadius: 1)
-                                ],
-                              ),
-                              child: Row(children: [
-                                Expanded(
-                                    child: Text(
-                                        locationController.pickAddress!.name !=
-                                                null
-                                            ? '${locationController.pickAddress?.name ?? ''} ${locationController.pickAddress?.subAdministrativeArea ?? ''} '
-                                                '${locationController.pickAddress?.isoCountryCode ?? ''}'
-                                            : '',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.w500))),
-                                Icon(Icons.search,
-                                    size: 24,
-                                    color: Theme.of(context).primaryColor)
-                              ]))).animate().fade(duration: 400.ms).slideY(
-                          begin: -0.5, end: 0)
-                      : const SizedBox.shrink(),
-                  Positioned(
-                      bottom: 0,
-                      right: 0,
-                      left: 0,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            InkWell(
-                                    onTap: () => locationController
-                                        .getCurrentLocation(context, false,
-                                            mapController: _controller),
-                                    child: Container(
-                                        width: 55,
-                                        height: 55,
-                                        margin: const EdgeInsets.only(
-                                            right: Dimensions.paddingSizeLarge,
-                                            bottom:
-                                                Dimensions.paddingSizeSmall),
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Theme.of(context).cardColor,
-                                          boxShadow: [
-                                            BoxShadow(
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.1),
-                                                blurRadius: 10,
-                                                offset: const Offset(0, 5))
-                                          ],
-                                        ),
-                                        child: Icon(Icons.my_location,
-                                            color:
-                                                Theme.of(context).primaryColor,
-                                            size: 28)))
-                                .animate()
-                                .fade(duration: 400.ms, delay: 200.ms)
-                                .slideX(begin: 0.5, end: 0),
-                            Container(
-                                    width: double.infinity,
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).cardColor,
-                                      borderRadius: const BorderRadius.vertical(
-                                          top: Radius.circular(20)),
-                                      boxShadow: [
-                                        BoxShadow(
-                                            color: Colors.black
-                                                .withValues(alpha: 0.05),
-                                            blurRadius: 15,
-                                            offset: const Offset(0, -5))
-                                      ],
-                                    ),
-                                    padding: const EdgeInsets.all(
-                                        Dimensions.paddingSizeLarge),
-                                    child: CustomButton(
-                                        buttonText: getTranslated(
-                                            'select_location', context),
-                                        onTap: () {
-                                          if (widget.googleMapController !=
-                                              null) {
-                                            widget.googleMapController!.moveCamera(
-                                                CameraUpdate.newCameraPosition(
-                                                    CameraPosition(
-                                                        target: LatLng(
-                                                            locationController
-                                                                .pickPosition
-                                                                .latitude,
-                                                            locationController
-                                                                .pickPosition
-                                                                .longitude),
-                                                        zoom: 16)));
-                                            locationController
-                                                .setAddAddressData();
-                                          }
-                                          Navigator.of(context).pop();
-                                        }))
-                                .animate()
-                                .fade(duration: 500.ms, delay: 100.ms)
-                                .slideY(begin: 1, end: 0)
-                          ])),
-                  Center(
-                      child: Icon(Icons.location_on,
-                          color: Theme.of(context).primaryColor, size: 50)),
-                  locationController.loading
-                      ? Center(
-                          child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                  Theme.of(context).primaryColor)))
-                      : const SizedBox(),
-                ],
-              )
-            : const SizedBox(),
+                  const SizedBox(width: 12),
+                  AuraRoundGlass(
+                      icon: Icons.search_rounded,
+                      label: getTranslated('search_location', context)!,
+                      onTap: onSearch),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              CustomButton(
+                  buttonText: getTranslated('select_location', context),
+                  onTap: isLooking ? null : onTake),
+            ]),
       ),
     );
   }

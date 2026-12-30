@@ -1,142 +1,77 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/features/banner/controllers/banner_controller.dart';
-import 'package:syriapharmacy/features/banner/widgets/banner_shimmer.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
+import 'package:syriapharmacy/common/page/aura_bones.dart';
+import 'package:syriapharmacy/features/banner/controllers/banner_controller.dart';
+import 'package:syriapharmacy/features/dynamic_theme/widgets/theme_carousel_dots.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_motion.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_press.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
 
 class BannersWidget extends StatelessWidget {
   const BannersWidget({super.key});
 
+  static double _heightOf(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return width < 600 ? (width - 32) / 1.1 : width / 2.4;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<BannerController>(
-        builder: (context, bannerProvider, child) {
-          double width = MediaQuery.of(context).size.width;
+    final controller = context.watch<BannerController>();
+    final banners = controller.mainBannerList;
+    final height = _heightOf(context);
+    final outline = RoundOutline(AuraLook.of(context).stageCorners);
+    if (banners == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+        child: AuraBones(child: AuraBone(height: height, outline: outline)),
+      );
+    }
+    if (banners.isEmpty) return const SizedBox.shrink();
 
-          return bannerProvider.mainBannerList != null
-              ? bannerProvider.mainBannerList!.isNotEmpty
-              ? SizedBox(
-            width: width,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                CarouselSlider.builder(
-                  options: CarouselOptions(
-                    aspectRatio: 1.1 / 1,
-                    viewportFraction: 1.0,
-                    autoPlay: true,
-                    pauseAutoPlayOnTouch: true,
-                    pauseAutoPlayOnManualNavigate: true,
-                    pauseAutoPlayInFiniteScroll: true,
-                    enlargeFactor: 0.0,
-                    enlargeCenterPage: false,
-                    disableCenter: true,
-                    autoPlayAnimationDuration: const Duration(milliseconds: 800),
-                    autoPlayCurve: Curves.fastOutSlowIn,
-                    scrollPhysics: const BouncingScrollPhysics(),
-                    onPageChanged: (index, reason) {
-                      Provider.of<BannerController>(context, listen: false)
-                          .setCurrentIndex(index);
-                    },
-                  ),
-                  itemCount: bannerProvider.mainBannerList!.length,
-                  itemBuilder: (context, index, _) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),   // <-- سطر جديد (فتح)
-                      child: Container(
-                        decoration:  BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),   // غيّرتها لتصير مدورة (اختياري)
-
-                          // borderRadius: BorderRadius.zero,
-                          boxShadow: [],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),   // نفس الشي هون (اختياري)
-
-                          // borderRadius: BorderRadius.zero,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              // Banner Image
-                              InkWell(
-                                onTap: () => bannerProvider.openBanner(
-                                    context, bannerProvider.mainBannerList?[index]),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Provider.of<ThemeController>(context, listen: false).darkTheme
-                                        ? Theme.of(context).primaryColor.withValues(alpha: .1)
-                                        : Theme.of(context).primaryColor.withValues(alpha: .05),
-                                  ),
-                                  child: CustomImageWidget(
-                                    image: '${bannerProvider.mainBannerList?[index].imageUrl}',
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                              // Subtle Gradient Overlay at the bottom
-                              Positioned(
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                height: 60,
-                                child: IgnorePointer(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.bottomCenter,
-                                        end: Alignment.topCenter,
-                                        colors: [
-                                          Colors.black.withValues(alpha: 0.5),
-                                          Colors.transparent,
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-
-                // Floating Pagination Dots (عددها يتطابق مع البنرات، والنشط عريض وملون)
-// Floating Pagination Dots (بدون كونتينر خارجي)
-                Positioned(
-                  bottom: 90,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: bannerProvider.mainBannerList!.map((banner) {
-                      int idx = bannerProvider.mainBannerList!.indexOf(banner);
-                      bool isActive = bannerProvider.currentIndex == idx;
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOutCubic,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: isActive ? 22.0 : 7.0,
-                        height: 7.0,
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? Colors.grey.shade800   // Active: رمادي غامق
-                              : Colors.grey.shade300,  // Inactive: رمادي فاتح
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),              ],
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(children: [
+        CarouselSlider.builder(
+          options: CarouselOptions(
+              height: height,
+              viewportFraction: 1,
+              autoPlay:
+                  AuraMotion.of(context).allowsAutoplay && banners.length > 1,
+              autoPlayInterval: const Duration(seconds: 6),
+              pauseAutoPlayOnTouch: true,
+              pauseAutoPlayOnManualNavigate: true,
+              enableInfiniteScroll: banners.length > 1,
+              onPageChanged: (index, _) => controller.setCurrentIndex(index)),
+          itemCount: banners.length,
+          itemBuilder: (context, index, _) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: AuraPress(
+              outline: outline,
+              onTap: () => controller.openBanner(context, banners[index]),
+              child: AuraWindow(
+                outline: outline,
+                child: CustomImageWidget(
+                    image: '${banners[index].imageUrl}',
+                    width: double.infinity,
+                    height: double.infinity),
+              ),
             ),
-          )
-              : const SizedBox()
-              : const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.0),
-            child: BannerShimmer(),
-          );
-        });
+          ),
+        ),
+        if (banners.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: ThemeCarouselDots(
+                count: banners.length,
+                activeIndex: controller.currentIndex ?? 0),
+          ),
+        const SizedBox(height: 16),
+      ]),
+    );
   }
 }

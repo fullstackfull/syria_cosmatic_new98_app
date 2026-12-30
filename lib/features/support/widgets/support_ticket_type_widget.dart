@@ -1,152 +1,65 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/features/support/domain/models/request_kind.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_pane.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
 
-class SupportTicketTypeWidget extends StatefulWidget {
+/// Four objects, one for each thing a request can be about.
+class SupportTicketTypeWidget extends StatelessWidget {
   const SupportTicketTypeWidget({super.key});
 
   @override
-  State<SupportTicketTypeWidget> createState() =>
-      _SupportTicketTypeWidgetState();
+  Widget build(BuildContext context) => AuraSheet(
+        title: getTranslated('what_is_it_about', context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Column(children: [
+            for (var row = 0; row < RequestKind.values.length; row += 2) ...[
+              if (row > 0) const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _Kind(RequestKind.values[row])),
+                const SizedBox(width: 12),
+                Expanded(child: _Kind(RequestKind.values[row + 1])),
+              ]),
+            ],
+          ]),
+        ),
+      );
 }
 
-class _SupportTicketTypeWidgetState extends State<SupportTicketTypeWidget> {
-  List<TicketModel> issueTypeList = [
-    TicketModel(Images.websiteProblem, 'website_problem'),
-    TicketModel(Images.partnerRequest, 'partner_request'),
-    TicketModel(Images.complaint, 'complaint'),
-    TicketModel(Images.infoQuery, 'info_inquiry'),
-  ];
+class _Kind extends StatelessWidget {
+  const _Kind(this.kind);
+
+  final RequestKind kind;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height / 2,
-      decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.only(
-              topRight: Radius.circular(Dimensions.paddingSizeDefault),
-              topLeft: Radius.circular(Dimensions.paddingSizeDefault))),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-            Dimensions.paddingSizeSmall,
-            Dimensions.paddingSizeLarge,
-            Dimensions.paddingSizeSmall,
-            Dimensions.paddingSizeDefault),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Center(
-                child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                        color:
-                            Theme.of(context).hintColor.withValues(alpha: .45),
-                        borderRadius: BorderRadius.circular(
-                            Dimensions.paddingSizeSmall)))),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                  vertical: Dimensions.paddingSizeDefault),
-              child: Text(getTranslated('select_your_category', context)!,
-                  style:
-                      textRegular.copyWith(fontSize: Dimensions.fontSizeLarge)),
-            ),
-            Expanded(
-              child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeLarge,
-                      vertical: Dimensions.paddingSizeExtraSmall),
-                  itemCount: issueTypeList.length,
-                  itemBuilder: (context, index) {
-                    return InkWell(
-                        onTap: () {
-                          RouterHelper.getAddTicketRoute(
-                            action: RouteAction.push,
-                            ticketModel: issueTypeList[index],
-                            categoryIndex: index,
-                          );
-                          Navigator.of(context).pop();
-                        },
-                        child: TypeButton(
-                            icon: issueTypeList[index].icon,
-                            title: issueTypeList[index].title));
-                  },
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      childAspectRatio: 2 / 1.5)),
-            )
-          ],
-        ),
-      ),
-    );
-  }
-}
+    final look = AuraLook.of(context);
+    final name = getTranslated(kind.words, context)!;
 
-class TicketModel {
-  final String icon;
-  final String title;
-
-  TicketModel(this.icon, this.title);
-
-  factory TicketModel.fromJson(Map<String, dynamic> json) {
-    return TicketModel(
-      json['icon'] as String,
-      json['title'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'icon': icon,
-      'title': title,
-    };
-  }
-}
-
-class TypeButton extends StatelessWidget {
-  final String? icon;
-  final String? title;
-  const TypeButton({super.key, this.icon, this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: [
-            BoxShadow(
-                color: Theme.of(context).primaryColor.withValues(alpha: .1),
-                blurRadius: 5,
-                spreadRadius: 1,
-                offset: const Offset(1, 0))
-          ],
-          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-          border: Border.all(
-              width: .5,
-              color: Theme.of(context).primaryColor.withValues(alpha: .1))),
-      child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(height: 20, child: CustomAssetImageWidget(icon!)),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Text(getTranslated(title, context)!,
-                style: textMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-          ],
-        ),
-      ),
+    return AuraPane(
+      kind: PaneKind.inset,
+      outline: RoundOutline(look.innerCorners),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+      label: name,
+      onTap: () {
+        RouterHelper.getAddTicketRoute(
+            action: RouteAction.push, categoryIndex: kind.index);
+        Navigator.of(context).pop();
+      },
+      child: Column(children: [
+        AuraStill(kind.scene, size: 92),
+        const SizedBox(height: 10),
+        Text(name,
+            textAlign: TextAlign.center,
+            style:
+                tajawalHeavy.copyWith(fontSize: 16, color: look.palette.text)),
+      ]),
     );
   }
 }

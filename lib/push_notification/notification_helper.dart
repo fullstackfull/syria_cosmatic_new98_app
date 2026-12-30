@@ -18,10 +18,13 @@ import 'package:syriapharmacy/features/wallet/controllers/wallet_controller.dart
 import 'package:syriapharmacy/helper/route_healper.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:syriapharmacy/push_notification/models/notification_body.dart';
+import 'package:syriapharmacy/push_notification/push_market_maintenance.dart';
+import 'package:syriapharmacy/push_notification/push_storefront_target.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+
 class NotificationHelper {
   // {is_read: 0, image: , body: new-messages.demo_data_is_being_reset_to_default., type: demo_reset, title: Demo reset alert, order_id: }
 
@@ -48,6 +51,13 @@ class NotificationHelper {
               payload = NotificationBody.fromJson(jsonDecode(load.payload!));
               log("-----------tyyuuyypee88==>${payload.type}");
               log("=============Payload==>${load.payload}");
+              // A push with no storefront to move to does not suspend here at all, so the routing below is reached in the same turn it
+              // always was.
+              final Future<void>? movingStorefront =
+                  PushStorefrontTarget.enter(payload, Get.context);
+              if (movingStorefront != null) {
+                await movingStorefront;
+              }
               if (payload.type == 'order') {
                 RouterHelper.getOrderDetailsScreenRoute(
                     action: RouteAction.pushReplacement,
@@ -98,14 +108,14 @@ class NotificationHelper {
             "-----------onMessage: ${message.notification?.title}/${message.notification?.body}/${message.notification?.titleLocKey}");
         print(
             "---------onMessage type: ${message.data['type']}/${message.data}");
-        if (message.data['type'] == "block") {
-          Provider.of<AuthController>(Get.context!, listen: false)
-              .clearSharedData();
-          Provider.of<AddressController>(Get.context!, listen: false)
-              .getAddressList();
-          RouterHelper.getLoginRoute(
-              action: RouteAction.pushNamedAndRemoveUntil);
-        }
+      }
+
+      if (message.data['type'] == "block") {
+        Provider.of<AuthController>(Get.context!, listen: false)
+            .clearSharedData();
+        Provider.of<AddressController>(Get.context!, listen: false)
+            .getAddressList();
+        RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
       }
 
       if (message.data['type'] == 'referral_code_used') {
@@ -114,6 +124,16 @@ class NotificationHelper {
       }
 
       if (message.data['type'] == 'maintenance_mode') {
+        // A market paused in maintenance does not set the platform flag the rest of this branch reads, so the server is re-asked which
+        // markets are stopped BEFORE that read: the dashboard watches the controller and swaps in the market's own maintenance screen.
+        // It comes first because `initConfig` below is not inside a try here, and a customer must be told their shop is shut even if
+        // the platform config read fails. Null, and no suspension at all, in a build with storefronts off.
+        final Future<void>? reaskingTheMarket =
+            PushMarketMaintenance.reaskTheServer(Get.context);
+        if (reaskingTheMarket != null) {
+          await reaskingTheMarket;
+        }
+
         final SplashController splashProvider =
             Provider.of<SplashController>(Get.context!, listen: false);
         await splashProvider.initConfig(Get.context!, null, null);
@@ -121,8 +141,7 @@ class NotificationHelper {
         ConfigModel? config =
             Provider.of<SplashController>(Get.context!, listen: false)
                 .configModel;
-        debugPrint('🛠 MAINT status=${config?.maintenanceModeData?.maintenanceStatus} '
-            'userApp=${config?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp}');
+
         bool isMaintenanceRoute =
             Provider.of<SplashController>(Get.context!, listen: false)
                 .isMaintenanceModeScreen();
@@ -137,18 +156,20 @@ class NotificationHelper {
           RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
         }
       }
-      // EDIT &&
-      if (message.data['type'] != 'maintenance_mode' &&
-          message.data['type'] != 'product_restock_update') {
-        // NotificationHelper.showNotification(
-        //     message, flutterLocalNotificationsPlugin, false);
-        NotificationHelper.showNotification(
-            message, flutterLocalNotificationsPlugin, message.notification == null);
+
+      final bool opensASheet =
+          message.data['type'] == 'product_restock_update' &&
+              !Provider.of<RestockController>(Get.context!, listen: false)
+                  .isBottomSheetOpen;
+
+      // The page that takes the place of a shop being worked on, and the sheet of a product that is back, say it themselves. A push
+      // without a notification of its own has its words among its data.
+      if (message.data['type'] != 'maintenance_mode' && !opensASheet) {
+        NotificationHelper.showNotification(message,
+            flutterLocalNotificationsPlugin, message.notification == null);
       }
 
-      if (message.data['type'] == 'product_restock_update' &&
-          !Provider.of<RestockController>(Get.context!, listen: false)
-              .isBottomSheetOpen) {
+      if (opensASheet) {
         NotificationBody notificationBody = convertNotification(message.data);
         Provider.of<RestockController>(Get.context!, listen: false)
             .setBottomSheetOpen(true);
@@ -183,6 +204,11 @@ class NotificationHelper {
       try {
         if (message.data.isNotEmpty) {
           NotificationBody notificationBody = convertNotification(message.data);
+          final Future<void>? movingStorefront =
+              PushStorefrontTarget.enter(notificationBody, Get.context);
+          if (movingStorefront != null) {
+            await movingStorefront;
+          }
           if (notificationBody.type == 'order') {
             RouterHelper.getOrderDetailsScreenRoute(
                 action: RouteAction.pushReplacement,
@@ -218,6 +244,16 @@ class NotificationHelper {
       } catch (_) {}
 
       if (message.data['type'] == 'maintenance_mode') {
+        // A market paused in maintenance does not set the platform flag the rest of this branch reads, so the server is re-asked which
+        // markets are stopped BEFORE that read: the dashboard watches the controller and swaps in the market's own maintenance screen.
+        // It comes first because `initConfig` below is not inside a try here, and a customer must be told their shop is shut even if
+        // the platform config read fails. Null, and no suspension at all, in a build with storefronts off.
+        final Future<void>? reaskingTheMarket =
+            PushMarketMaintenance.reaskTheServer(Get.context);
+        if (reaskingTheMarket != null) {
+          await reaskingTheMarket;
+        }
+
         final SplashController splashProvider =
             Provider.of<SplashController>(Get.context!, listen: false);
         await splashProvider.initConfig(Get.context!, null, null);
@@ -281,12 +317,14 @@ class NotificationHelper {
               : null;
         }
       }
-  // EDIT ?? ''
+
+      // One that says nothing is a sign for the app and not for the customer.
+      if ((title ?? '').isEmpty && (body ?? '').isEmpty) return;
+
       if (image != null && image.isNotEmpty) {
         try {
           await showBigPictureNotificationHiddenLargeIcon(
-              title, body ?? '', orderID, notificationBody, image, fln
-          );
+              title, body, orderID, notificationBody, image, fln);
         } catch (e) {
           await showBigTextNotification(
               title, body ?? '', orderID, notificationBody, fln);
@@ -307,7 +345,7 @@ class NotificationHelper {
     const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
       '6valley',
-      '6valley',
+      AppConstants.appName,
       playSound: true,
       importance: Importance.max,
       priority: Priority.max,
@@ -340,7 +378,7 @@ class NotificationHelper {
     AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
       '6valley',
-      '6valley',
+      AppConstants.appName,
       importance: Importance.max,
       styleInformation: bigTextStyleInformation,
       priority: Priority.max,
@@ -381,7 +419,7 @@ class NotificationHelper {
     final AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
       '6valley',
-      '6valley',
+      AppConstants.appName,
       largeIcon: FilePathAndroidBitmap(largeIconPath),
       priority: Priority.max,
       playSound: true,
@@ -411,7 +449,18 @@ class NotificationHelper {
     return filePath;
   }
 
+  /// The message as the app reads it, whatever kind it is.
+  ///
+  /// The storefront is read ONCE, here, and not in the seven branches of [_bodyOf]: a branch that forgot it would quietly route a push
+  /// about another market on whatever storefront the customer happens to be on, which is the defect this criterion exists to stop.
   static NotificationBody convertNotification(Map<String, dynamic> data) {
+    final NotificationBody body = _bodyOf(data);
+    body.storefront = NotificationBody.storefrontIn(data);
+
+    return body;
+  }
+
+  static NotificationBody _bodyOf(Map<String, dynamic> data) {
     if (data['type'] == 'notification') {
       return NotificationBody(type: 'notification');
     } else if (data['type'] == 'order') {

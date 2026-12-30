@@ -2,16 +2,25 @@ import 'dart:io';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:syriapharmacy/data/datasource/remote/dio/api_cache_key.dart';
 import 'package:syriapharmacy/data/datasource/remote/dio/logging_interceptor.dart';
+import 'package:syriapharmacy/data/datasource/remote/dio/own_guest_interceptor.dart';
+import 'package:syriapharmacy/features/storefront/storefront_cache_key.dart';
+import 'package:syriapharmacy/features/storefront/storefront_config.dart';
+import 'package:syriapharmacy/features/storefront/storefront_scope.dart';
 import 'package:syriapharmacy/utill/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as path;
 import 'dart:convert';
+
 class DioClient {
   final String baseUrl;
   final LoggingInterceptor loggingInterceptor;
   final SharedPreferences sharedPreferences;
+
+  /// Has the shop make a guest of this installation. It is handed in, for the sign-in code keeps the answer and is built on this client.
+  final Future<dynamic> Function()? becomeAGuest;
 
   Dio? dio;
   String? token;
@@ -22,6 +31,7 @@ class DioClient {
     Dio? dioC, {
     required this.loggingInterceptor,
     required this.sharedPreferences,
+    this.becomeAGuest,
   }) {
     token = sharedPreferences.getString(AppConstants.userLoginToken);
     countryCode = sharedPreferences.getString(AppConstants.countryCode) ??
@@ -32,9 +42,6 @@ class DioClient {
     // morning, and experiment bucketing wobbled with them. Minted once, kept for the install's
     // life, carries nothing about the person.
     _clientId = sharedPreferences.getString(AppConstants.analyticsClientId) ?? _mintClientId();
-    if (kDebugMode) {
-      print("NNNN $token");
-    }
     dio = dioC ?? Dio();
     dio
       ?..options.baseUrl = baseUrl
@@ -42,12 +49,22 @@ class DioClient {
       ..options.receiveTimeout = const Duration(seconds: 60)
       ..httpClientAdapter
       ..options.headers = _headers();
-    dio!.interceptors.add(loggingInterceptor);
+    dio!.interceptors.addAll(
+        <Interceptor>[OwnGuestInterceptor(client: this), loggingInterceptor]);
+    StorefrontScope.publish(_cacheStorefront);
   }
 
   void updateHeader(String? token, String? countryCode) {
     this.token = token ?? this.token;
     this.countryCode = countryCode ?? this.countryCode;
+    dio!.options.headers = _headers();
+    StorefrontScope.publish(_cacheStorefront);
+  }
+
+  /// Nobody is signed in any more. [updateHeader] keeps the token where it is given none, and every request went on in the name of
+  /// whoever had left.
+  void clearToken() {
+    token = null;
     dio!.options.headers = _headers();
   }
 
@@ -69,7 +86,38 @@ class DioClient {
         'X-App-Version': AppConstants.appVersion,
         'X-Client-Id': _clientId,
         AppConstants.langKey: _language,
+        ...uploadHeaders,
       };
+
+  /// What a request that does not go through Dio (a multipart upload of a photo, a review, a refund, a ticket or a chat message) has to
+  /// carry as well: `X-Storefront` for the storefront the customer is on, and only while storefronts are on, and the secret of the guest
+  /// this installation is, and only while it holds one. The rest of the headers are the upload's own.
+  Map<String, String> get uploadHeaders => <String, String>{
+        if (StorefrontConfig.enabled)
+          AppConstants.storefrontHeader:
+              StorefrontConfig.resolve(sharedPreferences).code,
+        ...guestHeaders,
+      };
+
+  /// What proves that this installation is the guest it names. Nothing, for one whose guest came from a server or in a release that knew no
+  /// secrets.
+  Map<String, String> get guestHeaders {
+    final String? secret =
+        sharedPreferences.getString(AppConstants.guestSecret);
+
+    return <String, String>{
+      if (secret != null) AppConstants.guestProofHeader: secret,
+    };
+  }
+
+  /// The guest this installation is, by the name its requests go under or, once the app has let go of that, by the cart it left behind: a
+  /// shopper whose sign-in still waits for a code has only the second.
+  String? get guestId =>
+      sharedPreferences.getString(AppConstants.guestId) ??
+      sharedPreferences.getString(AppConstants.guestCartId);
+
+  bool get isSignedIn =>
+      sharedPreferences.containsKey(AppConstants.userLoginToken);
 
   late final String _clientId;
 
@@ -145,30 +193,13 @@ class DioClient {
     return false;
   }
 
-  String _normalizeCacheKey(String uri, Map<String, dynamic>? queryParameters) {
-    try {
-      final parsedUri = Uri.parse(uri);
-      final queryMap = <String, String>{};
-
-      parsedUri.queryParameters.forEach((key, value) {
-        if (value.isNotEmpty) queryMap[key] = value;
-      });
-
-      if (queryParameters != null) {
-        queryParameters.forEach((key, value) {
-          if (value != null) queryMap[key] = value.toString();
-        });
-      }
-
-      final sortedKeys = queryMap.keys.toList()..sort();
-      final sortedParams = sortedKeys.map((k) => '$k=${queryMap[k]}').join('&');
-
-      final baseKey = sortedParams.isEmpty ? parsedUri.path : '${parsedUri.path}?$sortedParams';
-      return '$baseKey#$_language';
-    } catch (_) {
-      return '${uri + (queryParameters?.toString() ?? '')}#$_language';
-    }
-  }
+  /// The storefront a cached answer is filed under: the one the `X-Storefront` header names, and null while storefronts are off, when
+  /// the cache key stays what it always was. It is read from that header, not from the stored choice: between a customer's choice and
+  /// the next [updateHeader] requests still carry the previous storefront, and an answer must be filed under the storefront it was
+  /// fetched for.
+  String? get _cacheStorefront => StorefrontConfig.enabled
+      ? dio!.options.headers[AppConstants.storefrontHeader]?.toString()
+      : null;
 
   Future<Response> get(
     String uri, {
@@ -178,12 +209,22 @@ class DioClient {
     ProgressCallback? onReceiveProgress,
   }) async {
     final bool canCache = _shouldCache(uri);
-    final String cacheKey = _normalizeCacheKey(uri, queryParameters);
+
+    // Fetch dynamic cache duration once. It is awaited before the key is made, so that nothing that can change the storefront runs
+    // between the key and the request: a storefront chosen while this waits would leave the key naming one storefront and the request
+    // asking for another, and the answer would be filed under the wrong one.
+    if (canCache) {
+      await _ensureCacheDuration();
+    }
+
+    final String cacheKey = ApiCacheKey.build(
+      uri: uri,
+      queryParameters: queryParameters,
+      languageCode: _language,
+      storefrontCode: _cacheStorefront,
+    );
 
     if (canCache) {
-      // Fetch dynamic cache duration once
-      await _ensureCacheDuration();
-
       // 1. Memory cache (instant)
       if (_memoryCache.containsKey(cacheKey)) {
         if (kDebugMode) print("[CACHE HIT - MEMORY] Returning cached response for: $cacheKey");
@@ -370,5 +411,24 @@ class DioClient {
       }
     }
     if (kDebugMode) print("[CACHE] Disk cache cleared for language switch");
+  }
+
+  /// Forgets every answer cached for [storefrontCode], in memory and on disk, in whatever language it was asked for. The answers of
+  /// every other storefront, and of a build made before storefronts were on, are left where they are.
+  void clearStorefrontCache(String storefrontCode) {
+    _memoryCache.removeWhere((String key, Response answer) =>
+        StorefrontCacheKey.isScopedTo(key, storefrontCode: storefrontCode));
+
+    for (final String key in sharedPreferences.getKeys().toList()) {
+      if (!key.startsWith('api_cache_')) continue;
+
+      final String answerKey = key.endsWith('_time')
+          ? key.substring(0, key.length - '_time'.length)
+          : key;
+      if (StorefrontCacheKey.isScopedTo(answerKey,
+          storefrontCode: storefrontCode)) {
+        sharedPreferences.remove(key);
+      }
+    }
   }
 }

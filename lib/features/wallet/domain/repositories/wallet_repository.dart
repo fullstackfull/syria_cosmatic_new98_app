@@ -6,6 +6,7 @@ import 'package:syriapharmacy/data/datasource/remote/dio/dio_client.dart';
 import 'package:syriapharmacy/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:syriapharmacy/data/model/api_response.dart';
 import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
+import 'package:syriapharmacy/helper/price_converter.dart';
 import 'package:syriapharmacy/features/wallet/domain/repositories/wallet_repository_interface.dart';
 import 'package:syriapharmacy/helper/date_converter.dart';
 import 'package:syriapharmacy/main.dart';
@@ -19,10 +20,10 @@ class WalletRepository implements WalletRepositoryInterface {
   @override
   Future getList(
       {int? offset = 1,
-      String? filterBy,
-      DateTime? startDate,
-      DateTime? endDate,
-      List<String>? transactionTypes}) async {
+        String? filterBy,
+        DateTime? startDate,
+        DateTime? endDate,
+        List<String>? transactionTypes}) async {
     // Build query parameters dynamically
     final Map<String, dynamic> queryParams = {
       'offset': offset,
@@ -34,8 +35,6 @@ class WalletRepository implements WalletRepositoryInterface {
       if (transactionTypes != null && transactionTypes.isNotEmpty)
         'transaction_types': jsonEncode(transactionTypes),
     };
-
-    debugPrint('--------(loyalty_query)----$queryParams');
 
     try {
       Response response = await dioClient!
@@ -61,12 +60,12 @@ class WalletRepository implements WalletRepositoryInterface {
       String amount, String paymentMethod) async {
     try {
       final response =
-          await dioClient!.post(AppConstants.addFundToWallet, data: {
+      await dioClient!.post(AppConstants.addFundToWallet, data: {
         'payment_platform': 'app',
         'payment_method': paymentMethod,
         'payment_request_from': 'app',
         'amount': amount,
-        'current_currency_code':
+        'current_currency_code': PriceConverter.ownCurrencyCode(Get.context!) ??
             Provider.of<SplashController>(Get.context!, listen: false)
                 .myCurrency!
                 .code

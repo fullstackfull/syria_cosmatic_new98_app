@@ -1,3 +1,4 @@
+import 'dart:convert';
 
 class NewsModel {
   final int id;

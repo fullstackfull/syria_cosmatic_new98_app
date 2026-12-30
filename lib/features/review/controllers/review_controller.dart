@@ -42,6 +42,9 @@ class ReviewController extends ChangeNotifier {
   ReviewResponseModel? get reviewResponse => _reviewResponse;
   int get currentPage => _currentPage;
   int get totalReviews => _totalReviews;
+
+  /// How many reviews the shop answered with, or null until it did.
+  int? get countedReviews => _reviewResponse?.totalSize;
   String? get averageRating => _reviewResponse?.averageRating;
 
   int getStarCount(int star) {
@@ -96,14 +99,22 @@ class ReviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static ResponseModel get _notSent => ResponseModel(
+      getTranslated('could_not_be_sent', Get.context!) ?? '', false);
+
   Future<ResponseModel> submitReview(
       ReviewBody reviewBody, List<File> files, bool update) async {
     _isLoading = true;
     notifyListeners();
-    http.StreamedResponse response =
-        await reviewServiceInterface.submitReview(reviewBody, files, update);
+    http.StreamedResponse? response;
+    try {
+      response =
+          await reviewServiceInterface.submitReview(reviewBody, files, update);
+    } on Exception catch (trouble) {
+      debugPrint('$trouble');
+    }
     ResponseModel responseModel;
-    if (response.statusCode == 200) {
+    if (response?.statusCode == 200) {
       Provider.of<OrderDetailsController>(Get.context!, listen: false)
           .reviewImages = [];
       _rating = 0;
@@ -113,13 +124,7 @@ class ReviewController extends ChangeNotifier {
       _errorText = null;
       notifyListeners();
     } else {
-      // responseModel = ResponseModel(
-      //     '${response.statusCode} ${response.reasonPhrase}', false);
-      responseModel = ResponseModel(
-          response.statusCode == 503
-              ? '${response.reasonPhrase}'
-              : '${response.statusCode} ${response.reasonPhrase}',
-          false);
+      responseModel = _notSent;
     }
     _isLoading = false;
     notifyListeners();
@@ -185,7 +190,7 @@ class ReviewController extends ChangeNotifier {
     ApiResponseModel apiResponseModel = await reviewServiceInterface
         .submitDeliveryManReview(orderId, comment, _rating.toString());
     ResponseModel responseModel;
-    if (apiResponseModel.response.statusCode == 200) {
+    if (apiResponseModel.response?.statusCode == 200) {
       Provider.of<OrderDetailsController>(Get.context!, listen: false)
           .reviewImages = [];
       _rating = 0;
@@ -195,9 +200,7 @@ class ReviewController extends ChangeNotifier {
       _errorText = null;
       notifyListeners();
     } else {
-      responseModel = ResponseModel(
-          '${apiResponseModel.response.statusCode} ${apiResponseModel.response.reasonPhrase}',
-          false);
+      responseModel = _notSent;
     }
     _isLoading = false;
     notifyListeners();
@@ -254,8 +257,10 @@ class ReviewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What was written of another product must not stand in, and be changed instead of, what is written of this one.
   void initReviewImage() {
     reviewImages = [];
+    orderWiseReview = null;
   }
 
   void removeImage(int index, {bool fromReview = false}) {

@@ -1,236 +1,116 @@
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/features/home/shimmers/wallet_bonus_shimmer.dart';
+import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_bones.dart';
+import 'package:syriapharmacy/common/page/aura_figures.dart';
+import 'package:syriapharmacy/common/page/aura_ticket.dart';
 import 'package:syriapharmacy/features/wallet/controllers/wallet_controller.dart';
+import 'package:syriapharmacy/features/wallet/domain/models/wallet_bonus_model.dart';
 import 'package:syriapharmacy/helper/date_converter.dart';
 import 'package:syriapharmacy/helper/price_converter.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
 import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:provider/provider.dart';
+import 'package:syriapharmacy/theme/experience/words_direction.dart';
 
+/// What the shop lays on top of money that is added, each offer a ticket of its own.
 class WalletBonusWidget extends StatelessWidget {
   const WalletBonusWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final model = context.watch<WalletController>().walletBonusModel;
+    if (model == null) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 26),
+        child: AuraBones(
+            child: AuraBone(height: 112, outline: TicketOutline())),
+      );
+    }
+    final bonuses = model.bonusList ?? const <BonusList>[];
+    if (bonuses.isEmpty) return const SizedBox.shrink();
+    final page = MediaQuery.sizeOf(context).width;
+
     return Padding(
-        padding:
-            const EdgeInsets.only(top: Dimensions.paddingSizeSmall, bottom: 50),
-        child:
-            Consumer<WalletController>(builder: (context, walletProvider, _) {
-          final bonusLength =
-              walletProvider.walletBonusModel?.bonusList?.length ?? 0;
-          final isSingle = bonusLength == 1;
-          return walletProvider.walletBonusModel != null
-              ? (walletProvider.walletBonusModel!.bonusList != null &&
-                      walletProvider.walletBonusModel!.bonusList!.isNotEmpty)
-                  ? Stack(clipBehavior: Clip.none, children: [
-                      ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: CarouselSlider.builder(
-                            options: CarouselOptions(
-                                viewportFraction: 1,
-                                aspectRatio: 2,
-                                autoPlay: !isSingle,
-                                enableInfiniteScroll: !isSingle,
-                                padEnds: false,
-                                scrollPhysics: isSingle
-                                    ? const NeverScrollableScrollPhysics()
-                                    : null,
-                                onPageChanged: isSingle
-                                    ? null
-                                    : (index, reason) {
-                                        walletProvider.setCurrentIndex(index);
-                                      }),
-                            itemCount: walletProvider
-                                .walletBonusModel?.bonusList?.length,
-                            itemBuilder: (context, index, _) {
-                              return Stack(
-                                children: [
-                                  Align(
-                                      alignment: Alignment.centerRight,
-                                      child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: Dimensions
-                                                  .paddingSizeDefault),
-                                          child:
-                                              Image.asset(Images.walletBonus))),
-                                  Container(
-                                      width: double.infinity,
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: 12),
-                                      decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(
-                                              Dimensions.paddingSizeSmall),
-                                          border: Border.all(
-                                              width: .75,
-                                              color:
-                                                  Provider.of<ThemeController>(
-                                                              context,
-                                                              listen: false)
-                                                          .darkTheme
-                                                      ? Theme.of(context)
-                                                          .hintColor
-                                                          .withValues(alpha: .5)
-                                                      : Theme.of(context)
-                                                          .primaryColor
-                                                          .withValues(
-                                                              alpha: .5))),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal:
-                                                Dimensions.paddingSizeDefault),
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                                '${walletProvider.walletBonusModel?.bonusList?[index].title}',
-                                                style: textBold.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeLarge,
-                                                    color: Provider.of<
-                                                                    ThemeController>(
-                                                                context,
-                                                                listen: false)
-                                                            .darkTheme
-                                                        ? Theme.of(context)
-                                                            .hintColor
-                                                        : Theme.of(context)
-                                                            .primaryColor)),
-                                            if (walletProvider
-                                                    .walletBonusModel!
-                                                    .bonusList![index]
-                                                    .endDateTime !=
-                                                null)
-                                              Padding(
-                                                padding: const EdgeInsets
-                                                    .symmetric(
-                                                    vertical: Dimensions
-                                                        .paddingSizeExtraSmall),
-                                                child: Text(
-                                                    '${getTranslated('valid_till', context)} '
-                                                    '${DateConverter.dateTimeStringToDateTime(walletProvider.walletBonusModel!.bonusList![index].endDateTime!)}',
-                                                    style: textRegular.copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeDefault,
-                                                        color: Theme.of(context)
-                                                            .textTheme
-                                                            .bodyLarge
-                                                            ?.color)),
-                                              ),
-                                            walletProvider
-                                                        .walletBonusModel!
-                                                        .bonusList![index]
-                                                        .bonusType ==
-                                                    'fixed'
-                                                ? Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        vertical: Dimensions
-                                                            .paddingSizeSmall),
-                                                    child: Text(
-                                                        '${getTranslated('add_fund_to_wallet', context)} '
-                                                        '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].minAddMoneyAmount)} '
-                                                        '${getTranslated('and', context)} ${getTranslated('enjoy', context)} '
-                                                        '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].bonusAmount)} '
-                                                        '${getTranslated('bonus', context)}',
-                                                        style: textRegular.copyWith(
-                                                            fontSize: Dimensions
-                                                                .fontSizeDefault,
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .textTheme
-                                                                .bodyLarge
-                                                                ?.color)),
-                                                  )
-                                                : Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        vertical: Dimensions
-                                                            .paddingSizeSmall),
-                                                    child: Text(
-                                                        '${getTranslated('add_fund_to_wallet', context)} '
-                                                        '${PriceConverter.convertPrice(context, walletProvider.walletBonusModel!.bonusList![index].minAddMoneyAmount)} '
-                                                        '${getTranslated('and', context)} ${getTranslated('enjoy', context)} '
-                                                        '${walletProvider.walletBonusModel!.bonusList![index].bonusAmount}% '
-                                                        '${getTranslated('bonus', context)}',
-                                                        style: textRegular.copyWith(
-                                                            fontSize: Dimensions
-                                                                .fontSizeDefault,
-                                                            color: Theme.of(
-                                                                    context)
-                                                                .textTheme
-                                                                .bodyLarge
-                                                                ?.color)),
-                                                  ),
-                                            Text(
-                                                '${walletProvider.walletBonusModel?.bonusList?[index].description}',
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: textRegular.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeDefault,
-                                                    color: Provider.of<
-                                                                    ThemeController>(
-                                                                context,
-                                                                listen: false)
-                                                            .darkTheme
-                                                        ? Theme.of(context)
-                                                            .hintColor
-                                                        : Theme.of(context)
-                                                            .primaryColor)),
-                                          ],
-                                        ),
-                                      )),
-                                ],
-                              );
-                            },
-                          )),
-                      if (bonusLength > 1)
-                        Positioned(
-                            bottom: -45,
-                            right: 0,
-                            left: 0,
-                            child: Center(
-                                child: SizedBox(
-                              height: 50,
-                              child: ListView.builder(
-                                  padding: EdgeInsets.zero,
-                                  shrinkWrap: true,
-                                  scrollDirection: Axis.horizontal,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: walletProvider
-                                      .walletBonusModel?.bonusList?.length,
-                                  itemBuilder: (context, index) {
-                                    return Container(
-                                      width:
-                                          index == walletProvider.currentIndex
-                                              ? Dimensions.radiusDefault
-                                              : Dimensions.radiusSmall,
-                                      height:
-                                          index == walletProvider.currentIndex
-                                              ? Dimensions.radiusDefault
-                                              : Dimensions.radiusSmall,
-                                      margin: const EdgeInsets.symmetric(
-                                          vertical: 8.0, horizontal: 3.0),
-                                      decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: (index ==
-                                                  walletProvider.currentIndex
-                                              ? Theme.of(context).primaryColor
-                                              : Theme.of(context).hintColor)),
-                                    );
-                                  }),
-                            )))
-                    ])
-                  : const SizedBox()
-              : const WalletBonusListShimmer();
-        }));
+      padding: const EdgeInsets.only(bottom: 26),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (index, bonus) in bonuses.indexed)
+              Container(
+                width: bonuses.length == 1 ? page - 32 : page * .82,
+                margin: EdgeInsetsDirectional.only(start: index == 0 ? 0 : 12),
+                child: _BonusTicket(bonus),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// What a bonus is worth, as the shop counts it: a share, or an amount.
+String worthOfBonus(BuildContext context, BonusList bonus) {
+  final worth = bonus.bonusAmount ?? 0;
+  return bonus.bonusType == 'fixed'
+      ? PriceConverter.convertPrice(context, worth)
+      : '${worth.toStringAsFixed(worth % 1 == 0 ? 0 : 1)}%';
+}
+
+class _BonusTicket extends StatelessWidget {
+  const _BonusTicket(this.bonus);
+
+  final BonusList bonus;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = AuraLook.of(context);
+    final quiet = textRegular.copyWith(
+        fontSize: 13, height: 1.5, color: look.palette.mutedText);
+
+    return AuraTicket(
+      worth: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(getTranslated('bonus', context)!,
+              style: textBold.copyWith(
+                  fontSize: 14, height: 1.4, color: look.garden.sandText)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AuraMoney('\u2066+${worthOfBonus(context, bonus)}\u2069',
+                size: 30),
+          ),
+        ]),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 14, 14, 14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(bonus.title ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textBold.copyWith(
+                    fontSize: 15, height: 1.4, color: look.palette.text)),
+            Text(
+                getTranslated('wallet_bonus_from', context)!.replaceAll(
+                    '{least}',
+                    inOnePiece(PriceConverter.convertPrice(
+                        context, bonus.minAddMoneyAmount))),
+                style: quiet),
+            if ((bonus.description ?? '').isNotEmpty)
+              Text(bonus.description!,
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: quiet),
+            if (DateTime.tryParse(bonus.endDateTime ?? '') case final end?)
+              Text(
+                  '${getTranslated('valid_till', context)} ${DateConverter.estimatedDate(end)}',
+                  style: quiet),
+          ],
+        ),
+      ),
+    );
   }
 }

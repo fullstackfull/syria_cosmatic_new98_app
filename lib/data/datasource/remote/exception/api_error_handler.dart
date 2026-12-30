@@ -2,31 +2,83 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:syriapharmacy/data/model/error_response.dart';
 import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
+import 'package:syriapharmacy/features/shipping/shipping_refusal.dart';
+import 'package:syriapharmacy/features/storefront/storefront_refusal.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:syriapharmacy/main.dart';
 import 'package:provider/provider.dart';
 
 class ApiErrorHandler {
-  /// Pulls a readable message out of a server reply WITHOUT ever throwing.
-  /// The reply may be JSON (Map) or something else entirely (an HTML page from
-  /// Cloudflare / Laravel maintenance / a 500, a plain String, or null).
-  static String? _messageFromData(dynamic data) {
-    if (data is! Map) return null;
-
-    final dynamic errors = data['errors'];
-    if (errors is List && errors.isNotEmpty) {
-      final dynamic first = errors.first;
-      if (first is Map && first['message'] != null) {
-        return first['message'].toString();
-      }
-    } else if (errors is Map && errors.isNotEmpty) {
-      // Laravel validation style: {"errors": {"email": ["The email is taken"]}}
-      final dynamic first = errors.values.first;
-      if (first is List && first.isNotEmpty) return first.first.toString();
-      if (first != null) return first.toString();
+  /// The sentence an answer that is NOT a JSON object carries, or null when it
+  /// carries none.
+  ///
+  /// Several v1 endpoints answer `response()->json('some sentence', 403)`,
+  /// which is a bare JSON string and not an object -- a refused chat type is
+  /// one. A page is deliberately not a sentence: an HTML error page from a
+  /// proxy in front of the API is not something to put in front of a customer,
+  /// so it falls back to the status line the app has always shown.
+  static String? _textOfANonObjectBody(dynamic body) {
+    if (body is! String) {
+      return null;
     }
 
-    final dynamic message = data['message'];
-    return message?.toString();
+    final String text = body.trim();
+
+    return text.isEmpty || text.startsWith('<') ? null : text;
+  }
+
+  /// Did this error mean the request never got an answer, as opposed to being refused?
+  ///
+  /// The distinction matters wherever a retry is not free. A 403 is the server saying no, and the
+  /// customer may try again. A timeout says nothing at all: the order may exist, the payment may
+  /// have gone through, and the honest thing to tell the customer is that we do not know yet.
+  ///
+  /// `unknown` is included because Dio reports a socket failure with no response that way.
+  static bool neverAnswered(dynamic error) {
+    if (error is! DioException) return false;
+
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+      case DioExceptionType.cancel:
+        return true;
+      case DioExceptionType.unknown:
+        return error.response == null;
+      case DioExceptionType.badResponse:
+      case DioExceptionType.badCertificate:
+        return false;
+    }
+  }
+
+  /// The sentence a customer reads, in the customer's language, where the app stands on a screen; [technical] stands in without one.
+  static String _said(String key, String technical) {
+    final context = Get.context;
+    final sentence = context == null ? null : getTranslated(key, context);
+
+    return sentence == null || sentence == key ? technical : sentence;
+  }
+
+  static String _notLoaded(int? status) => _said(
+      'internal_server_error', 'Failed to load data - status code: $status');
+
+  /// The reason a refusal states, whatever shape it was sent in, and the plain sentence for its status where it states none.
+  static String _refusalOf(Response<dynamic> answer) {
+    final body = answer.data;
+    if (body is! Map) {
+      return _textOfANonObjectBody(body) ?? _notLoaded(answer.statusCode);
+    }
+
+    final said = ErrorResponse.fromJson(Map<String, dynamic>.from(body))
+            .errors
+            ?.firstOrNull
+            ?.message ??
+        body['message'];
+
+    return said is String && said.trim().isNotEmpty
+        ? said
+        : _notLoaded(answer.statusCode);
   }
 
   static dynamic getMessage(dynamic error) {
@@ -34,89 +86,152 @@ class ApiErrorHandler {
     if (error is Exception) {
       try {
         if (error is DioException) {
+          // A storefront that may not sell yet refuses with a 422 and its own message, which is already in the customer's language.
+          // Without this the 422 reads "Failed to load data - status code: 422".
+          final String? storefrontRefusal =
+              StorefrontRefusal.messageOf(error.response?.data);
+          if (storefrontRefusal != null) {
+            return storefrontRefusal;
+          }
+
+          // A basket refused for where it is going answers 403 with every reason it was refused for, each already in the customer's
+          // language. Without this the customer reads "Failed to load data - status code: 403" and is told nothing they can act on.
+          final String? shippingRefusal =
+              ShippingRefusal.messageOf(error.response?.data);
+          if (shippingRefusal != null) {
+            return shippingRefusal;
+          }
+
           switch (error.type) {
             case DioExceptionType.cancel:
-              errorDescription = "Request to API server was cancelled";
+              errorDescription = _said('internal_server_error',
+                  "Request to API server was cancelled");
               break;
             case DioExceptionType.connectionTimeout:
-              errorDescription = "Connection timeout with API server";
+              errorDescription = _said('no_internet_connection',
+                  "Connection timeout with API server");
               break;
             case DioExceptionType.sendTimeout:
-              errorDescription = "Send timeout";
+              errorDescription =
+                  _said('no_internet_connection', "Send timeout");
               break;
             case DioExceptionType.receiveTimeout:
-              errorDescription =
-              "Receive timeout in connection with API server";
+              errorDescription = _said('no_internet_connection',
+                  "Receive timeout in connection with API server");
               break;
             case DioExceptionType.badResponse:
-              final int? statusCode = error.response?.statusCode;
-              final dynamic data = error.response?.data;
-              switch (statusCode) {
+              switch (error.response!.statusCode) {
                 case 403:
-                  errorDescription = _messageFromData(data);
+                  // A refusal is not always a JSON object. Several v1
+                  // endpoints answer `response()->json(translate('...'), 403)`
+                  // -- a bare JSON string -- and indexing a String with
+                  // 'errors' raises a TypeError, which the catch below does not
+                  // hold and which is raised from inside the calling
+                  // repository's own catch block, so it escaped the repository
+                  // and the customer was shown nothing at all. An object is
+                  // read exactly as it always was.
+                  if (error.response!.data is! Map) {
+                    errorDescription =
+                        _textOfANonObjectBody(error.response!.data) ??
+                            _notLoaded(error.response!.statusCode);
+                  } else if (error.response!.data['errors'] != null) {
+                    ErrorResponse errorResponse =
+                        ErrorResponse.fromJson(error.response?.data);
+                    errorDescription =
+                        errorResponse.errors?.firstOrNull?.message;
+                  } else {
+                    errorDescription = error.response!.data['message'];
+                  }
+
                   if (kDebugMode) {
                     print(
                         "=================403=============>>$errorDescription");
                   }
+
                   break;
                 case 401:
-                  errorDescription = _messageFromData(data);
-                  final authController =
-                  Provider.of<AuthController>(Get.context!, listen: false);
-                  // امسح الجلسة بس إذا المستخدم كان مسجّل دخول فعلاً (توكنه انتهى).
-                  // الزائر اللي غلط بالإيميل أو كلمة السر ما لازم تنمسح سلته.
-                  if (authController.isLoggedIn()) {
-                    authController.clearSharedData();
-                  }
+                  // As 403 above, and nobody is signed out who was not signed in: a visitor's basket and storefront live beside the token.
+                  errorDescription = _refusalOf(error.response!);
+                  final account =
+                      Provider.of<AuthController>(Get.context!, listen: false);
+                  if (account.isLoggedIn()) account.clearSharedData();
                   break;
                 case 404:
                   break;
                 case 400:
-                  errorDescription = _messageFromData(data) ?? '';
+                  // As 403 above: a body that is not an object used to throw
+                  // out of the repository.
+                  if (error.response!.data is! Map) {
+                    errorDescription =
+                        _textOfANonObjectBody(error.response!.data) ??
+                            _notLoaded(error.response!.statusCode);
+                  } else if (error.response!.data['errors'] != null) {
+                    ErrorResponse errorResponse =
+                        ErrorResponse.fromJson(error.response?.data);
+                    errorDescription =
+                        errorResponse.errors?.firstOrNull?.message;
+                  } else {
+                    errorDescription = error.response?.data['message'] ?? '';
+                  }
                   break;
                 case 500:
                   if (kDebugMode) {
-                    print("-----------500------------->>$data");
+                    print(
+                        "-----------500------------->>${error.response!.data}");
                   }
-                  errorDescription = 'Internal server error';
-                  break;
+                  errorDescription =
+                      _said('internal_server_error', 'Internal server error');
                 case 503:
-                  final String? maintenanceMessage = _messageFromData(data);
-                  if (maintenanceMessage != null) {
-                    errorDescription = maintenanceMessage;
-                  }
+                  // A server that is being worked on answers with a page as often as with an object.
+                  errorDescription = _refusalOf(error.response!);
                   break;
                 case 429:
-                  errorDescription = error.response?.statusMessage;
+                  errorDescription = _said(
+                      'too_many_requests', '${error.response!.statusMessage}');
                   break;
                 default:
-                // Always a String (never an ErrorResponse object), so every
-                // caller can safely show it.
-                  errorDescription = _messageFromData(data) ??
-                      "Failed to load data - status code: $statusCode";
+                  // The statuses with no case of their own -- a 422 from
+                  // anywhere but the two refusals read at the top, a 502 page
+                  // from a proxy in front of the API. An object reads exactly
+                  // as it always did, including the "Failed to load data"
+                  // sentence for one with no `errors`; a body that is not an
+                  // object used to throw out of the repository instead.
+                  if (error.response!.data is! Map) {
+                    errorDescription =
+                        _textOfANonObjectBody(error.response!.data) ??
+                            _notLoaded(error.response!.statusCode);
+                    break;
+                  }
+
+                  ErrorResponse errorResponse =
+                      ErrorResponse.fromJson(error.response!.data);
+                  if ('$errorResponse'.isNotEmpty) {
+                    errorDescription = errorResponse;
+                  } else {
+                    errorDescription = _notLoaded(error.response!.statusCode);
+                  }
               }
               break;
             case DioExceptionType.badCertificate:
-            // TODO: Handle this case.
+              // TODO: Handle this case.
               break;
             case DioExceptionType.connectionError:
-            // TODO: Handle this case.
-              break;
             case DioExceptionType.unknown:
-              errorDescription = "Request to API call limit excited ";
+              errorDescription =
+                  _said('no_internet_connection', 'No connection');
               break;
           }
         } else {
-          errorDescription = "Unexpected error occured";
+          errorDescription =
+              _said('internal_server_error', 'Unexpected error occured');
         }
       } catch (e) {
-        // Any failure while reading the reply (not only FormatException) must
-        // end here, otherwise the caller never gets a result and its button
-        // keeps spinning forever.
+        // Whatever could not be read here, the caller gets its answer: without one its button would turn for ever.
         if (kDebugMode) {
-          print("ApiErrorHandler: could not read the error reply: $e");
+          print("The refusal could not be read: $e");
         }
-        errorDescription = "Unexpected error occured";
+        errorDescription =
+            _said('internal_server_error', 'Unexpected error occured');
       }
     } else {
       errorDescription = "is not a subtype of exception";

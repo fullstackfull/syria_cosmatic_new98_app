@@ -1,94 +1,53 @@
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/common/basewidget/custom_asset_image_widget.dart';
-import 'package:syriapharmacy/common/basewidget/custom_loader_widget.dart';
-import 'package:syriapharmacy/features/restock/controllers/restock_controller.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/page/aura_sheet.dart';
+import 'package:syriapharmacy/features/restock/controllers/restock_controller.dart';
+import 'package:syriapharmacy/features/restock/domain/models/restock_product_model.dart';
+import 'package:syriapharmacy/features/restock/widgets/bells_on_a_stage.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
 
-class DeleteRestockCustomBottomSheetWidget extends StatelessWidget {
+/// Shows them under their glasses and asks once more before the customer is told of none of the products any longer. It stays, with its button at work, until the shop has
+/// answered.
+class DeleteRestockCustomBottomSheetWidget extends StatefulWidget {
   const DeleteRestockCustomBottomSheetWidget({super.key});
 
   @override
+  State<DeleteRestockCustomBottomSheetWidget> createState() =>
+      _DeleteRestockCustomBottomSheetWidgetState();
+}
+
+class _DeleteRestockCustomBottomSheetWidgetState
+    extends State<DeleteRestockCustomBottomSheetWidget> {
+  bool _isWorking = false;
+
+  /// As they were asked about: the list is empty as soon as the shop has said yes.
+  late final List<AwaitedProduct> _awaited = [
+    for (final one
+        in context.read<RestockController>().restockProductModel?.data ??
+            const <AwaitedProduct>[])
+      if (one.product != null) one
+  ];
+
+  Future<void> _forgetAll() async {
+    setState(() => _isWorking = true);
+    await context.read<RestockController>().forgetAll();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(bottom: 40, top: 15),
-      decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(Dimensions.paddingSizeDefault))),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 40,
-          height: 4,
-          decoration: BoxDecoration(
-              color: Theme.of(context).hintColor.withValues(alpha: .5),
-              borderRadius: BorderRadius.circular(20)),
-        ),
-        const SizedBox(
-          height: 30,
-        ),
-        const Padding(
-            padding:
-                EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-            child:
-                CustomAssetImageWidget(Images.delete, height: 60, width: 60)),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-        Text(
-          getTranslated('are_you_sure', context)!,
-          style: textBold.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).textTheme.bodyLarge?.color),
-        ),
-        Padding(
-            padding: const EdgeInsets.only(
-                top: Dimensions.paddingSizeSmall,
-                bottom: Dimensions.paddingSizeLarge),
-            child: Text(
-              '${getTranslated('want_to_remove_all_restock', context)}',
-              style: textRegular.copyWith(
-                  color: Theme.of(context).textTheme.bodyLarge?.color),
-            )),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
-        Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeOverLarge),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Expanded(
-                  child: SizedBox(
-                      width: 120,
-                      child: CustomButton(
-                          buttonText: '${getTranslated('cancel', context)}',
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .tertiaryContainer
-                              .withValues(alpha: .5),
-                          textColor:
-                              Theme.of(context).textTheme.bodyLarge?.color,
-                          onTap: () => Navigator.pop(context)))),
-              const SizedBox(
-                width: Dimensions.paddingSizeDefault,
-              ),
-              Expanded(
-                  child: SizedBox(
-                      width: 120,
-                      child: CustomButton(
-                          buttonText: '${getTranslated('delete', context)}',
-                          onTap: () {
-                            showDialog(
-                                context: context,
-                                builder: (ctx) => const CustomLoaderWidget());
-                            Provider.of<RestockController>(context,
-                                    listen: false)
-                                .deleteRestockProduct(null, 'all', null);
-                            Navigator.of(context).pop();
-                            Navigator.of(context).pop();
-                          })))
-            ]))
-      ]),
+    final model = context.read<RestockController>().restockProductModel;
+
+    return AuraSheet(
+      title: getTranslated('stop_waiting_for_all_asked', context)!,
+      note: getTranslated('stop_waiting_for_all_note', context),
+      action: WaitOrNot(
+          end: getTranslated('stop_waiting_for_all', context)!,
+          keep: 'go_on_waiting_for_all',
+          isWorking: _isWorking,
+          onEnd: _forgetAll),
+      child: BellsOnAStage(_awaited,
+          count: model?.totalSize ?? _awaited.length, isLit: !_isWorking),
     );
   }
 }

@@ -11,7 +11,13 @@ abstract class CheckoutRepositoryInterface implements RepositoryInterface {
     String? password,
     double? cashChangeAmount,
     String? currentCurrencyCode,
+    String? idempotencyKey,
+    String? acceptedDocuments,
+    Map<String, String> marketingConsent,
   });
+
+  /// What the shop quotes for customs duty on this basket (H1-09).
+  Future<dynamic> customsDuty(String? addressId);
 
   Future<dynamic> offlinePaymentPlaceOrder(
       String? addressID,
@@ -25,7 +31,10 @@ abstract class CheckoutRepositoryInterface implements RepositoryInterface {
       String name,
       String? paymentNote,
       bool? isCheckCreateAccount,
-      String? password);
+      String? password,
+      String? idempotencyKey,
+      {String? acceptedDocuments,
+      Map<String, String> marketingConsent});
 
   Future<dynamic> walletPaymentPlaceOrder(
       String? addressID,
@@ -34,7 +43,9 @@ abstract class CheckoutRepositoryInterface implements RepositoryInterface {
       String? billingAddressId,
       String? orderNote,
       bool? isCheckCreateAccount,
-      String? password);
+      String? password,
+      String? idempotencyKey,
+      {String? acceptedDocuments});
 
   Future<dynamic> digitalPaymentPlaceOrder(
       String? orderNote,
@@ -45,7 +56,8 @@ abstract class CheckoutRepositoryInterface implements RepositoryInterface {
       String? couponDiscount,
       String? paymentMethod,
       bool? isCheckCreateAccount,
-      String? password);
+      String? password,
+      {String? acceptedDocuments, Map<String, String> marketingConsent});
 
   Future<dynamic> offlinePaymentList();
 

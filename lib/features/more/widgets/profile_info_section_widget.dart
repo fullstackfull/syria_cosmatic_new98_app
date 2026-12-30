@@ -1,365 +1,185 @@
-import 'package:syriapharmacy/theme/dark_theme.dart';
-import 'package:syriapharmacy/theme/light_theme.dart';
-import 'package:animated_theme_switcher/animated_theme_switcher.dart';
 import 'package:flutter/material.dart';
-import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
-import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
-import 'package:syriapharmacy/localization/language_constrants.dart';
-import 'package:syriapharmacy/theme/controllers/theme_controller.dart';
-import 'package:syriapharmacy/utill/custom_themes.dart';
-import 'package:syriapharmacy/utill/dimensions.dart';
-import 'package:syriapharmacy/utill/images.dart';
-import 'package:syriapharmacy/common/basewidget/custom_image_widget.dart';
-import 'package:syriapharmacy/common/basewidget/not_logged_in_bottom_sheet_widget.dart';
 import 'package:provider/provider.dart';
+import 'package:syriapharmacy/common/basewidget/custom_button_widget.dart';
+import 'package:syriapharmacy/common/page/aura_arch.dart';
+import 'package:syriapharmacy/common/page/aura_page.dart';
+import 'package:syriapharmacy/features/auth/controllers/auth_controller.dart';
+import 'package:syriapharmacy/features/more/widgets/account_purse.dart';
+import 'package:syriapharmacy/features/profile/controllers/profile_contrroller.dart';
+import 'package:syriapharmacy/features/profile/domain/models/profile_model.dart';
+import 'package:syriapharmacy/features/splash/controllers/splash_controller.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
+import 'package:syriapharmacy/localization/language_constrants.dart';
+import 'package:syriapharmacy/theme/experience/aura_look.dart';
+import 'package:syriapharmacy/theme/experience/aura_night.dart';
+import 'package:syriapharmacy/theme/experience/aura_outline.dart';
+import 'package:syriapharmacy/theme/experience/aura_scene.dart';
+import 'package:syriapharmacy/theme/experience/aura_stage.dart';
+import 'package:syriapharmacy/theme/experience/aura_window.dart';
+import 'package:syriapharmacy/utill/custom_themes.dart';
 
+/// Whose account it is: their portrait under the lamp, and before it what they keep here. A guest finds the way in.
 class ProfileInfoSectionWidget extends StatelessWidget {
   const ProfileInfoSectionWidget({super.key});
 
+  static const double _overlap = 46;
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<ProfileController>(
-      builder: (context, profile, _) {
-        bool isGuestMode =
-            !Provider.of<AuthController>(context, listen: false).isLoggedIn();
-        final isDark = Provider.of<ThemeController>(context).darkTheme;
-        final userName = isGuestMode
-            ? 'Guest'
-            : '${profile.userInfoModel?.fName ?? ''} ${profile.userInfoModel?.lName ?? ''}'
-                .trim();
+    if (!context.watch<AuthController>().isLoggedIn()) return const _WayIn();
 
-        final primaryColor = Theme.of(context).primaryColor;
+    final config = context.watch<SplashController>().configModel;
+    final hasPurse =
+        config?.walletStatus == 1 || config?.loyaltyPointStatus == 1;
 
-        return Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-          ),
-          // The status bar's own height, not a guess at it: 45 was too much on
-          // a short inset and too little on a tall one.
-          padding: EdgeInsets.fromLTRB(
-            Dimensions.paddingSizeDefault,
-            MediaQuery.paddingOf(context).top + 12,
-            Dimensions.paddingSizeDefault,
-            Dimensions.paddingSizeDefault,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Top Row: Title + Settings/Inbox/Theme Toggle
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _TopIconButton(
-                    icon: Icons.arrow_back_ios,
-                    onTap: () {
-                      if (Navigator.canPop(context)) {
-                        Navigator.pop(context);
-                      }
-                    },
-                  ),
-                  // Text(
-                  //   getTranslated('more', context) ?? 'More',
-                  //   style: textBold.copyWith(
-                  //     fontSize: Dimensions.fontSizeOverLarge,
-                  //     color: Theme.of(context).textTheme.bodyLarge?.color,
-                  //   ),
-                  // ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ThemeSwitcher.withTheme(
-                        builder: (ctx, switcher, theme) {
-                          final isDarkNow = theme.brightness == Brightness.dark;
-                          return GestureDetector(
-                            onTapDown: (details) {
-                              Provider.of<ThemeController>(ctx, listen: false)
-                                  .toggleThemeSilent();
-                              switcher.changeTheme(
-                                theme: isDarkNow
-                                    ? light(
-                                        primaryColor:
-                                            Provider.of<ThemeController>(ctx,
-                                                    listen: false)
-                                                .selectedPrimaryColor,
-                                        secondaryColor:
-                                            Provider.of<ThemeController>(ctx,
-                                                    listen: false)
-                                                .selectedSecondaryColor,
-                                      )
-                                    : dark(
-                                        primaryColor:
-                                            Provider.of<ThemeController>(ctx,
-                                                    listen: false)
-                                                .selectedPrimaryColor,
-                                        secondaryColor:
-                                            Provider.of<ThemeController>(ctx,
-                                                    listen: false)
-                                                .selectedSecondaryColor,
-                                      ),
-                                offset: details.globalPosition,
-                              );
-                            },
-                            child: AbsorbPointer(
-                              child: _TopIconButton(
-                                icon: isDarkNow
-                                    ? Icons.light_mode_outlined
-                                    : Icons.dark_mode_outlined,
-                                onTap: () {},
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      _TopIconButton(
-                        icon: Icons.inbox_outlined,
-                        onTap: () => RouterHelper.getInboxScreenRoute(
-                            action: RouteAction.push),
-                      ),
-                      const SizedBox(width: 8),
-                      _TopIconButton(
-                        icon: Icons.settings_outlined,
-                        onTap: () => RouterHelper.getSettingsRoute(
-                            action: RouteAction.push),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              // Profile Card
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.04)
-                      : Theme.of(context)
-                          .scaffoldBackgroundColor
-                          .withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.05)
-                        : Colors.black.withOpacity(0.05),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.01),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    // Avatar
-                    InkWell(
-                      onTap: () {
-                        if (isGuestMode) {
-                          showModalBottomSheet(
-                            backgroundColor: Colors.transparent,
-                            context: context,
-                            builder: (_) => NotLoggedInBottomSheetWidget(
-                              fromPage: RouterHelper.profileScreen1,
-                            ),
-                          );
-                        } else {
-                          if (profile.userInfoModel != null) {
-                            RouterHelper.getProfileScreen1Route(
-                                action: RouteAction.push);
-                          }
-                        }
-                      },
-                      child: Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color:
-                                Theme.of(context).primaryColor.withOpacity(0.4),
-                            width: 2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Theme.of(context)
-                                  .primaryColor
-                                  .withOpacity(0.12),
-                              blurRadius: 8,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                        ),
-                        child: ClipOval(
-                          child: Provider.of<AuthController>(context,
-                                      listen: false)
-                                  .isLoggedIn()
-                              ? CustomImageWidget(
-                                  image: profile
-                                          .userInfoModel?.imageFullUrl?.path ??
-                                      '',
-                                  width: 54,
-                                  height: 54,
-                                  fit: BoxFit.cover,
-                                  placeholder: Images.guestProfile,
-                                )
-                              : Image.asset(Images.guestProfile),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-
-                    // Name & Email
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isGuestMode
-                                      ? (getTranslated('guest', context) ??
-                                          'Guest')
-                                      : userName,
-                                  style: textBold.copyWith(
-                                    fontSize: 18,
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge
-                                        ?.color,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (!isGuestMode) ...[
-                                const SizedBox(width: 8),
-                                InkWell(
-                                  onTap: () =>
-                                      RouterHelper.getProfileScreen1Route(
-                                          action: RouteAction.push),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .primaryColor
-                                          .withOpacity(0.08),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: Theme.of(context)
-                                            .primaryColor
-                                            .withOpacity(0.15),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.local_activity_outlined,
-                                          size: 13,
-                                          color: Theme.of(context).primaryColor,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          getTranslated(
-                                                  'my_activity', context) ??
-                                              'My Activity',
-                                          style: textMedium.copyWith(
-                                            color:
-                                                Theme.of(context).primaryColor,
-                                            fontSize:
-                                                Dimensions.fontSizeExtraSmall +
-                                                    1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isGuestMode
-                                ? (getTranslated(
-                                        'welcome_to_shoppe', context) ??
-                                    'Welcome to Shoppe')
-                                : (profile.userInfoModel?.email ??
-                                    profile.userInfoModel?.phone ??
-                                    ''),
-                            style: textRegular.copyWith(
-                              fontSize: Dimensions.fontSizeSmall,
-                              color: Theme.of(context).hintColor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+      child: Stack(children: [
+        Positioned.fill(
+          bottom: hasPurse ? _overlap : 0,
+          child: const AuraStage(
+              light: StageLight(at: .2, spread: .6, strength: .9),
+              child: SizedBox.expand()),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AuraNight(
+              child:
+                  _Portrait(context.watch<ProfileController>().userInfoModel)),
+          if (hasPurse)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: AccountPurse(
+                  hasWallet: config?.walletStatus == 1,
+                  hasPoints: config?.loyaltyPointStatus == 1),
+            ),
+        ]),
+      ]),
     );
   }
 }
 
-class _TopIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
+class _Portrait extends StatelessWidget {
+  const _Portrait(this.user);
 
-  const _TopIconButton({required this.icon, required this.onTap});
+  final ProfileModel? user;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final look = AuraLook.of(context);
+    final palette = look.palette;
+    final name = '${user?.fName ?? ''} ${user?.lName ?? ''}'.trim();
+    void open() {
+      if (user != null) {
+        RouterHelper.getProfileScreen1Route(action: RouteAction.push);
+      }
+    }
+
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        width: 38,
-        height: 38,
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        // decoration: BoxDecoration(
-        //   shape: BoxShape.circle,
-        //   color: isDark ? Colors.white.withOpacity(0.08) : Colors.white,
-        //   border: Border.all(
-        //     color: isDark
-        //         ? Colors.white.withOpacity(0.05)
-        //         : Colors.black.withOpacity(0.05),
-        //     width: 1,
-        //   ),
-        //   boxShadow: [
-        //     BoxShadow(
-        //       color: Colors.black.withOpacity(0.02),
-        //       blurRadius: 6,
-        //       offset: const Offset(0, 2),
-        //     ),
-        //   ],
-        // ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: Theme.of(context).textTheme.bodyLarge?.color?.withOpacity(0.8),
-        ),
+      onTap: open,
+      borderRadius: look.stageCorners,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 14, 20),
+        child: Row(children: [
+          AuraWindow(
+            outline: const NicheOutline(),
+            child: SizedBox(
+              width: 82,
+              height: 102,
+              child: ColoredBox(
+                color: look.garden.strongFill,
+                child: AuraPictureOrLetter(
+                    name: name,
+                    picture: user?.imageFullUrl?.path,
+                    fit: BoxFit.cover),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Expanded(
+                    child: Text(name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tajawalBlack.copyWith(
+                            fontSize: 26, height: 1.2, color: palette.text)),
+                  ),
+                  const SizedBox(width: 8),
+                  AuraRoundButton(
+                      icon: Icons.edit_outlined,
+                      label: getTranslated('profile', context)!,
+                      onTap: open),
+                ]),
+                const SizedBox(height: 6),
+                Text(user?.email ?? user?.phone ?? '',
+                    textDirection: TextDirection.ltr,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textRegular.copyWith(
+                        fontSize: 14,
+                        height: 1.4,
+                        color: look.garden.secondInk)),
+              ],
+            ),
+          ),
+        ]),
       ),
     );
   }
+}
+
+class _WayIn extends StatelessWidget {
+  const _WayIn();
+
+  @override
+  Widget build(BuildContext context) => AuraStage(
+        light: const StageLight(at: .84, spread: .7),
+        margin: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 12, 22),
+        child: Builder(builder: (context) {
+          final look = AuraLook.of(context);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(getTranslated('welcome_to_shoppe', context)!,
+                          style: tajawalBlack.copyWith(
+                              fontSize: 26,
+                              height: 1.25,
+                              color: look.palette.text)),
+                      const SizedBox(height: 6),
+                      Text(getTranslated('what_an_account_is_for', context)!,
+                          style: textRegular.copyWith(
+                              fontSize: 15,
+                              height: 1.6,
+                              color: look.garden.secondInk)),
+                    ],
+                  ),
+                ),
+                const AuraStill(AuraScene.door, size: 126),
+              ]),
+              const SizedBox(height: 16),
+              CustomButton(
+                  buttonText: getTranslated('sign_in', context),
+                  onTap: () => RouterHelper.getLoginRoute(
+                      action: RouteAction.push,
+                      fromPage: '${RouterHelper.dashboardScreen}?page=more')),
+              const SizedBox(height: 10),
+              CustomButton(
+                  isBorder: true,
+                  buttonText: getTranslated('sign_up', context),
+                  onTap: () => RouterHelper.getAuthScreenRoute(
+                      fromPage: '${RouterHelper.dashboardScreen}?page=more')),
+            ],
+          );
+        }),
+      );
 }
