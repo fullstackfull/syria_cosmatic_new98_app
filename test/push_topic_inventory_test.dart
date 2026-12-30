@@ -150,7 +150,9 @@ void main() {
     /// storefront, so either of them would open an order under whatever storefront the app resolved at launch.
     ///
     /// Both branches settle before they route.
-    test('settles the storefront in the two places the splash screen routes a push that started the app', () {
+    test(
+        'settles the storefront in the two places the splash screen routes a push that started the app',
+        () {
       final String splash =
           codeOf('lib/features/splash/screens/splash_screen.dart');
       final RegExp settleThenRoute = RegExp(

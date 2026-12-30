@@ -399,9 +399,9 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
     final known = {for (final one in addresses.addressList ?? const []) one.id};
     final answer = await addresses.addAddress(address);
     if (answer.response?.statusCode != 200 || !mounted) return;
-    final written = addresses.addressList
-            ?.indexWhere((one) => !known.contains(one.id)) ??
-        -1;
+    final written =
+        addresses.addressList?.indexWhere((one) => !known.contains(one.id)) ??
+            -1;
     if (widget.fromCheckout && written != -1) {
       context.read<CheckoutController>().setAddressIndex(written);
     }
