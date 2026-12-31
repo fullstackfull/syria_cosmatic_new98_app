@@ -80,6 +80,7 @@ dependencies:
   cloud_firestore: ^6.6.0
   flutter_inappwebview_ios: ^1.1.2
   drift: ^2.31.0
+  device_info_plus: ^12.4.0
   drift_flutter: ^0.2.8
   get_thumbnail_video: ^0.7.3
   archive: ^4.0.7
@@ -96,7 +97,6 @@ dependencies:
   liquid_glass_navbar: ^1.0.4
   flutter_zoom_drawer: ^3.2.0
   flutter_animate: ^4.5.2
-  lottie: ^3.3.3
   add_to_cart_animation: ^2.0.4
   html: ^0.15.6
   glass: ^2.0.0+2
@@ -135,28 +135,17 @@ flutter:
     - assets/images/health/category/
     - assets/images/health/first_aid/
     - assets/images/health/pregnancy/
-    - assets/onboarding/
     - assets/json/
     - assets/json/pregnancy_data/
     - assets/json/health/
     - assets/language/
     - assets/svg/
-    - assets/lottie/
     - assets/music/
     # AURA's own objects in AURA's own light: stills, and films laid out frame beside frame.
     - assets/scenes/
     - assets/fonts/Alexandria/OFL.txt
     - assets/fonts/Jost/OFL.txt
   fonts:
-    - family: SF-Pro-Rounded-Regular
-      fonts:
-        - asset: assets/fonts/ubuntu/SF-Pro-Rounded-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/ubuntu/SF-Pro-Rounded-Regular.ttf
-          weight: 500
-        - asset: assets/fonts/ubuntu/SF-Pro-Rounded-Regular.ttf
-          weight: 600
-
     - family: Alexandria
       fonts:
         - asset: assets/fonts/Alexandria/Alexandria-Regular.ttf

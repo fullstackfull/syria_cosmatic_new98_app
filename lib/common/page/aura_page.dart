@@ -8,6 +8,7 @@ import 'package:syriapharmacy/common/page/aura_parts.dart';
 import 'package:syriapharmacy/common/page/aura_refresh.dart';
 import 'package:syriapharmacy/common/page/aura_round_glass.dart';
 import 'package:syriapharmacy/common/page/aura_whole_words.dart';
+import 'package:syriapharmacy/helper/connection.dart';
 import 'package:syriapharmacy/helper/shops_answer.dart';
 import 'package:syriapharmacy/localization/language_constrants.dart';
 import 'package:syriapharmacy/helper/route_healper.dart';
@@ -222,6 +223,30 @@ class AuraNoAnswer extends StatefulWidget {
 
 class _AuraNoAnswerState extends State<AuraNoAnswer> {
   bool _isAsking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Connection.isBack.addListener(_connectionIsBack);
+  }
+
+  @override
+  void dispose() {
+    Connection.isBack.removeListener(_connectionIsBack);
+    super.dispose();
+  }
+
+  /// A page that can read itself again does so by itself. One that would have to be opened anew keeps its button: what somebody has
+  /// written into it would be gone.
+  void _connectionIsBack() {
+    if (mounted &&
+        !_isAsking &&
+        widget.onRetry != null &&
+        ShopsAnswer.trouble.value != null &&
+        (ModalRoute.isCurrentOf(context) ?? true)) {
+      _again();
+    }
+  }
 
   /// A page that cannot read itself again is opened anew in its own place.
   Future<void> _again() async {
