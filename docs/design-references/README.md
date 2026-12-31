@@ -31,8 +31,7 @@ An idea was taken, never a file, a picture, a layout or a line of code. Everythi
 | The two families of letters (`assets/fonts`) | SIL Open Font License 1.1, shipped beside the files and shown among the licences of the app |
 | `lottie`, `fl_chart`, `carousel_slider`, `flutter_slidable`, `flutter_zoom_drawer`, `readmore`, `just_the_tooltip`, `dotted_border`, `photo_view`, `chewie` | MIT |
 | `flutter_animate`, `shimmer`, `glass` | BSD |
-| `awesome_notifications` | Apache License 2.0 |
-| `syncfusion_flutter_pdfviewer`, `syncfusion_flutter_datepicker` | Syncfusion's own licence: free of charge only for a company that meets the conditions of its Community License (income of the company, number of developers). The owner has to say whether the shop does |
+| `syncfusion_flutter_pdfviewer`, `syncfusion_flutter_datepicker` | Syncfusion's own licence: free of charge only for a company that meets the conditions of its Community License (income of the company, number of developers). The owner has to say whether AURA does |
 
 **Not known:** where the older files in `assets/lottie`, `assets/onboarding`, `assets/music` and a part of `assets/images` came from, and under which terms. They were in the app before this work. Nothing new is built on them, and every screen that is composed anew takes AURA's own scenes in their place.
 
