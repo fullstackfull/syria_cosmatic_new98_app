@@ -97,7 +97,8 @@ class ProductService implements ProductServiceInterface {
       String? priceMax,
       int offset,
       String? productType,
-      String? offerType) async {
+      String? offerType,
+      {Map<String, String> further = const {}}) async {
     return await productRepositoryInterface.getClearanceSearchProducts(
         query,
         categoryIds,
@@ -109,7 +110,8 @@ class ProductService implements ProductServiceInterface {
         priceMax,
         offset,
         productType,
-        offerType);
+        offerType,
+        further: further);
   }
 
   @override

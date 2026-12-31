@@ -87,7 +87,7 @@ class _PictureFramesState extends State<PictureFrames> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final isStill = AuraMotion.of(context).duration == Duration.zero ||
+    final isStill = !AuraMotion.of(context).allowsAutoplay ||
         AuraMotion.isReducedByDevice(context) ||
         HeldByHand.of(context) ||
         !TickerMode.valuesOf(context).enabled;

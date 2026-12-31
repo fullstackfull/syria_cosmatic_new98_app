@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:syriapharmacy/core/animations/app_animations.dart';
 import 'package:syriapharmacy/data/model/image_full_url.dart';
@@ -27,7 +28,9 @@ import 'package:syriapharmacy/features/compare/screens/compare_product_screen.da
 import 'package:syriapharmacy/features/contact_us/screens/contact_us_screen.dart';
 import 'package:syriapharmacy/features/coupon/screens/coupon_screen.dart';
 import 'package:syriapharmacy/features/deal/screens/featured_deal_screen_view.dart';
+import 'package:syriapharmacy/features/deep_link/launch_link.dart';
 import 'package:syriapharmacy/features/deep_link/screens/deep_link_gateway_screen.dart';
+import 'package:syriapharmacy/features/deep_link/shop_paths.dart';
 import 'package:syriapharmacy/features/deal/screens/flash_deal_screen_view.dart';
 import 'package:syriapharmacy/features/home/screens/view_all_product_screen.dart';
 import 'package:syriapharmacy/features/location/screens/select_location_screen.dart';
@@ -94,6 +97,8 @@ import 'package:syriapharmacy/push_notification/launch_push.dart';
 import 'package:syriapharmacy/theme/experience/aura_ground.dart';
 import 'package:syriapharmacy/theme/experience/aura_motion.dart';
 import 'package:syriapharmacy/theme/experience/aura_page_transition.dart';
+import 'package:syriapharmacy/utill/app_constants.dart';
+import 'package:syriapharmacy/utill/update_gate.dart';
 
 enum RouteAction { push, pushReplacement, pushNamedAndRemoveUntil }
 
@@ -124,6 +129,28 @@ class RouterHelper {
   static const String productListLink = '/products';
   static const String orderTrackingLink = '/track-order/:orderId';
   static const String campaignLink = '/go/:code';
+  static const List<String> _pagesOfTheShop = <String>[
+    brandProductsLink,
+    productListLink,
+    orderTrackingLink,
+    campaignLink,
+    '/category/:slug',
+    '/categories',
+    '/vendors',
+    '/flash-deals/:id',
+    '/featured-deal-products',
+    '/clearance-sale-products',
+    '/featured-products',
+    '/latest-products',
+    '/best-selling-products',
+    '/top-rated-products',
+    '/discounted-products',
+    '/searched-products',
+    '/shop-cart',
+    '/cart/recover/:reminder',
+    '/p/:slug',
+    '/business-page/:slug',
+  ];
 
   static const String splashScreen = '/splash';
   static const String dashboardScreen = '/dashboard';
@@ -725,11 +752,12 @@ class RouterHelper {
   }
 
   static String getGuestTrackOrderRoute(
-      {RouteAction? action, String? orderId}) {
+      {RouteAction? action, String? orderId, String? phone}) {
     return _navigateRoute(
         orderId == null
             ? guestTrackOrderScreen
-            : '$trackOrder?order_id=${Uri.encodeComponent(orderId)}',
+            : '$trackOrder?order_id=${Uri.encodeComponent(orderId)}'
+                '${phone == null ? '' : '&phone_number=${Uri.encodeComponent(phone)}'}',
         route: action);
   }
 
@@ -755,6 +783,10 @@ class RouterHelper {
       route: action,
     );
   }
+
+  /// A link of the shop, as the phone would hand it over.
+  static String openLink(Uri link, {RouteAction? action}) =>
+      _navigateRoute(ShopPaths.within(link), route: action);
 
   static String getCategoryScreenRoute(
       {RouteAction action = RouteAction.push}) {
@@ -975,6 +1007,7 @@ class RouterHelper {
   static String getOfflinePaymentScreen({
     required double payableAmount,
     required Function callback,
+    bool isOnOnePage = false,
     RouteAction? action,
   }) {
     final params = <String, String>{
@@ -988,6 +1021,7 @@ class RouterHelper {
       route: action,
       extra: {
         'callback': callback,
+        'isOnOnePage': isOnOnePage,
       },
     );
   }
@@ -1075,6 +1109,30 @@ class RouterHelper {
     }
   }
 
+  /// What stands before a link of the shop: the start of the app, an update that is required, a shop that is closed.
+  static String? _aheadOf(Uri link, BuildContext context) {
+    if (LaunchLink.isStarting && link.path != splashScreen) {
+      LaunchLink.hold(link);
+      return splashScreen;
+    }
+    if (!ShopPaths.isClaimed(link)) return null;
+    if (ShopPaths.isHome(link)) return null;
+
+    final ConfigModel? config =
+        Provider.of<SplashController?>(context, listen: false)?.configModel;
+    if (UpdateGate.isRequired(
+        control: config?.userAppVersionControl,
+        isIos: Platform.isIOS,
+        installedVersion: AppConstants.appVersion)) {
+      return updateScreen;
+    }
+    if (config != null && _isMaintenance(config)) return maintenanceScreen;
+
+    return ShopPaths.isOfAMarket(link)
+        ? '$deepLinkGateway?url=${Uri.encodeComponent(ShopPaths.within(link))}'
+        : null;
+  }
+
   static bool _isUserLoggedIn(BuildContext context) {
     final authController = Provider.of<AuthController>(context, listen: false);
     return authController.isLoggedIn();
@@ -1083,6 +1141,9 @@ class RouterHelper {
   static final goRoutes = GoRouter(
       observers: [AuraOpenPages()],
       redirect: (BuildContext context, GoRouterState state) {
+        final String? ahead = _aheadOf(state.uri, context);
+        if (ahead != null) return ahead;
+
         final isLoggedIn = _isUserLoggedIn(context);
         final String? referralCode = state.uri.queryParameters['referral_code'];
 
@@ -1145,22 +1206,11 @@ class RouterHelper {
             path: deepLinkGateway,
             builder: (context, state) => DeepLinkGatewayScreen(
                 link: _safeDecode(state.uri.queryParameters['url']) ?? '/')),
-        FadeGoRoute(
-            path: brandProductsLink,
-            builder: (context, state) => DeepLinkGatewayScreen(
-                link: '/brand/${state.pathParameters['slug'] ?? ''}')),
-        FadeGoRoute(
-            path: productListLink,
-            builder: (context, state) =>
-                DeepLinkGatewayScreen(link: state.uri.toString())),
-        FadeGoRoute(
-            path: orderTrackingLink,
-            builder: (context, state) => DeepLinkGatewayScreen(
-                link: '/track-order/${state.pathParameters['orderId'] ?? ''}')),
-        FadeGoRoute(
-            path: campaignLink,
-            builder: (context, state) => DeepLinkGatewayScreen(
-                link: '/go/${state.pathParameters['code'] ?? ''}')),
+        for (final String page in _pagesOfTheShop)
+          FadeGoRoute(
+              path: page,
+              builder: (context, state) =>
+                  DeepLinkGatewayScreen(link: ShopPaths.within(state.uri))),
         FadeGoRoute(
           path: vendorDetails,
           builder: (context, state) {
@@ -1832,6 +1882,7 @@ class RouterHelper {
               return OfflinePaymentScreen(
                 payableAmount: double.parse(ticketParam.toString()),
                 callback: extra!['callback'] as Function,
+                isOnOnePage: extra['isOnOnePage'] == true,
               );
             }),
         FadeGoRoute(

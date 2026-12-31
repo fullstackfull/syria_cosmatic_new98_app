@@ -56,7 +56,7 @@ jobs:
           git clone --quiet --depth 1 --branch "$AURA_BRANCH" https://github.com/fullstackfull/web_pharmacy_98.git ../aura ||
             git clone --quiet --depth 1 https://github.com/fullstackfull/web_pharmacy_98.git ../aura
           git -C ../aura log -1 --format='%H %s'
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           extensions: curl, dom, fileinfo, gd, intl, json, libxml, mbstring, mysqli, openssl, pdo_mysql, pdo_sqlite, sqlite3, zip, bcmath, exif
@@ -68,7 +68,7 @@ jobs:
           cp .env.example .env
           # The example file of this shop has an empty key, and a server without one answers 500 to most questions of the app.
           sed -i "s|^APP_KEY=$|APP_KEY=base64:$(head -c 32 /dev/urandom | base64)|" .env
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: '3.47.0'
           channel: stable
@@ -183,7 +183,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: '3.47.0'
           channel: stable
