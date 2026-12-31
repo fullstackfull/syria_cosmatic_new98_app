@@ -9,6 +9,7 @@ import 'package:syriapharmacy/common/page/aura_stepper.dart';
 import 'package:syriapharmacy/core/animations/app_animations.dart';
 import 'package:syriapharmacy/features/dynamic_theme/screens/dynamic_home_view.dart';
 import 'package:syriapharmacy/features/dynamic_theme/widgets/product_signs.dart';
+import 'package:syriapharmacy/features/identities/widgets/in_a_small_shop.dart';
 import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
 import 'package:syriapharmacy/features/shop/domain/models/shop_navigation_model.dart';
 import 'package:syriapharmacy/helper/color_helper.dart';
@@ -55,15 +56,15 @@ class ProductWidget extends StatefulWidget {
   final ProductCardStyle style;
   const ProductWidget(
       {super.key,
-        required this.productModel,
-        this.productNameLine = 1,
-        this.margin,
-        this.sellerNavigationModel,
-        this.heroTag,
-        this.showCartButton = true,
-        this.showBrand = true,
-        this.showRating = true,
-        this.style = ProductCardStyle.standard});
+      required this.productModel,
+      this.productNameLine = 1,
+      this.margin,
+      this.sellerNavigationModel,
+      this.heroTag,
+      this.showCartButton = true,
+      this.showBrand = true,
+      this.showRating = true,
+      this.style = ProductCardStyle.standard});
 
   /// What [product] is sold for, with whatever is taken off it, as its card writes it.
   static String sellingPrice(BuildContext context, Product product) {
@@ -133,8 +134,8 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
   }
 
   /// The same product, prices, heart and basket in the shop's look.
-  Widget _worn(BuildContext context, AuraLook look, String heroTag,
-      bool outOfStock) {
+  Widget _worn(
+      BuildContext context, AuraLook look, String heroTag, bool outOfStock) {
     // Prices are written in the currency the settings carry, and are written again when it changes.
     context.watch<SplashController>();
     final isRow = widget.style == ProductCardStyle.horizontal;
@@ -142,7 +143,7 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
 
     return Padding(
       padding:
-      EdgeInsets.all(widget.margin ?? Dimensions.paddingSizeExtraSmall),
+          EdgeInsets.all(widget.margin ?? Dimensions.paddingSizeExtraSmall),
       child: AuraProductCard(
         look: look,
         heroTag: heroTag,
@@ -154,7 +155,7 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
         price: ProductWidget.sellingPrice(context, widget.productModel),
         oldPrice: hasDiscount()
             ? PriceConverter.convertPrice(
-            context, widget.productModel.unitPrice)
+                context, widget.productModel.unitPrice)
             : null,
         saving: saving,
         badge: _wornBadge(context, saving),
@@ -184,6 +185,7 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
           slug: widget.productModel.slug,
           heroTag: heroTag,
           image: widget.productModel.thumbnailFullUrl?.path,
+          inside: InASmallShop.of(context),
         ),
       ),
     ).animateCardEntrance();
@@ -224,8 +226,6 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
     return null;
   }
 
-
-
   /// What customers gave it and how many they were, where the card tells it and the shop knows it.
   (String, String)? get _rating {
     final int reviews = widget.productModel.reviewCount ?? 0;
@@ -259,8 +259,7 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
   /// waited for where it is sold out.
   Widget? _action(BuildContext context, AuraLook look,
       {required bool isSoldOut}) {
-    if (!widget.showCartButton ||
-        isSoldOut && !look.components.tellsWhenBack) {
+    if (!widget.showCartButton || isSoldOut && !look.components.tellsWhenBack) {
       return null;
     }
     final isRow = widget.style == ProductCardStyle.horizontal;
@@ -317,15 +316,13 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
           item.maxQuantity ?? item.productInfo?.totalCurrentStock;
       final bool digital = item.productType != 'physical';
       // A tap during an in-flight update would race the stale index.
-      final bool busy =
-          (item.increment ?? false) || (item.decrement ?? false);
+      final bool busy = (item.increment ?? false) || (item.decrement ?? false);
 
       void less() {
         if (busy) return;
         // The list re-indexes on every cart refresh: resolve this row's
         // position now, not at build time.
-        final int live =
-        cart.cartList.indexWhere((row) => row.id == item.id);
+        final int live = cart.cartList.indexWhere((row) => row.id == item.id);
         if (live == -1) return;
         if (quantity > minQty) {
           cart.updateCartProductQuantity(
@@ -337,8 +334,7 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
 
       void more() {
         if (busy) return;
-        final int live =
-        cart.cartList.indexWhere((row) => row.id == item.id);
+        final int live = cart.cartList.indexWhere((row) => row.id == item.id);
         if (live == -1) return;
         if (digital || maxQty == null || quantity < maxQty) {
           cart.updateCartProductQuantity(
@@ -371,7 +367,8 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
           switchInCurve: AuraSpring.tight,
           switchOutCurve: Curves.easeIn,
           transitionBuilder: (child, way) => FadeTransition(
-            opacity: way.drive(CurveTween(curve: const Interval(0, .6))),
+            // The spring goes a hair past its end, where a curve may not be asked.
+            opacity: way.drive(Tween<double>(begin: 0, end: 1 / .6)),
             child: motion.moves(MotionFeature.addToCart)
                 ? ScaleTransition(
                     scale: Tween<double>(begin: .7, end: 1).animate(way),
@@ -445,5 +442,5 @@ class _ProductWidgetState extends State<ProductWidget> with OrdersFromACard {
   bool hasDiscount() =>
       (widget.productModel.discount != null &&
           widget.productModel.discount! > 0) ||
-          (widget.productModel.clearanceSale?.discountAmount ?? 0) > 0;
+      (widget.productModel.clearanceSale?.discountAmount ?? 0) > 0;
 }
