@@ -1,7 +1,9 @@
+import 'package:syriapharmacy/features/product/domain/models/shared_card.dart';
 import 'package:syriapharmacy/data/model/image_full_url.dart';
 import 'package:syriapharmacy/features/product/domain/models/product_model.dart';
 import 'package:syriapharmacy/features/shop/domain/models/seller_model.dart';
 import 'package:syriapharmacy/features/product_details/domain/models/told_fact.dart';
+import 'package:syriapharmacy/features/wholesale/domain/wholesale_steps.dart';
 
 class ProductDetailsModel {
   int? _id;
@@ -58,6 +60,9 @@ class ProductDetailsModel {
 
   /// What the product tells in fields of its own: ingredients, how to use, skin type.
   List<ToldFact> facts = const [];
+
+  /// The card it shares with the products of other sellers.
+  SharedCard? card;
   int? _reviewsCount;
   String? _averageReview;
   List<Reviews>? _reviews;
@@ -74,6 +79,9 @@ class ProductDetailsModel {
   List<String?>? restockRequestedList;
   int? isRestockRequested;
   ClearanceSale? clearanceSale;
+
+  /// What it costs a business that buys at prices of its own.
+  WholesaleSteps wholesale = WholesaleSteps.none;
 
   ProductDetailsModel(
       {int? id,
@@ -527,6 +535,7 @@ class ProductDetailsModel {
 
     _averageReview = json['average_review'].toString();
     facts = ToldFact.listOf(json['facts']);
+    card = SharedCard.of(json['card']);
     if (json['reviews'] != null) {
       _reviews = <Reviews>[];
       json['reviews'].forEach((v) {
@@ -585,6 +594,7 @@ class ProductDetailsModel {
     clearanceSale = json['clearance_sale'] != null
         ? ClearanceSale.fromJson(json['clearance_sale'])
         : null;
+    wholesale = WholesaleSteps.fromAnswer(json['wholesale']);
   }
 }
 
